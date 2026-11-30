@@ -258,7 +258,7 @@ function fix(d) {
   ["counts", "term", "lent"].forEach(k => d[k] = d[k] || {});
   if (d.miroir) Object.keys(d.miroir).forEach(k => { const v = d.miroir[k]; if (v && typeof v === "object") d.miroir[k] = Object.keys(v).join(", "); });
   d.subjects = d.subjects || b.subjects; d.evals = d.evals || [];
-  d.abounds = d.abounds || {}; d.todo = Array.isArray(d.todo) ? d.todo : []; d.journal = d.journal || {}; d.jrec = Array.isArray(d.jrec) ? d.jrec : []; d.jrecSkip = d.jrecSkip || {};  if (!Array.isArray(d.schoolDays) || !d.schoolDays.length) d.schoolDays = [1, 2, 3, 4, 5]; jMigrate(d); Object.values(d.journal).forEach(a => a.forEach(x => { delete x.dailyOf; })); delete d.jdaily; delete d.jskip; d.cal = d.cal || []; d.jtitles = d.jtitles || {}; d.fields = d.fields || b.fields; d.info = d.info || {};
+  d.abounds = d.abounds || {}; d.todo = Array.isArray(d.todo) ? d.todo : []; d.journal = d.journal || {}; d.matHist = Array.isArray(d.matHist) ? d.matHist : []; d.jrec = Array.isArray(d.jrec) ? d.jrec : []; d.jrecSkip = d.jrecSkip || {};  if (!Array.isArray(d.schoolDays) || !d.schoolDays.length) d.schoolDays = [1, 2, 3, 4, 5]; jMigrate(d); Object.values(d.journal).forEach(a => a.forEach(x => { delete x.dailyOf; })); delete d.jdaily; delete d.jskip; d.cal = d.cal || []; d.jtitles = d.jtitles || {}; d.fields = d.fields || b.fields; d.info = d.info || {};
   if (!d.autoFields) { d.autoFields = true; d.fields.unshift({ id: uid(), name: "Date de naissance", type: "text", auto: "birth" }, { id: uid(), name: "Redoublant", type: "text", auto: "redo" }); }
   return d;
 }
@@ -519,6 +519,19 @@ function counterTiles(mod, view, sid, it) {
 const mirOf = sid => { const v = (S.miroir || {})[sid]; return typeof v === "string" ? v : ""; };
 const mirField = sid => `<label class="mirl">🪞 Écrits en miroir : <input type="text" data-mirtxt="${sid}" value="${esc(mirOf(sid))}" placeholder="ex. b, d, 3, 5…" maxlength="60"></label>`;
 let qson = "";   // son choisi dans la saisie rapide
+function matStreaks(min = 2) {   // [{st, it, n}] : même objet prêté n semaines de suite (semaine en cours + dernières fins de semaine)
+  const H = S.matHist || [], out = [];
+  S.students.forEach(st => S.items.matos.forEach(it => {
+    let n = cnt(st.id, "matos", it.id) > 0 ? 1 : 0, cur = n > 0;
+    for (let i = H.length - 1; i >= 0; i--) { if (((H[i].m || {})[st.id] || {})[it.id] > 0) n++; else break; }
+    if (n >= min) out.push({ st, it, n, cur });
+  }));
+  return out.sort((a, b) => b.n - a.n || byName(a.st, b.st));
+}
+function matRecHtml() {
+  const L = matStreaks(); if (!L.length) return `<div class="card"><p>Aucun objet n'a été prêté deux semaines de suite à un même élève 👍</p><p class="muted">Cette liste se base sur l'historique enregistré à chaque « 🧹 Fin de semaine » (${(S.matHist || []).length} semaine${(S.matHist || []).length > 1 ? "s" : ""} enregistrée${(S.matHist || []).length > 1 ? "s" : ""}).</p></div>`;
+  return `<div class="card"><h3 style="margin-top:0">🔁 Matériel manquant plusieurs semaines de suite</h3>${L.map(x => `<div class="row" style="padding:6px 0;border-bottom:1px solid #eee"><b class="sp">${esc(x.st.name)}</b><span>${esc(x.it.name)}</span><span class="pill" style="background:${x.n >= 3 ? "#ffd9d9" : "#fff0d6"};padding:3px 10px;border-radius:99px;font-weight:700">${x.n} sem.</span></div>`).join("")}<p class="muted" style="margin-top:8px">Compte la semaine en cours et les semaines archivées avec « 🧹 Fin de semaine » (pense à l'appuyer chaque semaine pour que l'historique soit exact).</p></div>`;
+}
 function viewCounters(p) {
   if (!S.students.length) return emptyStudents();
   const combo = p === "sons" || p === "ecriture";                       // une seule page : Écriture en haut, Sons dessous
@@ -528,7 +541,8 @@ function viewCounters(p) {
   const sid = sel[key];
   const TITLE = { vie: "🙂 Vie de classe", sons: "🔊 Sons", ecriture: "✍️ Écriture", matos: "📦 Matériel prêté" };
   const seg = (attr, cur, opts) => `<div class="row" style="gap:6px">${opts.map(([k, l]) => `<button class="chip ${cur === k ? "on" : ""}" ${attr}="${k}">${l}</button>`).join("")}</div>`;
-  let h = `<div class="card"><div class="row"><h2 style="margin:0">${combo ? "✍️ Écriture et 🔊 Sons" : TITLE[mods[0]]}</h2><span class="sp"></span>${p === "vie" || p === "matos" ? `<button class="btn sm" data-act="parents">🖨️ Bilan parents</button><button class="btn sm" data-act="newWeek">🧹 Fin de semaine</button>` : ""}${seg("data-cv", view, [["eleve", "👤 Par élève"], ["classe", "👥 Par classe"]].concat(p === "matos" ? [["fin", "🌇 Fin de journée"]] : []))}</div></div>`;
+  let h = `<div class="card"><div class="row"><h2 style="margin:0">${combo ? "✍️ Écriture et 🔊 Sons" : TITLE[mods[0]]}</h2><span class="sp"></span>${p === "vie" || p === "matos" ? `<button class="btn sm" data-act="parents">🖨️ Bilan parents</button><button class="btn sm" data-act="newWeek">🧹 Fin de semaine</button>` : ""}${seg("data-cv", view, [["eleve", "👤 Par élève"], ["classe", "👥 Par classe"]].concat(p === "matos" ? [["fin", "🌇 Fin de journée"], ["rec", "🔁 Récurrents"]] : []))}</div></div>`;
+  if (p === "matos" && view === "rec") return h + matRecHtml();
   if (p === "matos" && view === "fin") {   // seulement ce qui est prêté et pas encore rendu
     const rows = sorted.map(st => ({ st, its: S.items.matos.filter(it => S.lent[st.id + "::" + it.id]) })).filter(r => r.its.length);
     return h + (rows.length ? `<div class="card"><h3 style="margin-top:0">À rendre (${rows.reduce((a, r) => a + r.its.length, 0)})</h3>${rows.map(r => `<div style="padding:8px 0;border-bottom:1px solid #eee"><b>${esc(r.st.name)}</b><div class="chips" style="margin-top:6px">${r.its.map(it => `<button class="chip" style="padding:8px 12px" data-lend2="${r.st.id}|${it.id}" title="Marquer comme rendu">✓ ${esc(it.name)}</button>`).join("")}</div></div>`).join("")}<p class="muted" style="margin-top:8px">Touche un objet quand l'élève le rend : il disparaît de la liste.</p></div>` : `<div class="card"><p>Tout le matériel a été rendu 🎉</p></div>`);
@@ -718,11 +732,7 @@ const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 let apDate = today(), apFilter = "all", apView = "day", apWho = "";
 const apRec = d => (S.appel || {})[d] || null;
 const apList = (d, k) => { const r = apRec(d); return r && Array.isArray(r[k]) ? r[k] : []; };
-function apCG(d, k) {   // cantine / garderie du jour ; sans saisie ce jour-là, on reprend le dernier jour enregistré avant
-  const r = apRec(d); if (r && Array.isArray(r[k])) return r[k];
-  let best = ""; for (const x in (S.appel || {})) if (x < d && x > best && Array.isArray(S.appel[x][k])) best = x;
-  return best ? S.appel[best][k] : [];
-}
+function apCG(d, k) { const r = apRec(d); return r && Array.isArray(r[k]) ? r[k] : []; }   // cantine / garderie : propre à chaque jour (pas de report automatique)
 function apItem() { return S.items.vie.find(i => i.id === S.absItem) || S.items.vie.find(i => /absen/i.test(i.name)) || null; }   // compteur « Absences » de Vie de classe
 function apRetItem() { return S.items.vie.find(i => /retard/i.test(i.name)) || null; }   // compteur « Retards » de Vie de classe
 function apBump(sid, it, delta) {   // +1 / −1 sur le compteur existant, sans rien écraser
@@ -1429,7 +1439,7 @@ function classHtml() {
   if (anCat === "notes" || !MODS[anCat]) { const notes = S.subjects.length ? classPicker() : classNotesTable(false);
     return menu + `<div class="card"><div class="row"><h2 class="sp" style="margin:0">Notes de la classe</h2></div><p class="muted" style="margin:4px 0 8px">Moyennes sur 10 par matière, sous-matière (Français, Mathématiques, EMC) et élève. Les élèves « hors moyenne » ne comptent pas dans la ligne Classe.</p>${notes}${autoNote()}</div>`; }
   if (anCat === "matos") { const lent = Object.keys(S.lent).filter(k => S.lent[k]).map(k => { const [sid, iid] = k.split("::"); const st = stud(sid), it = S.items.matos.find(i => i.id === iid); return st && it ? `${esc(st.name)} : ${esc(it.name)}` : null; }).filter(Boolean);
-    return menu + `<div class="card"><h2>Matériel (cumul du trimestre)</h2>${classCounters("matos")}</div>${lent.length ? `<div class="card"><h3>📦 Matériel actuellement prêté</h3><p>${lent.join(" · ")}</p></div>` : `<div class="card muted">Aucun matériel actuellement prêté.</div>`}`; }
+    return menu + matRecHtml() + `<div class="card"><h2>Matériel (cumul du trimestre)</h2>${classCounters("matos")}</div>${lent.length ? `<div class="card"><h3>📦 Matériel actuellement prêté</h3><p>${lent.join(" · ")}</p></div>` : `<div class="card muted">Aucun matériel actuellement prêté.</div>`}`; }
   return menu + `<div class="card"><h2>${MODS[anCat]} (cumul du trimestre)</h2>${classCounters(anCat)}</div>`;
 }
 
@@ -1736,6 +1746,8 @@ const actions = {
   },
   newWeek() {
     if (!confirm("Fin de semaine : les compteurs de VIE DE CLASSE et de MATÉRIEL de la semaine sont ajoutés au cumul du trimestre, puis remis à zéro.\n\n(Les compteurs de sons et d'écriture ne sont pas touchés : ils se cumulent sur tout le trimestre.)\n\nContinuer ?")) return;
+    { const h = {}; Object.keys(S.counts).forEach(sid => { const w = (S.counts[sid] || {}).matos || {}, o = {}; Object.keys(w).forEach(it => { if (w[it] > 0) o[it] = w[it]; }); if (Object.keys(o).length) h[sid] = o; });
+      (S.matHist = S.matHist || []).push({ d: today(), m: h }); S.matHist = S.matHist.slice(-60); }   // historique hebdomadaire des prêts, pour repérer le matériel manquant semaine après semaine
     Object.keys(S.counts).forEach(sid => ["vie", "matos"].forEach(m => {
       const w = (S.counts[sid] || {})[m]; if (!w) return;
       const t = ((S.term[sid] = S.term[sid] || {})[m] = S.term[sid][m] || {});
@@ -1748,7 +1760,7 @@ const actions = {
     if (!confirm("NOUVEAU TRIMESTRE\n\n• Une sauvegarde complète (JSON) est téléchargée d'abord.\n• Évaluations, compteurs, cumul, prêts, absences et lettres en miroir sont remis à zéro (les évaluations restent archivées pour le suivi annuel et l'état « évaluée » des progressions) (l'historique de la page Appel est conservé).\n• Élèves, matières et lignes de compteurs sont conservés.\n\nContinuer ?")) return;
     download("sauvegarde-fin-trimestre-" + today() + ".json", JSON.stringify(S, null, 2));
     exportCsv();
-    setTimeout(() => { S.evalsArch = evalsAll(); S.evals = []; S.counts = {}; S.term = {}; S.lent = {}; S.miroir = {}; apReset(true); draft = { subjectId: "", subId: "", compId: "", label: "", date: today(), max: 10, grades: {}, editId: null }; saveDraft(); save(); render(); toast("Nouveau trimestre prêt ✓"); }, 900);
+    setTimeout(() => { S.evalsArch = evalsAll(); S.evals = []; S.counts = {}; S.term = {}; S.lent = {}; S.matHist = []; S.miroir = {}; apReset(true); draft = { subjectId: "", subId: "", compId: "", label: "", date: today(), max: 10, grades: {}, editId: null }; saveDraft(); save(); render(); toast("Nouveau trimestre prêt ✓"); }, 900);
   },
   csv() { exportCsv(); },
   json() { download("classe-ce1-" + today() + ".json", JSON.stringify(S, null, 2)); },
