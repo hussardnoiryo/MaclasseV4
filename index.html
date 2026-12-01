@@ -113,7 +113,18 @@ th{font-size:.78rem;color:var(--muted);vertical-align:bottom}
 #sheetIn .jtab{width:100%;border-collapse:collapse;font-size:11px}#sheetIn .jtab td{padding:6px 7px;border-bottom:1px solid #d9dde8;vertical-align:top;font-size:11px}#sheetIn .jtab tr{break-inside:avoid}#sheetIn .jc{text-align:left}#sheetIn .jt{text-align:left;width:62px;font-weight:700;white-space:nowrap;color:#2a45b0}#sheetIn .jh{font-weight:800;font-size:12px}#sheetIn .jp{color:#777;font-size:10px}#sheetIn .jx{white-space:pre-wrap;margin-top:3px}#sheetIn .jl{margin-top:4px;font-size:10px}#sheetIn .jl a{color:#2a45b0}
 #sheetIn .jsep td{background:#eef1fb;text-align:center;font-weight:700;color:#2a45b0;padding:4px;font-size:10.5px}
 .tdst{display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid #d5daea;border-radius:999px;background:#fff;margin:3px;cursor:pointer}.tdst.ok{background:#dff5e6;border-color:#9bd7ae}
-.tdst input,.tdrow input[type=checkbox]{flex:none;width:22px;height:22px;margin:0}.tdrow{padding:3px 0;border-top:1px solid #eef0f5}.tdtxt{border:0!important;background:transparent!important;box-shadow:none!important}.tdtitle{font-weight:800;font-size:1.1rem}@media(max-width:560px){.tdrow,.card>.row:has(.tdtitle){flex-wrap:wrap}.tdrow textarea.tdta{flex:1 1 calc(100% - 40px)}.tdrow .btn{margin-left:auto}.tdrow .btn+.btn{margin-left:0}.tdrow textarea.tdta+.btn{margin-left:auto}textarea.tdtitle{flex:1 1 100%;min-width:0}}.aplist{padding:6px 10px}.aprow{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eef0f6}.aprow.off .apn{opacity:.45;text-decoration:line-through}.apn{flex:1 1 auto;min-width:0;font-weight:700;font-size:1.02rem}.apb{flex:none;min-width:70px;padding:11px 8px;border-radius:12px;border:2px solid #d7dcec;background:#fff;font-weight:700;font-size:.9rem;cursor:pointer;color:#445}.apcol{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:70px}.apcol .apb{flex:none;width:100%}.apb.apr{padding:5px 6px;font-size:.78rem;border-radius:9px}.apb.apr.on{background:#f08c00;border-color:#f08c00;color:#fff}.apb.abs{background:#e03131;border-color:#e03131;color:#fff}.apc{min-width:44px;padding:11px 6px;opacity:.45;filter:grayscale(.6)}.apc.on{opacity:1;filter:none;background:#fff3bf;border-color:#f2b705}@media(max-width:480px){.aprow{flex-wrap:wrap}.apn{flex:1 0 100%}.apb{flex:1 1 0}}
+.tdst input,.tdrow input[type=checkbox]{flex:none;width:22px;height:22px;margin:0}.tdrow{padding:3px 0;border-top:1px solid #eef0f5}.tdtxt{border:0!important;background:transparent!important;box-shadow:none!important}.tdtitle{font-weight:800;font-size:1.1rem}@media(max-width:560px){.tdrow,.card>.row:has(.tdtitle){flex-wrap:wrap}.tdrow textarea.tdta{flex:1 1 calc(100% - 40px)}.tdrow .btn{margin-left:auto}.tdrow .btn+.btn{margin-left:0}.tdrow textarea.tdta+.btn{margin-left:auto}textarea.tdtitle{flex:1 1 100%;min-width:0}}.aplist{padding:0 12px 6px;max-width:1000px}
+.aphd,.aprow{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(190px,1.4fr) minmax(190px,1.4fr) auto;gap:10px;align-items:center}
+.aphd{position:sticky;top:44px;z-index:5;background:#fff;padding:9px 0;border-bottom:2px solid #d7dcec;font-weight:800;color:#445;text-align:center}.aphd span:first-child{text-align:left}
+.aprow{padding:8px 0;border-bottom:1px solid #eef0f6}.aprow:nth-child(odd){background:#fafbff}
+.aprow.off .apn{opacity:.45;text-decoration:line-through}.apn{font-weight:700;font-size:1.1rem;min-width:0;overflow-wrap:anywhere}
+.apcell{display:flex;gap:6px;flex-wrap:wrap}.apsd{display:none;flex:1 0 100%;font-size:.8rem;font-weight:700;color:#667}.apcell .apb:first-child{flex:1 1 auto}
+.apb{min-height:46px;padding:8px 10px;border-radius:12px;border:2px solid #cfe9d6;background:#f3fbf5;font-weight:700;font-size:.95rem;cursor:pointer;color:#2b6b3d}
+.apb.apr{flex:none;min-width:60px;background:#fff;border-color:#d7dcec;color:#667;font-size:.85rem}
+.apb.apr.on{background:#f08c00;border-color:#f08c00;color:#fff}.apb.abs{background:#e03131;border-color:#e03131;color:#fff}
+.apcg{display:flex;gap:6px;justify-content:center}.apc{min-width:52px;font-size:1.2rem;background:#fff;border-color:#d7dcec;opacity:.5;filter:grayscale(.6)}.apc.on{opacity:1;filter:none;background:#fff3bf;border-color:#f2b705}
+.apq{width:100%;max-width:340px;padding:10px;font-size:1rem;border:2px solid #d7dcec;border-radius:10px}
+@media(max-width:640px){.aphd{display:none}.apsd{display:block}.apb{padding:8px 4px;font-size:.82rem}.apcell{flex-wrap:nowrap;flex-wrap:wrap}.apcell .apb:first-of-type{flex:1 1 60%}.apb.apr{flex:1 1 30%;min-width:0;font-size:.72rem}.aprow{grid-template-columns:1fr 1fr;gap:6px}.apn{grid-column:1/-1}.apcg{grid-column:1/-1;justify-content:flex-start}}
 .mirl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.9rem;color:#556}.mirl input{flex:1;min-width:0;padding:6px 8px;font-size:.95rem}
 textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-family:inherit;word-break:break-word}.tdrow.dn .tdtxt{text-decoration:line-through;color:#8a90a5}
 .swc{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d2e4;cursor:pointer;padding:0;font-size:.8rem;color:#8a90a5}.swc.on{box-shadow:0 0 0 3px #2a45b0}
@@ -459,7 +470,7 @@ function viewHome() {
 let lastPage = "";
 function go(p) {
   mdl = null;
-  if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdShut = {}; if (p === "appel") { apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
+  if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdShut = {}; if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
 function render() {
@@ -502,6 +513,7 @@ window.addEventListener("scroll", fab3Paint, { passive: true });
 (function () { const vv = window.visualViewport; if (!vv) return; const kb = () => { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", (h > 80 ? h : 0) + "px"); };
   vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); kb(); })();
 function tdGrow(e) { e.style.height = "auto"; e.style.height = e.scrollHeight + 2 + "px"; }
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-apq]")) { apQ = e.target.value; const q = apQ.trim().toLowerCase(); document.querySelectorAll(".aprow").forEach(r => { r.style.display = !q || r.dataset.apnm.includes(q) ? "" : "none"; }); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("textarea.tdta")) { e.preventDefault(); e.target.blur(); } });
 
 /* ---------- Compteurs ---------- */
@@ -735,7 +747,7 @@ function progSheet() {
 let calMonth = today().slice(0, 7), calSel = today(), calEdit = null;
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /* ===================== Appel ===================== */
-let apDate = today(), apFilter = "all", apView = "day", apWho = "";
+let apQ = "", apDate = today(), apFilter = "all", apView = "day", apWho = "";
 const apRec = d => (S.appel || {})[d] || null;
 const apList = (d, k) => { const r = apRec(d); return r && Array.isArray(r[k]) ? r[k] : []; };
 function apCG(d, k) { const r = apRec(d); return r && Array.isArray(r[k]) ? r[k] : []; }   // cantine / garderie : propre à chaque jour (pas de report automatique)
@@ -772,9 +784,14 @@ function viewAppel() {
     ${abs.length ? `<div style="margin-top:6px">Absents : ${abs.join(" · ")}</div>` : '<div class="muted" style="margin-top:6px">Tous présents pour le moment.</div>'}
     ${RM.length || RA.length ? `<div style="margin-top:4px">⏰ En retard : ${so.filter(s => RM.includes(s.id) || RA.includes(s.id)).map(s => `${esc(s.name)} <small class="muted">(${RM.includes(s.id) && RA.includes(s.id) ? "matin et après-midi" : RM.includes(s.id) ? "matin" : "après-midi"})</small>`).join(" · ")}</div>` : ""}
     <div class="chips" style="margin-top:10px"><button class="chip ${apFilter === "all" ? "on" : ""}" data-apf="all">Tous (${N})</button><button class="chip ${apFilter === "c" ? "on" : ""}" data-apf="c">🍽️ Cantine (${C.length})</button><button class="chip ${apFilter === "g" ? "on" : ""}" data-apf="g">🏫 Garderie / étude (${G.length})</button></div>${link}</div>`;
-  const rows = shown.map(s => { const m = M.includes(s.id), a = A.includes(s.id);
-    return `<div class="aprow ${m && a ? "off" : ""}"><span class="apn">${nm(s)}</span><div class="apcol"><button class="apb apr ${RM.includes(s.id) ? "on" : ""}" data-ap="rm|${s.id}" title="En retard le matin (+1 au compteur Retards)">⏰ Retard</button><button class="apb ${m ? "abs" : ""}" data-ap="m|${s.id}" title="Absent le matin">☀️ ${m ? "Absent" : "Matin"}</button></div><div class="apcol"><button class="apb apr ${RA.includes(s.id) ? "on" : ""}" data-ap="ra|${s.id}" title="En retard l'après-midi (+1 au compteur Retards)">⏰ Retard</button><button class="apb ${a ? "abs" : ""}" data-ap="a|${s.id}" title="Absent l'après-midi">🌙 ${a ? "Absent" : "A.-midi"}</button></div><button class="apb apc ${C.includes(s.id) ? "on" : ""}" data-ap="c|${s.id}" title="Cantine">🍽️</button><button class="apb apc ${G.includes(s.id) ? "on" : ""}" data-ap="g|${s.id}" title="Garderie / étude">🏫</button></div>`; }).join("");
-  return tabs + head + `<div class="card aplist">${rows || '<p class="muted">Aucun élève dans cette liste.</p>'}</div><p class="muted">Touche ☀️ ou 🌙 pour marquer une absence, ⏰ au-dessus pour un retard le matin ou l'après-midi (retouche pour annuler). Chaque retard ajoute +1 au compteur « ${(apRetItem() || {}).name || "Retards"} » de Vie de classe${apRetItem() ? "" : " (⚠️ aucune ligne « Retards » trouvée dans Vie de classe : ajoutes-en une)"}. Cantine et garderie sont reprises d'un jour à l'autre : modifie-les seulement quand ça change.</p>`;
+  const q = apQ.trim().toLowerCase();
+  const rows = shown.filter(s => !q || s.name.toLowerCase().includes(q)).map(s => { const m = M.includes(s.id), a = A.includes(s.id);
+    return `<div class="aprow ${m && a ? "off" : ""}" data-apnm="${esc(s.name.toLowerCase())}"><span class="apn">${nm(s)}</span>
+      <div class="apcell"><span class="apsd">☀️ Matin</span><button class="apb ${m ? "abs" : ""}" data-ap="m|${s.id}" title="Absent le matin">${m ? "✗ Absent" : "✓ Présent"}</button><button class="apb apr ${RM.includes(s.id) ? "on" : ""}" data-ap="rm|${s.id}" title="En retard le matin (+1 au compteur Retards)">⏰ Retard</button></div>
+      <div class="apcell"><span class="apsd">🌙 Après-midi</span><button class="apb ${a ? "abs" : ""}" data-ap="a|${s.id}" title="Absent l'après-midi">${a ? "✗ Absent" : "✓ Présent"}</button><button class="apb apr ${RA.includes(s.id) ? "on" : ""}" data-ap="ra|${s.id}" title="En retard l'après-midi (+1 au compteur Retards)">⏰ Retard</button></div>
+      <div class="apcg"><button class="apb apc ${C.includes(s.id) ? "on" : ""}" data-ap="c|${s.id}" title="Cantine">🍽️</button><button class="apb apc ${G.includes(s.id) ? "on" : ""}" data-ap="g|${s.id}" title="Garderie / étude">🏫</button></div></div>`; }).join("");
+  const search = `<div class="card" style="padding:8px 12px"><input class="apq" type="search" data-apq placeholder="🔍 Chercher un élève…" value="${esc(apQ)}"></div>`;
+  return tabs + head + search + `<div class="card aplist"><div class="aphd"><span>Élève</span><span>☀️ Matin</span><span>🌙 Après-midi</span><span>🍽️ 🏫</span></div>${rows || '<p class="muted">Aucun élève dans cette liste.</p>'}</div><p class="muted">Touche « Présent » pour marquer une absence le matin ou l'après-midi, ⏰ Retard pour un retard (retouche pour annuler). Chaque retard ajoute +1 au compteur « ${(apRetItem() || {}).name || "Retards"} » de Vie de classe${apRetItem() ? "" : " (⚠️ aucune ligne « Retards » trouvée dans Vie de classe : ajoutes-en une)"}. Cantine et garderie se cochent jour par jour.</p>`;
 }
 function apHistory(so, it) {
   const R = [...new Set(S.absResets || [])].sort(), seg = [];
@@ -2204,6 +2221,8 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     <label for="jour">Date à préparer</label><input type="date" id="jour">
     <label for="fond">Fond de la page</label>
     <select id="fond"><option value="seyes">Lignes Seyès</option><option value="blanc">Blanc</option></select>
+    <label for="echelle">Taille de l'écriture et du lignage : <b id="echv">100 %</b></label>
+    <input type="range" id="echelle" min="60" max="300" step="10" value="100">
     <label for="source">Copier les blocs du</label><input type="date" id="source">
     <div class="rang">
       <button id="copier">Copier ce jour</button>
@@ -2691,6 +2710,12 @@ async function reprendre(cle, absent) {
 $("#charger").onclick = () => reprendre("modele", "Aucun modèle enregistré");
 $("#copier").onclick = () => $("#source").value ? reprendre($("#source").value, "Rien d'enregistré à cette date") : etat("Choisissez la date à copier");
 $("#jour").onchange = async e => { const v = e.target.value; if (!v || !await abandonner()) { e.target.value = jour; return; } suitAujourdhui = false; ouvrirJour(v); };
+/* Taille de l'écriture et du lignage (réglage commun à toutes les journées, mémorisé) */
+let echelle = 100;
+function appliquerEchelle() { document.documentElement.style.setProperty("--u", `calc(clamp(9px, 1.5vw, 22px) * ${echelle / 100})`); $("#echv").textContent = echelle + " %"; $("#echelle").value = echelle; caler(); }
+$("#echelle").oninput = e => { echelle = Number(e.target.value); appliquerEchelle(); };
+$("#echelle").onchange = () => ecrire("reglages", { echelle });
+lire("reglages").then(r => { if (r && r.echelle) { echelle = r.echelle; appliquerEchelle(); } });
 $("#fond").onchange = e => { if (!donnees) return; donnees.fond = e.target.value; change(); afficher(); };
 document.querySelectorAll("[data-ajout]").forEach(x => x.onclick = () => {
   if (!donnees) return;
