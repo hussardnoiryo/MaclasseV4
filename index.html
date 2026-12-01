@@ -987,6 +987,8 @@ const jview = b => b;
 function jfind(id) { jMat(jdate); for (const d in (S.journal || {})) { const i = S.journal[d].findIndex(x => x.id === id); if (i >= 0) { const raw = S.journal[d][i]; return { arr: S.journal[d], i, raw, b: raw, d }; } } return null; }
 const jpath1 = b => { const sj = subj(b.subjectId), sb = subOf(sj, b.subId), cp = compOf(sb, b.compId); return [sj, sb, cp].filter(Boolean).map(x => x.name).join(" › "); };
 const jpath = b => [b, ...(b.more || [])].map(jpath1).filter(Boolean).join(" · ");   // matière › sous-matière › compétence, plus celles ajoutées avec « + » dans le même bloc
+const jCompLk = x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); return cp && cp.url ? ` <a class="plk" href="${esc(fixUrl(cp.url))}" target="_blank" rel="noopener" title="Lien de la compétence (Progressions)">🔗</a>` : ""; };
+const jpathH = b => [b, ...(b.more || [])].map(x => { const t = jpath1(x); return t ? esc(t) + jCompLk(x) : ""; }).filter(Boolean).join(" · ");   // chemin + lien de la compétence défini dans Progressions
 const JPAL = ["", "#d6336c", "#e8590c", "#c98a00", "#2f9e44", "#1c7ed6", "#7048e8", "#c92a2a"];
 let jLastNow = "";
 function jNowId(d) {   // bloc en cours à l'heure actuelle (aujourd'hui seulement)
@@ -1002,14 +1004,14 @@ function jblock(b, i, n) {
   if (b.type === "sep") return `<div class="jsepb" id="jb-${b.id}">${times}<input type="text" class="sp" data-jf="${b.id}|label" value="${esc(b.label || "")}" placeholder="Récréation, pause déjeuner…" style="font-weight:700"><span class="row" style="gap:4px">${mv}</span></div>${b.rid ? `<div class="muted" style="margin:0 0 4px 8px">🔁 ${jrecLabel(b.rid)}</div>` : ""}${jrecPanel(b)}`;
   const sj = subj(b.subjectId), sb = subOf(sj, b.subId);
   const opt = (arr, cur) => `<option value="">—</option>` + arr.map(x => `<option value="${x.id}" ${x.id === cur ? "selected" : ""}>${esc(x.name)}</option>`).join("");
-  const extra = (b.more || []).map((m, k) => { const sj2 = subj(m.subjectId), sb2 = subOf(sj2, m.subId); return `<div class="row" style="margin-top:6px"><select data-jsel2="${b.id}|${k}|subjectId" class="sp" title="Matière">${opt(S.subjects, m.subjectId)}</select><select data-jsel2="${b.id}|${k}|subId" class="sp" ${sj2 ? "" : "disabled"} title="Sous-matière">${opt(sj2 ? sj2.subs : [], m.subId)}</select><select data-jsel2="${b.id}|${k}|compId" class="sp" ${sb2 ? "" : "disabled"} title="Compétence">${opt(sb2 ? (sb2.comps || []) : [], m.compId)}</select><button class="btn sm dan" data-jmdel="${b.id}|${k}" title="Retirer cette ligne">✕</button></div>`; }).join("");
+  const extra = (b.more || []).map((m, k) => { const sj2 = subj(m.subjectId), sb2 = subOf(sj2, m.subId); return `<div class="row" style="margin-top:6px"><select data-jsel2="${b.id}|${k}|subjectId" class="sp" title="Matière">${opt(S.subjects, m.subjectId)}</select><select data-jsel2="${b.id}|${k}|subId" class="sp" ${sj2 ? "" : "disabled"} title="Sous-matière">${opt(sj2 ? sj2.subs : [], m.subId)}</select><select data-jsel2="${b.id}|${k}|compId" class="sp" ${sb2 ? "" : "disabled"} title="Compétence">${opt(sb2 ? (sb2.comps || []) : [], m.compId)}</select>${jCompLk(m)}<button class="btn sm dan" data-jmdel="${b.id}|${k}" title="Retirer cette ligne">✕</button></div>`; }).join("");
   const links = (b.links || []).map((l, k) => `<span class="jlk"><a href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener">${l.print ? "🖨️" : "🔗"} ${esc(l.label || l.url)}</a><button class="btn sm dan" data-jldel="${b.id}|${k}" title="Retirer ce lien">✕</button></span>`).join("");
   return `<div class="jb" id="jb-${b.id}">${times}<div class="jmain">
     <div class="row"><input type="text" class="sp" data-jf="${b.id}|title" value="${esc(b.title || "")}" placeholder="Titre (ex. Lecture – Le loup et les 7 chevreaux)" style="font-weight:700${b.color ? ";color:" + b.color : ""}"><span class="row" style="gap:4px">${mv}</span></div>${b.rid ? `<div class="muted" style="margin-top:3px">🔁 ${jrecLabel(b.rid)}</div>` : ""}${jrecPanel(b)}
     <div class="row" style="margin-top:6px;gap:7px"><span class="muted">🎨 Couleur du titre</span>${JPAL.map(c => `<button class="swc ${(b.color || "") === c ? "on" : ""}" data-jcol="${b.id}|${c}" style="background:${c || "#fff"}" title="${c ? "Colorer le titre" : "Couleur par défaut"}">${c ? "" : "∅"}</button>`).join("")}</div>
     <div class="row" style="margin-top:6px"><select data-jsel="${b.id}|subjectId" class="sp" title="Matière (issue des Progressions)">${opt(S.subjects, b.subjectId)}</select>
       <select data-jsel="${b.id}|subId" class="sp" ${sj ? "" : "disabled"} title="Sous-matière">${opt(sj ? sj.subs : [], b.subId)}</select>
-      <select data-jsel="${b.id}|compId" class="sp" ${sb ? "" : "disabled"} title="Compétence">${opt(sb ? (sb.comps || []) : [], b.compId)}</select><button class="btn sm pri" data-jplus="${b.id}" title="Ajouter une autre matière / sous-matière / compétence dans ce bloc">＋</button></div>${extra}
+      <select data-jsel="${b.id}|compId" class="sp" ${sb ? "" : "disabled"} title="Compétence">${opt(sb ? (sb.comps || []) : [], b.compId)}</select>${jCompLk(b)}<button class="btn sm pri" data-jplus="${b.id}" title="Ajouter une autre matière / sous-matière / compétence dans ce bloc">＋</button></div>${extra}
     <textarea data-jf="${b.id}|text" rows="4" placeholder="Déroulé, consignes, matériel, différenciation…" style="width:100%;margin-top:6px">${esc(b.text || "")}</textarea>
     <div class="row" style="margin-top:6px">${links}<button class="chip" style="padding:4px 9px" data-jlink="${b.id}">🔗 Ajouter un lien</button></div></div></div>`;
 }
@@ -1050,7 +1052,7 @@ function jTable(d, live) {
   const nowId = live ? jNowId(d) : ""; if (live) jLastNow = nowId;
   return `<table class="jtab"><tbody>${jget(d).map(b => {
     if (b.type === "sep") return `<tr class="jsep ${b.id === nowId ? "jnow" : ""}" data-jgo="${b.id}" title="Cliquer pour modifier ce bloc"><td colspan="2">${esc(jtime(b))}${jtime(b) && b.label ? " · " : ""}${esc(b.label || "")}</td></tr>`;
-    const p = jpath(b), cs = b.color ? ` style="color:${b.color}"` : "", head = b.title ? `<div class="jh"${cs}>${esc(b.title)}</div>${p ? `<div class="jp">${esc(p)}</div>` : ""}` : p ? `<div class="jh"${cs}>${esc(p)}</div>` : "";
+    const p = jpathH(b), cs = b.color ? ` style="color:${b.color}"` : "", head = b.title ? `<div class="jh"${cs}>${esc(b.title)}</div>${p ? `<div class="jp">${p}</div>` : ""}` : p ? `<div class="jh"${cs}>${p}</div>` : "";
     return `<tr class="${b.id === nowId ? "jnow" : ""}" data-jgo="${b.id}" title="Cliquer pour modifier ce bloc"><td class="jt">${esc(jtime(b)).replace(" – ", "<br>")}</td><td class="jc">${head}${b.text ? `<div class="jx">${esc(b.text)}</div>` : ""}${(b.links || []).length ? `<div class="jl">${b.links.map(l => `${l.print ? "🖨️" : "🔗"} <a href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>`).join(" &nbsp; ")}</div>` : ""}</td></tr>`; }).join("")}</tbody></table>`;
 }
 /* ===== PDF du cahier journal avec liens cliquables (pdf-lib, chargé à la demande) : le PDF « Imprimer » de l'iPhone/iPad perd les liens ===== */
@@ -1077,6 +1079,7 @@ function journalText(d) {
     if (b.type === "sep") { t += `\n— ${[jtime(b), b.label].filter(Boolean).join(" · ")} —\n`; return; }
     const p = jpath(b); t += `\n${jtime(b)}${jtime(b) ? "  " : ""}${[b.title, p].filter(Boolean).join(" — ")}\n`;
     if (b.text) t += b.text.split("\n").map(x => "   " + x).join("\n") + "\n";
+    [b, ...(b.more || [])].forEach(x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); if (cp && cp.url) t += `   Lien (${cp.name}) : ${fixUrl(cp.url)}\n`; });
     (b.links || []).forEach(l => { t += `   Lien : ${l.label ? l.label + " – " : ""}${l.url}\n`; });
   });
   return t;
