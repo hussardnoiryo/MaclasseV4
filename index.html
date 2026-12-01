@@ -17,6 +17,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #fab2{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:0;border-radius:999px;padding:14px 20px;background:#f08c00;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(120,70,0,.35);cursor:pointer}
 #fab3{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:2px solid #fff;border-radius:999px;padding:12px 18px;background:#0ca678;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(0,60,40,.35);cursor:pointer;display:none}
 @media print{#fab2,#fab3{display:none!important}}
+#jrwrap{position:relative}#jrframe{width:100%;height:calc(100dvh - 150px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrx{margin-bottom:6px}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}#jrwrap.jrfull #jrx{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}
 #fabw{position:fixed;left:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;width:52px;height:52px;font-size:1.5rem;background:#f08c00;color:#fff;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;padding:0}@media print{#fabw{display:none!important}}
 #fab{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;padding:14px 20px;background:#2b2d42;color:#fff;border:2px solid #fff;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
 @media print{#fab{display:none}}
@@ -258,7 +259,7 @@ function fix(d) {
   ["counts", "term", "lent"].forEach(k => d[k] = d[k] || {});
   if (d.miroir) Object.keys(d.miroir).forEach(k => { const v = d.miroir[k]; if (v && typeof v === "object") d.miroir[k] = Object.keys(v).join(", "); });
   d.subjects = d.subjects || b.subjects; d.evals = d.evals || [];
-  d.abounds = d.abounds || {}; d.todo = Array.isArray(d.todo) ? d.todo : []; d.journal = d.journal || {}; d.matHist = Array.isArray(d.matHist) ? d.matHist : []; d.jrec = Array.isArray(d.jrec) ? d.jrec : []; d.jrecSkip = d.jrecSkip || {};  if (!Array.isArray(d.schoolDays) || !d.schoolDays.length) d.schoolDays = [1, 2, 3, 4, 5]; jMigrate(d); Object.values(d.journal).forEach(a => a.forEach(x => { delete x.dailyOf; })); delete d.jdaily; delete d.jskip; d.cal = d.cal || []; d.jtitles = d.jtitles || {}; d.fields = d.fields || b.fields; d.info = d.info || {};
+  d.abounds = d.abounds || {}; d.todo = Array.isArray(d.todo) ? d.todo : []; d.journal = d.journal || {}; d.jour = d.jour || {}; d.matHist = Array.isArray(d.matHist) ? d.matHist : []; d.jrec = Array.isArray(d.jrec) ? d.jrec : []; d.jrecSkip = d.jrecSkip || {};  if (!Array.isArray(d.schoolDays) || !d.schoolDays.length) d.schoolDays = [1, 2, 3, 4, 5]; jMigrate(d); Object.values(d.journal).forEach(a => a.forEach(x => { delete x.dailyOf; })); delete d.jdaily; delete d.jskip; d.cal = d.cal || []; d.jtitles = d.jtitles || {}; d.fields = d.fields || b.fields; d.info = d.info || {};
   if (!d.autoFields) { d.autoFields = true; d.fields.unshift({ id: uid(), name: "Date de naissance", type: "text", auto: "birth" }, { id: uid(), name: "Redoublant", type: "text", auto: "redo" }); }
   return d;
 }
@@ -442,7 +443,7 @@ function classNotesTable(print) {
 }
 
 /* ===================== Interface ===================== */
-const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["set", "⚙️ Paramètres"]];
+const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ Journée"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["set", "⚙️ Paramètres"]];
 let page = "home";   // l'appli s'ouvre (et se rouvre après un rafraîchissement) sur l'index
 let sel = {};            // élève sélectionné par module
 let showTable = {};      // vue classe (tableau) par module
@@ -473,6 +474,7 @@ function render() {
   else if (page === "an") m.innerHTML = viewAnalyses();
   else if (page === "fiches") m.innerHTML = viewFiches();
   else if (page === "prog") m.innerHTML = viewProg();
+  else if (page === "jour") { if (!$("#jrframe")) { m.innerHTML = viewJour(); jourMount(); } }   // l'éditeur reste en place si l'appli se rafraîchit (synchro)
   else if (page === "journal") m.innerHTML = viewJournal();
   else if (page === "cal") m.innerHTML = viewCal();
   else if (page === "todo") m.innerHTML = viewTodo();
@@ -481,6 +483,10 @@ function render() {
   m.querySelectorAll("textarea.tdta").forEach(tdGrow); fab3Paint();
   if (unab) m.insertAdjacentHTML("beforeend", unabHtml());
 }
+/* ===== Journée : page d'affichage à blocs (lecteur / éditeur), intégrée telle quelle dans un cadre ; données dans S.jour ===== */
+window.JR = { get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
+const viewJour = () => `<div id="jrwrap"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
+function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
 function unabHtml() {   // fenêtre flottante : compétences de la période du moment pas encore abordées
   const keys = new Set(); S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => periodsOf(c).forEach(q => keys.add(q)))));
@@ -1795,7 +1801,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-go],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-go],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
   if (d.go) return go(d.go);
@@ -1811,6 +1817,7 @@ document.addEventListener("click", ev => {
   if (d.lend) { const k = sel.matos + "::" + d.lend; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(sel.matos, "matos", d.lend, 1); } save(); return render(); }
   if (d.lend2) { const [s, it] = d.lend2.split("|"), k = s + "::" + it; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(s, "matos", it, 1); } save(); return render(); }
   if (d.nt) { ntab = d.nt; return render(); }
+  if (d.jrfs) { const w = $("#jrwrap"), on = w.classList.toggle("jrfull"); $("#jrx").textContent = on ? "✕ Quitter le plein écran" : "⛶ Plein écran"; return; }
   if (d.unabm) { unabM = d.unabm; return render(); }
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
@@ -2070,6 +2077,640 @@ setInterval(() => { if (!document.hidden && page === "journal" && jmode === "rea
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && (mdl || aview || unab)) { mdl = null; aview = ""; unab = false; render(); return; } if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.tdnew) { ev.preventDefault(); const b = document.querySelector(`[data-tdnewbtn="${ev.target.dataset.tdnew}"]`); b && b.click(); } });
 render(); updDraftMean();
 if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
+</script>
+<script type="text/plain" id="jr-src"><!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journée</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika&family=Patrick+Hand&family=Playwrite+FR+Moderne:wght@100..400&family=Playwrite+FR+Trad:wght@100..400&display=swap" rel="stylesheet">
+<style>
+  :root { --u: clamp(9px, 1.5vw, 22px); --accent:#2f5fb3; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family: system-ui, Arial, sans-serif; background:#fff; color:#1b2430; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor:pointer; border:1px solid #bcc6d6; background:#fff; border-radius:8px; padding:.45em .8em; color:inherit; }
+  button.principal { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  .seyes {
+    background-color:#fff;
+    background-image:
+      linear-gradient(to bottom, #8f86d6 1.5px, transparent 1.5px),
+      linear-gradient(to right, #b9b3e6 1px, transparent 1px),
+      linear-gradient(to bottom, #bfe0f5 1px, transparent 1px);
+    background-size: 100% calc(var(--u) * 4), calc(var(--u) * 4) 100%, 100% var(--u);
+    background-position: 0 -0.75px, 0 0, 0 -0.5px;
+  }
+
+  #page { min-height:100vh; }
+  .rangee { display:flex; align-items:flex-start; }
+  .bloc { position:relative; flex:0 1 var(--l); min-width:0; }
+  .rangee > .bloc:only-child.a-centre { margin-left:auto; margin-right:auto; }
+  .rangee > .bloc:only-child.a-droite { margin-left:auto; }
+  .rangee.centree { justify-content:center; }
+  .bloc img { display:block; width:100%; height:auto; }
+  .t-ecran { flex-basis:100%; height:100vh; height:100dvh; background:#fff; }
+  .t-ecran img { width:100%; height:100%; object-fit:contain; }
+  .vide { padding:2em; margin:8px; text-align:center; border:2px dashed #b0b8c8; border-radius:10px; color:#586378; background:#ffffffcc; }
+
+  .texte { padding: 0 calc(var(--u) * 2) calc(var(--u) * 2); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .texte.uni { background:#fff; }
+  .texte .ligne { line-height: calc(var(--u) * 4); }
+  .cursive { font-family:"Playwrite FR Moderne", cursive; font-weight:300; }
+  .trad { font-family:"Playwrite FR Trad", cursive; font-weight:300; }
+  .script { font-family:Andika, sans-serif; }
+  .manuscrit { font-family:"Patrick Hand", cursive; }
+  .classique, .capitales { font-family: Arial, Helvetica, sans-serif; }
+  .capitales { text-transform:uppercase; }
+  .souligne .ligne span.contenu { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.3em; text-decoration-color:var(--trait, #d4343c); }
+  .pdf { padding: calc(var(--u) * 2); }
+  .a-gauche .pdf, .a-gauche .texte { text-align:left; }
+  .a-centre .pdf, .a-centre .texte { text-align:center; }
+  .a-droite .pdf, .a-droite .texte { text-align:right; }
+  .pdf a { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:.7em 1.2em; border-radius:10px; font-size:1.3rem; }
+
+  @media (max-width:600px) {
+    .rangee { flex-direction:column; }
+    .bloc { flex:none; width:100%; }
+    .t-ecran { height:100dvh; }
+  }
+
+  #ouvrir { position:fixed; right:10px; bottom:10px; opacity:.45; z-index:20; }
+  #ouvrir:hover, #ouvrir:focus { opacity:1; }
+
+  /* Éditeur */
+  #panneau { position:fixed; top:0; right:0; bottom:0; width:340px; overflow:auto; background:#f3f5f9; border-left:1px solid #c9d1de; padding:12px; z-index:30; }
+  body.edition #page { margin-right:340px; }
+  body.edition .t-ecran { height:70vh; }
+  body.edition .bloc { outline:1px dashed #8a97ad; outline-offset:-1px; cursor:pointer; min-height:90px; }
+  .poignee { position:absolute; top:4px; left:4px; z-index:5; touch-action:none; cursor:grab; user-select:none; font:600 14px system-ui, sans-serif; text-transform:none; color:#1b2430; opacity:.9; }
+  .corbeille { position:absolute; top:4px; right:4px; z-index:5; font:600 14px system-ui, sans-serif; text-transform:none; color:#a31621; border-color:#e3a4a9; opacity:.9; }
+  body.edition .bloc { container-type:inline-size; }
+  @container (max-width:260px) { .corbeille { top:44px; right:auto; left:4px; } }
+  .bloc.glisse { opacity:.35; }
+  .bloc[data-depot]::after { content:""; position:absolute; z-index:6; background:#e0702a; pointer-events:none; }
+  .bloc[data-depot=haut]::after { left:0; right:0; top:0; height:8px; }
+  .bloc[data-depot=bas]::after { left:0; right:0; bottom:0; height:8px; }
+  .bloc[data-depot=gauche]::after { top:0; bottom:0; left:0; width:8px; }
+  .bloc[data-depot=droite]::after { top:0; bottom:0; right:0; width:8px; }
+  body.edition .bloc.choisi { outline:3px solid var(--accent); outline-offset:-3px; }
+  body.edition .pdf a { pointer-events:none; }
+  .rang { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  fieldset { border:1px solid #c9d1de; border-radius:10px; margin:10px 0; padding:8px 10px; background:#fff; }
+  legend { font-weight:600; }
+  label { display:block; margin:8px 0 2px; font-size:.9rem; }
+  #panneau input:not([type=checkbox]), #panneau select, #panneau textarea { width:100%; padding:.4em; border:1px solid #bcc6d6; border-radius:6px; background:#fff; }
+  #etat { min-height:1.4em; font-size:.9rem; color:#40507a; }
+  dialog { border:1px solid #bcc6d6; border-radius:12px; width:min(340px, 92vw); }
+  dialog input { width:100%; padding:.5em; margin-bottom:8px; }
+  #reglages { border:1px solid #c9d1de; border-radius:10px; margin:10px 0; padding:8px 10px; background:#fff; }
+  #menu { display:none; }
+
+  /* Téléphone : barre en bas et fenêtre flottante */
+  @media (max-width:800px), (max-height:500px) and (pointer:coarse) {
+    body.edition #page { margin-right:0; padding-bottom:140px; }
+    #panneau { top:auto; left:0; width:auto; max-height:75dvh; border-left:0; border-top:2px solid var(--accent); padding:6px 10px calc(6px + env(safe-area-inset-bottom)); }
+    #panneau > .rang:first-child { margin:0; }
+    #panneau > .rang:first-child button { flex:1; padding:.6em .3em; }
+    #menu { display:block; }
+    #panneau:not(.menu-ouvert) > fieldset, #aide { display:none; }
+    #etat { font-size:.8rem; }
+    #reglages { position:fixed; z-index:40; left:8px; right:8px; bottom:100px; max-height:50dvh; overflow:auto; overscroll-behavior:contain; margin:0; padding:0 12px 10px; border:2px solid var(--accent); box-shadow:0 8px 30px #0006; }
+    #reglages.en-haut { top:8px; bottom:auto; }
+    #barre-fenetre { position:sticky; top:0; z-index:1; background:#fff; padding:8px 0; border-bottom:1px solid #c9d1de; cursor:move; touch-action:none; user-select:none; }
+    #panneau input, #panneau select, #panneau textarea { font-size:16px; }
+    #champs button { min-height:44px; }
+  }
+  #barre-fenetre { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+</style>
+</head>
+<body>
+
+<main id="page"></main>
+<button id="ouvrir" title="Mode éditeur" aria-label="Mode éditeur">✏️</button>
+
+<aside id="panneau" hidden>
+  <div class="rang">
+    <button id="enregistrer" class="principal">Enregistrer</button>
+    <button id="fermer">Mode lecteur</button>
+    <button id="menu" aria-expanded="false">＋ Ajouter</button>
+  </div>
+  <div id="etat" role="status"></div>
+
+  <fieldset><legend>Journée</legend>
+    <label for="jour">Date à préparer</label><input type="date" id="jour">
+    <label for="fond">Fond de la page</label>
+    <select id="fond"><option value="seyes">Lignes Seyès</option><option value="blanc">Blanc</option></select>
+    <label for="source">Copier les blocs du</label><input type="date" id="source">
+    <div class="rang">
+      <button id="copier">Copier ce jour</button>
+      <button id="charger">Charger le modèle</button>
+      <button id="modele">Définir comme modèle</button>
+    </div>
+  </fieldset>
+
+  <fieldset><legend>Ajouter un bloc</legend>
+    <div class="rang">
+      <button data-ajout="image">Image</button>
+      <button data-ajout="date">Date</button>
+      <button data-ajout="titre">Titre / matière</button>
+      <button data-ajout="texte">Texte</button>
+      <button data-ajout="pdf">PDF</button>
+    </div>
+  </fieldset>
+
+  <p id="aide">Faites glisser « ✥ Déplacer » sur un autre bloc : la barre orange indique s'il ira au-dessus, au-dessous, à gauche ou à droite.</p>
+
+  <div id="reglages" hidden>
+    <div id="barre-fenetre"><strong>Modifier le bloc</strong><button type="button" id="fermer-bloc" aria-label="Fermer la fenêtre">✕ Fermer</button></div>
+    <div id="champs"></div>
+  </div>
+</aside>
+
+<dialog id="question">
+  <p id="question-texte"></p>
+  <div class="rang"><button type="button" id="oui" class="principal">Confirmer</button><button type="button" id="non">Annuler</button></div>
+</dialog>
+
+<dialog id="connexion">
+  <form id="form-connexion">
+    <p><strong>Connexion à l'éditeur</strong></p>
+    <input type="email" id="mail" placeholder="Adresse e-mail" required autocomplete="username">
+    <input type="password" id="mdp" placeholder="Mot de passe" required autocomplete="current-password">
+    <div id="erreur" role="alert"></div>
+    <div class="rang"><button class="principal">Se connecter</button><button type="button" id="annuler">Annuler</button></div>
+  </form>
+</dialog>
+
+<script type="module">
+/* ===== À REMPLIR après création du projet Supabase ===== */
+const SUPABASE_URL = "";   // ex. https://xxxx.supabase.co
+const SUPABASE_CLE = "";   // clé publique "anon" ou "publishable" (jamais la clé secrète)
+/* Tant que ces deux lignes sont vides : mode essai, enregistrement sur cet appareil seulement. */
+
+const $ = s => document.querySelector(s);
+const page = $("#page");
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const nouvelId = () => Math.random().toString(36).slice(2,10);
+const copie = o => JSON.parse(JSON.stringify(o));
+
+let client = null, jour = iso(new Date()), donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = true;
+
+/* Confirmation intégrée à la page : confirm() est bloqué dans certains aperçus */
+function demander(texte) {
+  return new Promise(reponse => {
+    const d = $("#question");
+    if (d.open) return reponse(false);
+    $("#question-texte").textContent = texte;
+    const finir = v => { d.oncancel = null; d.close(); reponse(v); };
+    $("#oui").onclick = () => finir(true);
+    $("#non").onclick = () => finir(false);
+    d.oncancel = e => { e.preventDefault(); finir(false); };
+    d.showModal();
+  });
+}
+
+/* ---------- Stockage ---------- */
+async function base() {
+  if (!SUPABASE_URL) return null;
+  if (!client) {
+    const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    client = createClient(SUPABASE_URL, SUPABASE_CLE);
+  }
+  return client;
+}
+async function lire(cle) { const v = parent.JR.get(cle); return v ? JSON.parse(JSON.stringify(v)) : null; }
+async function ecrire(cle, contenu) { parent.JR.set(cle, JSON.parse(JSON.stringify(contenu))); }
+
+/* ---------- Contenu ---------- */
+function blocNeuf(type) {
+  const b = { id: nouvelId(), type, largeur: 100, accole: false, alignement: "gauche" };
+  const ecriture = { police: "cursive", souligne: false, trait: "#d4343c", couleur: "#1b2a6b", fond: "seyes" };
+  if (type === "image") Object.assign(b, { url: "", description: "", ecran: false });
+  if (type === "date") Object.assign(b, ecriture, { souligne: true, alignement: "centre" });
+  if (type === "titre") Object.assign(b, ecriture, { texte: "Mathématiques", souligne: true, couleur: "#b3202a" });
+  if (type === "texte") Object.assign(b, ecriture, { texte: "Mon texte" });
+  if (type === "pdf") Object.assign(b, { url: "", libelle: "Ouvrir le document", police: "classique", alignement: "centre" });
+  return b;
+}
+/* Reprend aussi les journées créées avec la première version */
+function normaliser(d) {
+  for (const b of d.blocs) {
+    if (b.taille) { b.ecran = b.taille === "ecran"; b.largeur = { moyenne: 60, petite: 30 }[b.taille] || 100; delete b.taille; }
+    b.largeur = Number(b.largeur) || 100;
+    if (b.type === "pdf") b.police = b.police || "classique";
+  }
+  return d;
+}
+const modeleDeBase = () => ({ fond: "seyes", blocs: [ { ...blocNeuf("image"), ecran: true, description: "Calendrier du mois" }, blocNeuf("date"), blocNeuf("image") ] });
+
+/* Une rangée = un bloc et ceux qui lui sont accolés */
+function rangees() {
+  const r = [];
+  for (const b of donnees.blocs) b.accole && r.length ? r[r.length-1].push(b) : r.push([b]);
+  return r;
+}
+function ranger(r) {
+  donnees.blocs = r.filter(x => x.length).flatMap(x => x.map((b, i) => { b.accole = i > 0; return b; }));
+}
+function partager(rang) {
+  if (rang.length > 1) rang.forEach(b => { b.largeur = Math.floor(100 / rang.length); b.ecran = false; });
+}
+/* Place le bloc id par rapport au bloc cible : haut, bas, gauche, droite */
+function placer(id, cible, cote) {
+  if (id === cible) return;
+  const r = rangees();
+  const depart = r.find(x => x.some(b => b.id === id));
+  const [b] = depart.splice(depart.findIndex(b => b.id === id), 1);
+  const i = r.findIndex(x => x.some(c => c.id === cible));
+  if (cote === "haut" || cote === "bas") {
+    if (depart.length === 1) depart[0].largeur = 100; else partager(depart);
+    b.largeur = depart.length ? 100 : b.largeur;
+    r.splice(i + (cote === "bas"), 0, [b]);
+  } else {
+    const j = r[i].findIndex(c => c.id === cible);
+    r[i].splice(j + (cote === "droite"), 0, b);
+    if (depart !== r[i]) { if (depart.length === 1) depart[0].largeur = 100; else partager(depart); partager(r[i]); }
+  }
+  ranger(r); change(); afficher(); reglages();
+}
+
+function lien(u) {
+  u = (u || "").trim();
+  if (!u) return "";
+  /* adresse sans https:// */
+  if (/^(www\.|[\w-]+(\.[\w-]+)+\/)/i.test(u) && !/^[\w-]+\.(png|jpe?g|gif|webp|svg|pdf)/i.test(u)) u = "https://" + u;
+  try {
+    const x = new URL(u);
+    if (x.hostname.includes("google.") && x.pathname === "/imgres" && x.searchParams.get("imgurl")) u = x.searchParams.get("imgurl");
+    if (x.hostname.endsWith("dropbox.com")) { x.searchParams.delete("dl"); x.searchParams.set("raw", "1"); u = x.href; }
+  } catch {}
+  const drive = u.match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);
+  if (drive) return { image: `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w2000`, secours: [`https://lh3.googleusercontent.com/d/${drive[1]}=w2000`, `https://drive.google.com/uc?export=view&id=${drive[1]}`], autre: u };
+  const gh = u.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+  if (gh) u = `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3]}`;
+  try { if (!["http:","https:","file:"].includes(new URL(u, location.href).protocol)) return ""; } catch { return ""; }
+  /* Partage Nextcloud (…/s/CODE) : l'image elle-même est à l'adresse …/s/CODE/download */
+  try {
+    const x = new URL(u, location.href);
+    if (/^https?:$/.test(x.protocol) && /\/s\/[\w-]{4,}\/?$/.test(x.pathname)) {
+      const [, racine, code] = x.pathname.match(/^(.*)\/s\/([\w-]+)\/?$/);
+      const apercu = `${x.origin}${racine.replace(/\/index\.php$/, "")}/index.php/apps/files_sharing/publicpreview/${code}?file=/&x=2400&y=2400&a=true`;
+      x.pathname = x.pathname.replace(/\/?$/, "/download");
+      return { image: x.href, secours: [apercu, u], autre: u };
+    }
+  } catch {}
+  return { image: u, autre: u };
+}
+function aideImage(u) {
+  if (/photos\.app\.goo\.gl|photos\.google\./.test(u)) return "Ce lien Google Photos ouvre une page, pas l'image. Hébergez l'image sur GitHub ou Google Drive.";
+  if (/drive\.google\./.test(u)) return "Image Drive inaccessible : partagez le fichier (pas le dossier) avec « Tous les utilisateurs disposant du lien ».";
+  if (/^[a-z]:\\|^file:/i.test(u)) return "Ce fichier est sur votre ordinateur : mettez-le en ligne puis collez son adresse.";
+  if (/\/s\/[\w-]{4,}/.test(u)) return "Image Nextcloud inaccessible : partagez le fichier image (pas un dossier) par lien public, sans mot de passe ni date d'expiration dépassée.";
+  return "Image impossible à afficher. Le lien doit mener à l'image elle-même (clic droit sur l'image > « Copier l'adresse de l'image »).";
+}
+function dateEnFrancais(cle) {
+  const d = new Date(cle + "T12:00:00");
+  let t = d.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+  t = t.replace(/ 1 /, " 1er ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function vide(texte) { const d = document.createElement("div"); d.className = "vide"; d.textContent = texte; return d; }
+
+function contenuBloc(b) {
+  if (b.type === "image") {
+    const l = lien(b.url);
+    if (!l) return edition ? vide("Image : ajoutez un lien dans les réglages") : null;
+    const img = new Image();
+    img.alt = b.description || ""; img.draggable = false;
+    img.referrerPolicy = "no-referrer";
+    const essais = [...(l.secours || [])];
+    img.onerror = () => {
+      if (essais.length) { img.src = essais.shift(); return; }
+      const message = vide(edition ? aideImage(b.url) : "Image indisponible");
+      if (edition) {
+        const test = document.createElement("a"); test.href = l.image; test.target = "_blank"; test.rel = "noopener"; test.textContent = "Tester l'adresse de l'image";
+        test.style.display = "block"; test.onclick = e => e.stopPropagation();
+        message.append(test);
+      }
+      img.replaceWith(message);
+    };
+    /* Image rangée avec la page : l'adresse change toutes les 5 min pour afficher un fichier remplacé */
+    const locale = !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(l.image);
+    img.src = locale ? l.image.split("#")[0] + (l.image.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 300000) : l.image;
+    return img;
+  }
+  if (b.type === "pdf") {
+    const l = lien(b.url);
+    if (!l) return edition ? vide("PDF : ajoutez un lien dans les réglages") : null;
+    const d = document.createElement("div"); d.className = "pdf";
+    const a = document.createElement("a");
+    a.className = b.police; a.href = l.autre; a.target = "_blank"; a.rel = "noopener"; a.textContent = "📄 " + (b.libelle || "Ouvrir le document");
+    d.append(a); return d;
+  }
+  const d = document.createElement("div");
+  d.className = `texte ${b.police} ${b.souligne ? "souligne" : ""} ${b.fond === "seyes" ? "seyes" : "uni"}`;
+  d.style.color = b.couleur;
+  d.style.setProperty("--trait", b.trait || "#d4343c");
+  const ligne = document.createElement("div"); ligne.className = "ligne";
+  const sonde = document.createElement("i"); sonde.style.cssText = "display:inline-block;width:0;height:0";
+  const span = document.createElement("span"); span.className = "contenu";
+  span.textContent = b.type === "date" ? dateEnFrancais(jour) : b.texte;
+  ligne.append(sonde, span); d.append(ligne);
+  return d;
+}
+
+/* Taille des lettres et pose de l'écriture sur la ligne principale */
+function caler() {
+  const ctx = document.createElement("canvas").getContext("2d");
+  page.querySelectorAll(".texte").forEach(d => {
+    const ligne = d.querySelector(".ligne"), sonde = ligne.querySelector("i");
+    const u = ligne.offsetWidth ? parseFloat(getComputedStyle(ligne).lineHeight) / 4 : 0;
+    if (!u) return;
+    const s = getComputedStyle(d);
+    ctx.font = `${s.fontWeight} 100px ${s.fontFamily}`;
+    const hauteurX = ctx.measureText("x").actualBoundingBoxAscent / 100 || .5;
+    d.style.fontSize = (u / hauteurX) + "px";
+    d.style.paddingTop = "0px";
+    const bas = sonde.getBoundingClientRect().bottom - d.getBoundingClientRect().top;
+    let marge = Math.ceil(bas / (4*u) - .001) * 4*u - bas;
+    if (bas + marge < 8*u - 1) marge += 4*u;
+    d.style.paddingTop = marge + "px";
+    d.style.paddingBottom = "0px";
+    const h = d.getBoundingClientRect().height;
+    d.style.paddingBottom = (Math.ceil((h + u) / (4*u)) * 4*u - h) + "px";
+  });
+}
+
+function afficher() {
+  page.className = donnees.fond === "seyes" ? "seyes" : "";
+  page.replaceChildren();
+  for (const rang of rangees()) {
+    const ligne = document.createElement("div"); ligne.className = "rangee";
+    if (rang.length > 1 && rang.every(b => b.alignement === "centre")) ligne.classList.add("centree");
+    for (const b of rang) {
+      const c = contenuBloc(b);
+      if (!c) continue;
+      const s = document.createElement("section");
+      s.className = `bloc a-${b.alignement}` + (b.ecran ? " t-ecran" : "") + (edition && b.id === choisi ? " choisi" : "");
+      s.style.setProperty("--l", b.largeur + "%");
+      s.dataset.id = b.id; s.append(c);
+      if (edition) {
+        const p = document.createElement("button"); p.className = "poignee"; p.textContent = "✥ Déplacer";
+        p.onpointerdown = e => glisser(e, b.id);
+        const x = document.createElement("button"); x.className = "corbeille"; x.textContent = "🗑️ Supprimer";
+        x.onclick = ev => { ev.stopPropagation(); supprimer(b.id); };
+        s.append(p, x);
+      }
+      s.onclick = () => { if (edition) { choisi = b.id; afficher(); reglages(); } };
+      ligne.append(s);
+    }
+    if (ligne.children.length) page.append(ligne);
+  }
+  if (!page.children.length) page.append(vide(edition ? "Ajoutez un premier bloc" : "Rien n'est encore préparé pour aujourd'hui."));
+  caler();
+}
+
+/* ---------- Glisser-déposer (souris et doigt) ---------- */
+function glisser(e, id) {
+  if (e.button) return;
+  e.preventDefault();
+  let depot = null, x = e.clientX, y = e.clientY;
+  const source = e.target.closest(".bloc"); source.classList.add("glisse");
+  const viser = () => {
+    page.querySelector("[data-depot]")?.removeAttribute("data-depot");
+    depot = null;
+    const s = document.elementFromPoint(x, y)?.closest(".bloc");
+    if (!s || s.dataset.id === id) return;
+    const r = s.getBoundingClientRect(), px = (x - r.left) / r.width, py = (y - r.top) / r.height;
+    const etroit = matchMedia("(max-width:600px)").matches;
+    const cote = !etroit && px < .25 ? "gauche" : !etroit && px > .75 ? "droite" : py < .5 ? "haut" : "bas";
+    s.dataset.depot = cote; depot = { cible: s.dataset.id, cote };
+  };
+  /* défilement automatique près des bords */
+  const defile = setInterval(() => {
+    const bas = surTelephone() ? innerHeight - 100 : innerHeight;
+    const pas = y < 70 ? -14 : y > bas - 70 && y < bas + 20 ? 14 : 0;
+    if (pas) { scrollBy(0, pas); viser(); }
+  }, 20);
+  const bouge = ev => { x = ev.clientX; y = ev.clientY; viser(); };
+  const fin = ev => {
+    clearInterval(defile);
+    removeEventListener("pointermove", bouge); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin);
+    source.classList.remove("glisse");
+    page.querySelector("[data-depot]")?.removeAttribute("data-depot");
+    if (ev.type === "pointerup" && depot) placer(id, depot.cible, depot.cote);
+  };
+  addEventListener("pointermove", bouge); addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
+}
+
+/* ---------- Éditeur ---------- */
+async function supprimer(id) {
+  if (!await demander("Supprimer ce bloc ?")) return;
+  const l = rangees();
+  const r = l.find(x => x.some(b => b.id === id));
+  r.splice(r.findIndex(b => b.id === id), 1);
+  if (r.length === 1) r[0].largeur = 100;
+  ranger(l);
+  if (choisi === id) choisi = null;
+  change(); afficher(); reglages();
+}
+function etat(t) { $("#etat").textContent = t; }
+function change() { modifie = true; etat("Modifications non enregistrées"); }
+
+function champ(libelle, cle, type, options) {
+  const b = donnees.blocs.find(x => x.id === choisi);
+  const l = document.createElement("label"); l.textContent = libelle; l.htmlFor = "c-" + cle;
+  const e = document.createElement(type === "liste" ? "select" : type === "zone" ? "textarea" : "input");
+  e.id = "c-" + cle;
+  if (type === "liste") for (const [v, t] of options) e.add(new Option(t, v));
+  else if (type === "zone") e.rows = 4;
+  else { e.type = type; if (type === "range") { e.min = 15; e.max = 100; e.step = 1; } }
+  if (type === "checkbox") e.checked = b[cle]; else e.value = b[cle];
+  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" ? Number(e.value) : e.value; change(); afficher(); };
+  $("#champs").append(l, e);
+}
+const surTelephone = () => matchMedia("(max-width:800px), (max-height:500px) and (pointer:coarse)").matches;
+function menu(ouvert) {
+  $("#panneau").classList.toggle("menu-ouvert", ouvert);
+  $("#menu").setAttribute("aria-expanded", ouvert);
+  $("#menu").textContent = ouvert ? "✕ Menu" : "＋ Ajouter";
+}
+/* La fenêtre s'ouvre du côté opposé au bloc, pour le laisser visible */
+let fenetrePour = null;
+function placerFenetre() {
+  const f = $("#reglages");
+  if (!choisi) { fenetrePour = null; return; }
+  menu(false);
+  if (fenetrePour === choisi) return;
+  fenetrePour = choisi; f.style.top = f.style.bottom = ""; f.scrollTop = 0;
+  const r = page.querySelector(".choisi")?.getBoundingClientRect();
+  f.classList.toggle("en-haut", !!r && r.top + Math.min(r.height, innerHeight) / 2 > innerHeight / 2);
+}
+$("#menu").onclick = () => {
+  const ouvrir = !$("#panneau").classList.contains("menu-ouvert");
+  if (ouvrir && choisi) { choisi = null; afficher(); reglages(); }
+  menu(ouvrir);
+};
+$("#fermer-bloc").onclick = () => { choisi = null; afficher(); reglages(); };
+/* Pendant la saisie, la fenêtre monte pour ne pas passer sous le clavier */
+$("#champs").addEventListener("focusin", e => {
+  if (!surTelephone() || !e.target.matches("textarea, input[type=text], input[type=url]")) return;
+  const f = $("#reglages"); f.style.top = f.style.bottom = ""; f.classList.add("en-haut");
+});
+$("#barre-fenetre").onpointerdown = e => {
+  if (!surTelephone() || e.target.closest("button")) return;
+  e.preventDefault();
+  const f = $("#reglages"), ecart = e.clientY - f.getBoundingClientRect().top;
+  const bouge = ev => { f.style.bottom = "auto"; f.style.top = Math.max(0, Math.min(innerHeight - 80, ev.clientY - ecart)) + "px"; };
+  const fin = () => { removeEventListener("pointermove", bouge); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin); };
+  addEventListener("pointermove", bouge); addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
+};
+function reglages() {
+  const b = donnees.blocs.find(x => x.id === choisi);
+  $("#reglages").hidden = !b;
+  if (!b) choisi = null;
+  placerFenetre();
+  $("#champs").replaceChildren();
+  if (!b) return;
+  if (b.type === "image") { champ("Lien de l'image", "url", "url"); champ("Description (facultatif)", "description", "text"); }
+  if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); champ("Texte du bouton", "libelle", "text"); }
+  if (b.type === "texte") champ("Texte", "texte", "zone");
+  if (b.type === "titre") champ("Titre ou matière", "texte", "text");
+  const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["classique","Classique"],["capitales","CAPITALES"]];
+  if (b.type !== "image") champ("Écriture", "police", "liste", ecritures);
+  if (["date","titre","texte"].includes(b.type)) {
+    champ("Fond du bloc", "fond", "liste", [["seyes","Lignes Seyès"],["blanc","Blanc"]]);
+    champ("Couleur", "couleur", "color");
+    champ("Souligné", "souligne", "checkbox");
+    champ("Couleur du soulignement", "trait", "color");
+    /* couleurs rapides : choisir une couleur active aussi le soulignement */
+    const trait = $("#c-trait"); trait.value = b.trait || "#d4343c";
+    const choisirTrait = v => { b.trait = v; b.souligne = true; trait.value = v; $("#c-souligne").checked = true; change(); afficher(); };
+    trait.oninput = () => choisirTrait(trait.value);
+    const pastilles = document.createElement("div"); pastilles.className = "rang";
+    for (const [nom, v] of [["Bleu","#1f5fd1"],["Rouge","#d4343c"],["Vert","#1e8a3c"],["Noir","#111111"]]) {
+      const p = document.createElement("button"); p.type = "button"; p.textContent = nom;
+      p.style.borderBottom = `5px solid ${v}`; p.onclick = () => choisirTrait(v); pastilles.append(p);
+    }
+    $("#champs").append(pastilles);
+  }
+  const rang = rangees().find(x => x.includes(b));
+  if (b.type === "image" && rang.length === 1) champ("Plein écran", "ecran", "checkbox");
+  champ("Largeur", "largeur", "range");
+  champ("Position", "alignement", "liste", [["gauche","À gauche"],["centre","Au centre"],["droite","À droite"]]);
+  const r = document.createElement("div"); r.className = "rang";
+  const bouton = (t, f, inactif) => { const x = document.createElement("button"); x.textContent = t; x.onclick = f; x.disabled = !!inactif; r.append(x); };
+  const i = () => donnees.blocs.findIndex(x => x.id === b.id);
+  const maj = () => { change(); afficher(); reglages(); };
+  const n = rangees().findIndex(x => x.includes(b)), k = rang.indexOf(b), total = rangees().length;
+  /* Monter / descendre : sort le bloc de sa rangée, ou le fait passer la rangée voisine */
+  const vertical = pas => {
+    const l = rangees(), seul = l[n].length === 1;
+    l[n].splice(k, 1);
+    if (!seul) { b.largeur = 100; if (l[n].length === 1) l[n][0].largeur = 100; l.splice(n + (pas > 0), 0, [b]); }
+    else { l.splice(n, 1); l.splice(n + pas, 0, [b]); }
+    ranger(l); maj();
+  };
+  const horizontal = pas => { const l = rangees(); l[n].splice(k, 1); l[n].splice(k + pas, 0, b); ranger(l); maj(); };
+  bouton("↑ Monter", () => vertical(-1), rang.length === 1 && n === 0);
+  bouton("↓ Descendre", () => vertical(1), rang.length === 1 && n === total - 1);
+  bouton("← Gauche", () => horizontal(-1), k === 0);
+  bouton("Droite →", () => horizontal(1), k === rang.length - 1);
+  bouton("À côté du précédent", () => placer(b.id, rangees()[n-1].at(-1).id, "droite"), k > 0 || n === 0);
+  bouton("Dupliquer", () => { const l = rangees(), c = { ...copie(b), id: nouvelId() }; l.splice(n + 1, 0, [c]); c.largeur = rang.length > 1 ? 100 : c.largeur; ranger(l); choisi = c.id; maj(); });
+  bouton("Supprimer", () => supprimer(b.id));
+  $("#champs").append(r);
+}
+
+async function ouvrirJour(cle) {
+  jour = cle; choisi = null; modifie = false;
+  try {
+    let d = await lire(cle);
+    if (!d && edition) d = await lire("modele") || modeleDeBase();
+    donnees = normaliser(d || { fond: "seyes", blocs: [] });
+    etat("");
+  } catch (err) {
+    console.error(err);
+    donnees = { fond: "seyes", blocs: [] };
+    afficher();
+    page.replaceChildren(vide("Impossible de charger la journée. Vérifiez la connexion puis rechargez la page."));
+    if (edition) { donnees = null; etat("Chargement impossible"); }
+    return;
+  }
+  $("#jour").value = cle; $("#fond").value = donnees.fond;
+  afficher(); reglages();
+}
+async function activerEdition() {
+  edition = true;
+  document.body.classList.add("edition");
+  $("#panneau").hidden = false; $("#ouvrir").hidden = true;
+  await ouvrirJour(jour);
+}
+const abandonner = async () => !modifie || demander("Des modifications ne sont pas enregistrées. Les abandonner ?");
+
+$("#ouvrir").onclick = async () => {
+  try {
+    const sb = await base();
+    if (sb && !(await sb.auth.getSession()).data.session) return $("#connexion").showModal();
+    await activerEdition();
+  } catch (err) { console.error(err); alert("Connexion impossible pour le moment."); }
+};
+$("#annuler").onclick = () => $("#connexion").close();
+$("#form-connexion").onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await (await base()).auth.signInWithPassword({ email: $("#mail").value, password: $("#mdp").value });
+  if (error) { $("#erreur").textContent = "Identifiants refusés ou connexion impossible."; return; }
+  $("#mdp").value = ""; $("#connexion").close(); activerEdition();
+};
+$("#fermer").onclick = async () => {
+  if (!await abandonner()) return;
+  edition = false; document.body.classList.remove("edition");
+  $("#panneau").hidden = true; $("#ouvrir").hidden = false;
+  suitAujourdhui = true; ouvrirJour(iso(new Date()));
+};
+async function sauver(cle, message) {
+  if (!donnees) return;
+  etat("Enregistrement…");
+  try { await ecrire(cle, donnees); if (cle === jour) modifie = false; etat(message); }
+  catch (err) { console.error(err); etat("Échec de l'enregistrement. Vérifiez la connexion et le compte."); }
+}
+$("#enregistrer").onclick = () => sauver(jour, "Journée enregistrée ✔");
+$("#modele").onclick = async () => { if (await demander("Remplacer le modèle par les blocs affichés ?")) sauver("modele", modifie ? "Modèle enregistré. La journée, elle, ne l'est pas encore." : "Modèle enregistré ✔"); };
+async function reprendre(cle, absent) {
+  try {
+    const d = await lire(cle);
+    if (!d) return etat(absent);
+    if (!await demander("Remplacer les blocs affichés ?")) return;
+    donnees = normaliser(d); choisi = null; $("#fond").value = d.fond; change(); afficher(); reglages();
+  } catch (err) { console.error(err); etat("Chargement impossible"); }
+}
+$("#charger").onclick = () => reprendre("modele", "Aucun modèle enregistré");
+$("#copier").onclick = () => $("#source").value ? reprendre($("#source").value, "Rien d'enregistré à cette date") : etat("Choisissez la date à copier");
+$("#jour").onchange = async e => { const v = e.target.value; if (!v || !await abandonner()) { e.target.value = jour; return; } suitAujourdhui = false; ouvrirJour(v); };
+$("#fond").onchange = e => { if (!donnees) return; donnees.fond = e.target.value; change(); afficher(); };
+document.querySelectorAll("[data-ajout]").forEach(x => x.onclick = () => {
+  if (!donnees) return;
+  const b = blocNeuf(x.dataset.ajout); donnees.blocs.push(b); choisi = b.id; change(); afficher(); reglages();
+  page.querySelector(".choisi")?.scrollIntoView({ behavior:"smooth", block:"center" });
+});
+
+window.addEventListener("beforeunload", e => { if (modifie) e.preventDefault(); });
+window.addEventListener("resize", () => donnees && caler());
+document.fonts?.ready.then(() => donnees && caler());
+document.fonts?.addEventListener("loadingdone", () => donnees && caler());
+/* En lecture : recharge au retour sur la page et passe au jour suivant après minuit */
+const actualiser = () => { if (!edition && suitAujourdhui && !document.hidden) ouvrirJour(iso(new Date())); };
+document.addEventListener("visibilitychange", actualiser);
+setInterval(actualiser, 5 * 60 * 1000);
+
+ouvrirJour(jour);
+<\/script>
+</body>
+</html>
 </script>
 </body>
 </html>
