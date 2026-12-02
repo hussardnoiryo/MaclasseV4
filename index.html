@@ -2167,6 +2167,11 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .corbeille { position:absolute; top:4px; right:4px; z-index:5; font:600 14px system-ui, sans-serif; text-transform:none; color:#a31621; border-color:#e3a4a9; opacity:.9; }
   body.edition .bloc { container-type:inline-size; }
   @container (max-width:260px) { .corbeille { top:44px; right:auto; left:4px; } }
+  .zoom { position:absolute; right:4px; bottom:4px; z-index:4; display:flex; gap:3px; opacity:.28; }
+  .zoom:hover, .zoom:focus-within { opacity:1; }
+  .zoom button { width:34px; height:34px; padding:0; font-weight:700; font-size:1.1rem; line-height:1; }
+  .sepa { padding:calc(var(--u) * 1) calc(var(--u) * 2); }
+  .sepa hr { border:0; margin:0; }
   .bloc.glisse { opacity:.35; }
   .bloc[data-depot]::after { content:""; position:absolute; z-index:6; background:#e0702a; pointer-events:none; }
   .bloc[data-depot=haut]::after { left:0; right:0; top:0; height:8px; }
@@ -2238,6 +2243,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
       <button data-ajout="titre">Titre / matière</button>
       <button data-ajout="texte">Texte</button>
       <button data-ajout="pdf">PDF</button>
+      <button data-ajout="sep">Séparateur</button>
     </div>
   </fieldset>
 
@@ -2312,6 +2318,7 @@ function blocNeuf(type) {
   if (type === "date") Object.assign(b, ecriture, { souligne: true, alignement: "centre" });
   if (type === "titre") Object.assign(b, ecriture, { texte: "Mathématiques", souligne: true, couleur: "#b3202a" });
   if (type === "texte") Object.assign(b, ecriture, { texte: "Mon texte" });
+  if (type === "sep") Object.assign(b, { couleur: "#8f86d6", epaisseur: 3, trait: "plein", largeur: 100 });
   if (type === "pdf") Object.assign(b, { url: "", libelle: "Ouvrir le document", police: "classique", alignement: "centre" });
   return b;
 }
@@ -2430,9 +2437,14 @@ function contenuBloc(b) {
     a.className = b.police; a.href = l.autre; a.target = "_blank"; a.rel = "noopener"; a.textContent = "📄 " + (b.libelle || "Ouvrir le document");
     d.append(a); return d;
   }
+  if (b.type === "sep") {
+    const d = document.createElement("div"); d.className = "sepa"; const h = document.createElement("hr");
+    h.style.borderTop = `${b.epaisseur || 3}px ${b.trait === "plein" ? "solid" : b.trait} ${b.couleur}`; d.append(h); return d;
+  }
   const d = document.createElement("div");
   d.className = `texte ${b.police} ${b.souligne ? "souligne" : ""} ${b.fond === "seyes" ? "seyes" : "uni"}`;
   d.style.color = b.couleur;
+  if (b.zoom && b.zoom !== 100) d.style.setProperty("--u", `calc(var(--u0) * ${b.zoom / 100})`);
   d.style.setProperty("--trait", b.trait || "#d4343c");
   const ligne = document.createElement("div"); ligne.className = "ligne";
   const sonde = document.createElement("i"); sonde.style.cssText = "display:inline-block;width:0;height:0";
@@ -2456,11 +2468,11 @@ function caler() {
     d.style.paddingTop = "0px";
     const bas = sonde.getBoundingClientRect().bottom - d.getBoundingClientRect().top;
     let marge = Math.ceil(bas / (4*u) - .001) * 4*u - bas;
-    if (bas + marge < 8*u - 1) marge += 4*u;
+    
     d.style.paddingTop = marge + "px";
     d.style.paddingBottom = "0px";
     const h = d.getBoundingClientRect().height;
-    d.style.paddingBottom = (Math.ceil((h + u) / (4*u)) * 4*u - h) + "px";
+    d.style.paddingBottom = (Math.ceil((h + u * .5) / (4*u) - .001) * 4*u - h) + "px";
   });
 }
 
@@ -2484,7 +2496,14 @@ function afficher() {
         x.onclick = ev => { ev.stopPropagation(); supprimer(b.id); };
         s.append(p, x);
       }
-      s.onclick = () => { if (edition) { choisi = b.id; afficher(); reglages(); } };
+      if (["date", "titre", "texte"].includes(b.type)) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
+        const z = document.createElement("div"); z.className = "zoom";
+        for (const [t, k] of [["−", -10], ["+", 10]]) { const bt = document.createElement("button"); bt.textContent = t; bt.setAttribute("aria-label", t === "+" ? "Agrandir" : "Réduire");
+          bt.onclick = ev => { ev.stopPropagation(); b.zoom = Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
+          z.append(bt); }
+        s.append(z);
+      }
+      s.onclick = () => { if (edition) { choisi = b.id; afficher(); reglages(); recentrer(true); } };
       ligne.append(s);
     }
     if (ligne.children.length) page.append(ligne);
@@ -2537,6 +2556,15 @@ async function supprimer(id) {
   if (choisi === id) choisi = null;
   change(); afficher(); reglages();
 }
+/* Garde le bloc en cours d'édition au milieu de la zone visible (hors fenêtre de réglages sur téléphone) */
+function recentrer(doux) {
+  const el = page.querySelector(".choisi"); if (!el) return;
+  let haut = 0, bas = innerHeight; const f = $("#reglages");
+  if (surTelephone() && !f.hidden) { const r = f.getBoundingClientRect(); if (f.classList.contains("en-haut")) haut = r.bottom; else bas = r.top; }
+  const r = el.getBoundingClientRect(), zone = bas - haut;
+  const dy = r.height > zone - 20 ? r.top - haut - 10 : r.top + r.height / 2 - (haut + zone / 2);
+  if (Math.abs(dy) > 4) scrollBy({ top: dy, behavior: doux ? "smooth" : "instant" });
+}
 function etat(t) { $("#etat").textContent = t; }
 function change() { modifie = true; etat("Modifications non enregistrées"); }
 
@@ -2547,9 +2575,10 @@ function champ(libelle, cle, type, options) {
   e.id = "c-" + cle;
   if (type === "liste") for (const [v, t] of options) e.add(new Option(t, v));
   else if (type === "zone") e.rows = 4;
+  else if (type === "zoom") { e.type = "range"; e.min = 40; e.max = 400; e.step = 10; }
   else { e.type = type; if (type === "range") { e.min = 15; e.max = 100; e.step = 1; } }
-  if (type === "checkbox") e.checked = b[cle]; else e.value = b[cle];
-  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" ? Number(e.value) : e.value; change(); afficher(); };
+  if (type === "checkbox") e.checked = b[cle]; else e.value = type === "zoom" ? (b[cle] || 100) : b[cle];
+  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" || type === "zoom" || cle === "epaisseur" ? Number(e.value) : e.value; change(); afficher(); recentrer(); };
   $("#champs").append(l, e);
 }
 const surTelephone = () => matchMedia("(max-width:800px), (max-height:500px) and (pointer:coarse)").matches;
@@ -2597,11 +2626,13 @@ function reglages() {
   if (!b) return;
   if (b.type === "image") { champ("Lien de l'image", "url", "url"); champ("Description (facultatif)", "description", "text"); }
   if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); champ("Texte du bouton", "libelle", "text"); }
+  if (b.type === "sep") { champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
   if (b.type === "texte") champ("Texte", "texte", "zone");
   if (b.type === "titre") champ("Titre ou matière", "texte", "text");
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["classique","Classique"],["capitales","CAPITALES"]];
   if (b.type !== "image") champ("Écriture", "police", "liste", ecritures);
   if (["date","titre","texte"].includes(b.type)) {
+    champ("Taille de l'écriture et du lignage de ce bloc (%)", "zoom", "zoom");
     champ("Fond du bloc", "fond", "liste", [["seyes","Lignes Seyès"],["blanc","Blanc"]]);
     champ("Couleur", "couleur", "color");
     champ("Souligné", "souligne", "checkbox");
@@ -2712,15 +2743,17 @@ $("#copier").onclick = () => $("#source").value ? reprendre($("#source").value, 
 $("#jour").onchange = async e => { const v = e.target.value; if (!v || !await abandonner()) { e.target.value = jour; return; } suitAujourdhui = false; ouvrirJour(v); };
 /* Taille de l'écriture et du lignage (réglage commun à toutes les journées, mémorisé) */
 let echelle = 100;
-function appliquerEchelle() { document.documentElement.style.setProperty("--u", `calc(clamp(9px, 1.5vw, 22px) * ${echelle / 100})`); $("#echv").textContent = echelle + " %"; $("#echelle").value = echelle; caler(); }
+function appliquerEchelle() { document.documentElement.style.setProperty("--u", `calc(clamp(9px, 1.5vw, 22px) * ${echelle / 100})`); document.documentElement.style.setProperty("--u0", `calc(clamp(9px, 1.5vw, 22px) * ${echelle / 100})`); $("#echv").textContent = echelle + " %"; $("#echelle").value = echelle; caler(); }
 $("#echelle").oninput = e => { echelle = Number(e.target.value); appliquerEchelle(); };
 $("#echelle").onchange = () => ecrire("reglages", { echelle });
 lire("reglages").then(r => { if (r && r.echelle) { echelle = r.echelle; appliquerEchelle(); } });
 $("#fond").onchange = e => { if (!donnees) return; donnees.fond = e.target.value; change(); afficher(); };
 document.querySelectorAll("[data-ajout]").forEach(x => x.onclick = () => {
   if (!donnees) return;
-  const b = blocNeuf(x.dataset.ajout); donnees.blocs.push(b); choisi = b.id; change(); afficher(); reglages();
-  page.querySelector(".choisi")?.scrollIntoView({ behavior:"smooth", block:"center" });
+  const b = blocNeuf(x.dataset.ajout);
+  const l = rangees(), n = choisi ? l.findIndex(r => r.some(c => c.id === choisi)) : -1;   // sous le bloc sélectionné (et sa rangée), sinon tout en bas
+  if (n >= 0) { l.splice(n + 1, 0, [b]); ranger(l); } else donnees.blocs.push(b);
+  choisi = b.id; change(); afficher(); reglages(); recentrer(true);
 });
 
 window.addEventListener("beforeunload", e => { if (modifie) e.preventDefault(); });
