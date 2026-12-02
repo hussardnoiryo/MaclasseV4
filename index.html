@@ -2213,7 +2213,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .mbar .coul.fluo { border-radius:8px; width:34px; height:22px; }
   .mbar .coul.on { box-shadow:0 0 0 3px var(--accent); }
   .mbar button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .zoom { position:absolute; right:4px; top:4px; z-index:4; display:flex; gap:3px; opacity:.28; }
+  .zoom { position:absolute; right:4px; top:4px; z-index:4; display:flex; gap:3px; opacity:.5; }
   .zoom:hover, .zoom:focus-within { opacity:1; }
   .zoom button { width:34px; height:34px; padding:0; font-weight:700; font-size:1.1rem; line-height:1; }
   .sepa { display:flex; align-items:center; min-height:calc(var(--u) * 4); padding:0 calc(var(--u) * 2); }
@@ -2464,6 +2464,9 @@ function dateEnFrancais(cle) {
 function vide(texte) { const d = document.createElement("div"); d.className = "vide"; d.textContent = texte; return d; }
 
 /* ---------- Écriture à la main (stylet, doigt ou souris) : tracés enregistrés dans le bloc, en unités de lignage ---------- */
+addEventListener("error", e => alerte("Erreur : " + (e.message || e)));
+addEventListener("unhandledrejection", e => alerte("Erreur : " + ((e.reason && e.reason.message) || e.reason)));
+function alerte(t) { let a = document.getElementById("alerte"); if (!a) { a = document.createElement("div"); a.id = "alerte"; a.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;background:#b00020;color:#fff;padding:8px 14px;border-radius:10px;font:600 14px system-ui;max-width:90vw"; document.body.append(a); } a.textContent = t; a.hidden = false; clearTimeout(alerte.t); alerte.t = setTimeout(() => a.hidden = true, 9000); }
 const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false }, dessine = false, stylet = 0;
 const FLUOS = ["#ffe14d", "#7be08a", "#ff9ecb", "#8fd3ff"], STYLOS = ["#1b2a6b", "#d4343c", "#1e8a3c", "#111111"];
 /* Pose un calque d'écriture sur la zone `zone` ; getU() donne la taille d'un carreau (en px). Retourne la barre d'outils. */
@@ -2480,15 +2483,16 @@ function encre(b, zone, getU) {
   cv.onpointerdown = e => {
     if (!actif || e.button) return;
     if (e.pointerType === "pen") stylet = Date.now(); else if (e.pointerType === "touch" && Date.now() - stylet < 1500) return;   // la paume est ignorée pendant l'usage du stylet
-    e.preventDefault(); cv.setPointerCapture(e.pointerId); dessine = true;
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} dessine = true;
     const u = getU(), r = cv.getBoundingClientRect(), pt = ev => [(ev.clientX - r.left) / u, (ev.clientY - r.top) / u];
-    cur = outil.gomme ? null : { c: outil.coul, w: outil.fluo ? outil.ep * 6 : outil.ep, p: pt(e) }; if (cur && outil.fluo) cur.f = 1;
+    cur = outil.gomme ? null : { c: outil.coul, w: Math.round((outil.fluo ? outil.ep * 6 : outil.ep) * 100) / 100, p: pt(e).map(v => Math.round(v * 100) / 100) }; if (cur && outil.fluo) cur.f = 1;
     const efface = ev => { const [x, y] = pt(ev), n = b.traits.length; b.traits = b.traits.filter(t => { for (let i = 0; i < t.p.length; i += 2) if (Math.hypot(t.p[i] - x, t.p[i + 1] - y) < 1.3) return false; return true; }); if (b.traits.length !== n) redessiner(); };
     if (outil.gomme) efface(e);
-    cv.onpointermove = ev => { if (outil.gomme) return efface(ev); (ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev]).forEach(q => cur.p.push(...pt(q))); redessiner(cur); };
+    cv.onpointermove = ev => { if (outil.gomme) return efface(ev); (() => { const L = ev.getCoalescedEvents ? ev.getCoalescedEvents() : []; return L.length ? L : [ev]; })().forEach(q => { const [x, y] = pt(q), n = cur.p.length; if (n >= 2 && Math.hypot(x - cur.p[n - 2], y - cur.p[n - 1]) < .12) return; cur.p.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100); }); redessiner(cur); };
     cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; dessine = false; if (cur) { b.traits.push(cur); cur = null; } redessiner(); garder(); };
   };
   new ResizeObserver(() => redessiner()).observe(zone); requestAnimationFrame(() => redessiner());
+  dessine = false;
   if (!actif) return null;
   const bar = document.createElement("div"); bar.className = "mbar"; bar.onclick = e => e.stopPropagation();
   const bt = (t, f, on, titre) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.title = titre || ""; if (on) x.classList.add("on"); x.onclick = f; bar.append(x); return x; };
@@ -2701,7 +2705,7 @@ function recentrer(doux) {
   if (surTelephone() && !f.hidden) { const r = f.getBoundingClientRect(); if (f.classList.contains("en-haut")) haut = r.bottom; else bas = r.top; }
   const r = el.getBoundingClientRect(), zone = bas - haut;
   const dy = r.height > zone - 20 ? r.top - haut - 10 : r.top + r.height / 2 - (haut + zone / 2);
-  if (Math.abs(dy) > 4) scrollBy({ top: dy, behavior: doux ? "smooth" : "instant" });
+  if (Math.abs(dy) > 4) scrollBy({ top: dy, behavior: doux ? "smooth" : "auto" });
 }
 function etat(t) { $("#etat").textContent = t; }
 function change() { modifie = true; etat("Modifications non enregistrées"); }
