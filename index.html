@@ -2163,6 +2163,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .manuscrit { font-family:"Patrick Hand", cursive; }
   .classique, .capitales { font-family: Arial, Helvetica, sans-serif; }
   .capitales { text-transform:uppercase; }
+  .titre-lien { color:inherit; text-decoration:inherit; cursor:pointer; }
   .souligne .ligne span.contenu { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.3em; text-decoration-color:var(--trait, #d4343c); }
   .pdf { padding: calc(var(--u) * 2); }
   .a-gauche .pdf, .a-gauche .texte { text-align:left; }
@@ -2593,6 +2594,11 @@ function contenuBloc(b) {
   const sonde = document.createElement("i"); sonde.style.cssText = "display:inline-block;width:0;height:0";
   const span = document.createElement("span"); span.className = "contenu";
   span.textContent = b.type === "date" ? dateEnFrancais(jour) : b.texte;
+  if (b.type === "titre" && b.lien) {   // titre cliquable : ouvre l'adresse dans un nouvel onglet
+    const l = lien(b.lien), u = l && (typeof l === "string" ? l : (l.autre || l.image));
+    if (u) { const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.className = "titre-lien"; a.textContent = span.textContent; a.title = u;
+      a.onclick = ev => { ev.stopPropagation(); if (edition) ev.preventDefault(); }; span.textContent = ""; span.append(a); }
+  }
   ligne.append(sonde, span); d.append(ligne);
   return avecEncre(b, d);
 }
@@ -2782,7 +2788,7 @@ function reglages() {
   if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); champ("Texte du bouton", "libelle", "text"); }
   if (b.type === "sep") { champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
   if (b.type === "texte") champ("Texte", "texte", "zone");
-  if (b.type === "titre") champ("Titre ou matière", "texte", "text");
+  if (b.type === "titre") { champ("Titre ou matière", "texte", "text"); champ("Lien du titre (facultatif)", "lien", "url"); }
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
   if (b.type === "cahier") { b.jourcj = b.jourcj || "page"; champ("Jour du cahier journal à afficher", "jourcj", "liste", [["page", "Le jour de cette page"], ["auj", "Aujourd'hui"], ["suiv", "Jour de classe suivant la page"], ["prec", "Jour de classe précédent la page"], ["date", "Une date précise…"]]); $("#c-jourcj").addEventListener("change", () => reglages());
     if (b.jourcj === "date") { b.datecj = b.datecj || jour; champ("Date", "datecj", "date"); } }
