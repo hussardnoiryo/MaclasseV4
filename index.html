@@ -1847,7 +1847,7 @@ document.addEventListener("click", ev => {
   if (d.lend) { const k = sel.matos + "::" + d.lend; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(sel.matos, "matos", d.lend, 1); } save(); return render(); }
   if (d.lend2) { const [s, it] = d.lend2.split("|"), k = s + "::" + it; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(s, "matos", it, 1); } save(); return render(); }
   if (d.nt) { ntab = d.nt; return render(); }
-  if (d.jrfs) { const w = $("#jrwrap"), on = w.classList.toggle("jrfull"); $("#jrx").textContent = on ? "✕ Quitter le plein écran" : "⛶ Plein écran"; return; }
+  if (d.jrfs) { const w = $("#jrwrap"), on = w.classList.toggle("jrfull"); try { if (on && w.requestFullscreen) w.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} $("#jrx").textContent = on ? "✕ Quitter le plein écran" : "⛶ Plein écran"; return; }
   if (d.unabm) { unabM = d.unabm; return render(); }
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
@@ -2464,7 +2464,7 @@ function dateEnFrancais(cle) {
 function vide(texte) { const d = document.createElement("div"); d.className = "vide"; d.textContent = texte; return d; }
 
 /* ---------- Écriture à la main (stylet, doigt ou souris) : tracés enregistrés dans le bloc, en unités de lignage ---------- */
-addEventListener("error", e => alerte("Erreur : " + (e.message || e)));
+addEventListener("error", e => { const m = String(e.message || ""); if (/ResizeObserver|^Script error\.?$/.test(m)) return; alerte("Erreur : " + (m || e)); });
 addEventListener("unhandledrejection", e => alerte("Erreur : " + ((e.reason && e.reason.message) || e.reason)));
 function alerte(t) { let a = document.getElementById("alerte"); if (!a) { a = document.createElement("div"); a.id = "alerte"; a.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;background:#b00020;color:#fff;padding:8px 14px;border-radius:10px;font:600 14px system-ui;max-width:90vw"; document.body.append(a); } a.textContent = t; a.hidden = false; clearTimeout(alerte.t); alerte.t = setTimeout(() => a.hidden = true, 9000); }
 const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false }, dessine = false, stylet = 0;
@@ -2491,7 +2491,7 @@ function encre(b, zone, getU) {
     cv.onpointermove = ev => { if (outil.gomme) return efface(ev); (() => { const L = ev.getCoalescedEvents ? ev.getCoalescedEvents() : []; return L.length ? L : [ev]; })().forEach(q => { const [x, y] = pt(q), n = cur.p.length; if (n >= 2 && Math.hypot(x - cur.p[n - 2], y - cur.p[n - 1]) < .12) return; cur.p.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100); }); redessiner(cur); };
     cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; dessine = false; if (cur) { b.traits.push(cur); cur = null; } redessiner(); garder(); };
   };
-  new ResizeObserver(() => redessiner()).observe(zone); requestAnimationFrame(() => redessiner());
+  let raf2 = 0; new ResizeObserver(() => { cancelAnimationFrame(raf2); raf2 = requestAnimationFrame(redessiner); }).observe(zone); requestAnimationFrame(() => redessiner());
   dessine = false;
   if (!actif) return null;
   const bar = document.createElement("div"); bar.className = "mbar"; bar.onclick = e => e.stopPropagation();
@@ -2564,7 +2564,7 @@ function contenuBloc(b) {
     const dc = jourCahier(b), wrap = document.createElement("div"), fr = document.createElement("iframe"); fr.className = "cjpdf"; fr.title = "Cahier journal"; wrap.className = "cjwrap"; wrap.append(fr);
     fr.srcdoc = parent.JR.cahier(dc) || "<p>Cahier journal indisponible</p>"; fr.style.pointerEvents = edition ? "none" : "auto";
     fr.onload = () => { const adapter = () => { const doc = fr.contentDocument, sh = doc && doc.getElementById("sheetIn"); if (!sh || !wrap.clientWidth) return; const z = wrap.clientWidth / 793.7, h = sh.offsetHeight;
-      fr.style.height = h + "px"; fr.style.transform = `scale(${z})`; wrap.style.height = Math.ceil(h * z) + "px"; }; adapter(); new ResizeObserver(adapter).observe(wrap); };
+      fr.style.height = h + "px"; fr.style.transform = `scale(${z})`; wrap.style.height = Math.ceil(h * z) + "px"; }; adapter(); let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(adapter); }).observe(wrap); };
     return wrap;
   }
   if (b.type === "main") return blocMain(b);
