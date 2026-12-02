@@ -2187,9 +2187,9 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   #panneau { position:fixed; top:0; right:0; bottom:0; width:340px; overflow:auto; background:#f3f5f9; border-left:1px solid #c9d1de; padding:12px; z-index:30; box-shadow:-4px 0 14px #0003; }
   body.edition .bloc { outline:1px dashed #8a97ad; outline-offset:-1px; cursor:pointer; min-height:90px; }
   .poignee { position:absolute; top:4px; left:4px; z-index:5; touch-action:none; cursor:grab; user-select:none; font:600 14px system-ui, sans-serif; text-transform:none; color:#1b2430; opacity:.9; }
-  .corbeille { position:absolute; top:4px; right:4px; z-index:5; font:600 14px system-ui, sans-serif; text-transform:none; color:#a31621; border-color:#e3a4a9; opacity:.9; }
+  .corbeille { position:absolute; top:4px; left:122px; right:auto; z-index:5; font:600 14px system-ui, sans-serif; text-transform:none; color:#a31621; border-color:#e3a4a9; opacity:.9; }
   body.edition .bloc { container-type:inline-size; }
-  @container (max-width:260px) { .corbeille { top:44px; right:auto; left:4px; } }
+  @container (max-width:400px) { .corbeille { top:44px; left:4px; } }
   #haut { position:fixed; left:10px; bottom:10px; z-index:20; opacity:.7; font-size:1.05rem; }
   #haut:hover, #haut:focus { opacity:1; }
   body:has(.mbar .coul) #haut { bottom:76px; }
@@ -2222,8 +2222,8 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .sepa { display:flex; align-items:center; min-height:calc(var(--u) * 4); padding:0 calc(var(--u) * 2); }
   .sepa hr { border:0; margin:0; width:100%; }
   body.edition .sepa { min-height:90px; }
-  body.edition .zoom { right:112px; }
-  @container (max-width:260px) { body.edition .zoom { right:4px; } }
+  body.edition .zoom { right:auto; left:272px; }
+  @container (max-width:400px) { body.edition .zoom { left:4px; top:84px; } }
   .bloc.glisse { opacity:.35; }
   .bloc[data-depot]::after { content:""; position:absolute; z-index:6; background:#e0702a; pointer-events:none; }
   .bloc[data-depot=haut]::after { left:0; right:0; top:0; height:8px; }
