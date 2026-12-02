@@ -495,7 +495,11 @@ function render() {
   if (unab) m.insertAdjacentHTML("beforeend", unabHtml());
 }
 /* ===== Journée : page d'affichage à blocs (lecteur / éditeur), intégrée telle quelle dans un cadre ; données dans S.jour ===== */
-window.JR = { get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
+let jrAg = { sig: "", url: "" };
+window.JR = { agenda: d => {   // image du calendrier du mois de la journée affichée, régénérée si l'agenda change
+    const m = d.slice(0, 7), sig = m + "|" + today() + "|" + JSON.stringify(S.cal || []).length + "|" + S.students.map(x => x.birth || "").join(",") + "|" + (S.jrAgv || 0);
+    if (jrAg.sig !== sig) { const keep = calMonth; calMonth = m; try { jrAg = { sig, url: monthCanvas(1.3).toDataURL("image/png") }; } finally { calMonth = keep; } }
+    return jrAg.url; }, get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
 const viewJour = () => `<div id="jrwrap"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
@@ -1564,7 +1568,7 @@ function viewSettings() {
       <div class="row"><button class="btn" data-act="exportJournalAll">⬇️ Exporter tout le cahier (texte)</button></div>
       <div class="row" style="margin-top:8px"><label>Supprimer les journées <b>avant le</b> <input type="date" id="jpurge" value="${today()}"></label><button class="btn dan" data-act="purgeJournal">🗑️ Supprimer</button></div></div>
     <div class="card"><h2>🤖 Notes automatiques</h2><p class="muted">Les réglages (compteurs pris en compte, bornes min/max, coefficients) se trouvent maintenant dans 📕 Notes › 📜 Évaluations › 🤖 Notes automatiques.</p><div class="row"><button class="btn" data-go="notes" data-nt2="1">Ouvrir les notes automatiques</button></div></div>
-    <div class="card"><h2>💾 Données</h2><div class="row"><button class="btn pri" data-act="csv">Exporter le CSV unique</button><button class="btn" data-act="json">Sauvegarde complète (JSON)</button><button class="btn" data-act="import">Importer une sauvegarde…</button></div><input type="file" id="imp" accept=".json,application/json" style="display:none"></div>
+    <div class="card"><h2>💾 Données</h2><div class="row"><button class="btn pri" data-act="csv">Exporter le CSV unique</button><button class="btn" data-act="json">Sauvegarde complète (JSON)</button><button class="btn" data-act="import">Importer une sauvegarde…</button><button class="btn" data-act="html">Enregistrer la page (.html)</button></div><p class="muted" style="margin:6px 0 0">« Enregistrer la page » télécharge le fichier de l'appli lui-même (sans tes données), pour le garder ailleurs ou le mettre sur un autre site. Tes données se sauvegardent avec le JSON.</p><input type="file" id="imp" accept=".json,application/json" style="display:none"></div>
     <div class="card"><h2>☁️ Synchronisation Supabase</h2>
       <p class="muted" id="cfgst">${st}</p>
       <div class="fl" style="margin-top:8px"><label>URL du projet<br><input type="url" id="c-url" value="${esc(cfg.url || "")}" placeholder="https://xxxx.supabase.co" style="width:100%"></label>
@@ -1789,6 +1793,11 @@ const actions = {
     setTimeout(() => { S.evalsArch = evalsAll(); S.evals = []; S.counts = {}; S.term = {}; S.lent = {}; S.matHist = []; S.miroir = {}; apReset(true); draft = { subjectId: "", subId: "", compId: "", label: "", date: today(), max: 10, grades: {}, editId: null }; saveDraft(); save(); render(); toast("Nouveau trimestre prêt ✓"); }, 900);
   },
   csv() { exportCsv(); },
+  async html() {   // copie du fichier de l'appli (code seul, sans les données)
+    let t = ""; try { const r = await fetch(location.href.split("#")[0], { cache: "no-store" }); if (r.ok) t = await r.text(); } catch (e) {}
+    if (!t || !/<html/i.test(t)) t = "<!doctype html>\n" + document.documentElement.outerHTML;
+    download("ma-classe-ce1-" + today() + ".html", t, "text/html");
+  },
   json() { download("classe-ce1-" + today() + ".json", JSON.stringify(S, null, 2)); },
   import() { $("#imp").click(); },
   copySql() { (navigator.clipboard ? navigator.clipboard.writeText(SQL) : Promise.reject()).then(() => toast("Script copié ✓"), () => { const p = document.querySelector("pre.sql"); const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Sélectionné : copie avec Ctrl+C"); }); },
@@ -2175,6 +2184,18 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .corbeille { position:absolute; top:4px; right:4px; z-index:5; font:600 14px system-ui, sans-serif; text-transform:none; color:#a31621; border-color:#e3a4a9; opacity:.9; }
   body.edition .bloc { container-type:inline-size; }
   @container (max-width:260px) { .corbeille { top:44px; right:auto; left:4px; } }
+  .mainwrap { position:relative; }
+  .main { position:relative; overflow:hidden; }
+  .main canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .main.actif canvas { touch-action:none; cursor:crosshair; }
+  .mbar { display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:4px 6px; background:#ffffffd9; }
+  .mbar button { min-width:40px; min-height:40px; padding:2px 8px; }
+  .mbar .coul { width:34px; height:34px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px #8a97ad; padding:0; min-width:0; }
+  .mainwrap canvas { mix-blend-mode:multiply; }
+  .mainwrap > canvas, .main canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .mbar .coul.fluo { border-radius:8px; width:34px; height:22px; }
+  .mbar .coul.on { box-shadow:0 0 0 3px var(--accent); }
+  .mbar button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   .zoom { position:absolute; right:4px; top:4px; z-index:4; display:flex; gap:3px; opacity:.28; }
   .zoom:hover, .zoom:focus-within { opacity:1; }
   .zoom button { width:34px; height:34px; padding:0; font-weight:700; font-size:1.1rem; line-height:1; }
@@ -2245,6 +2266,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
       <button id="charger">Charger le modèle</button>
       <button id="modele">Définir comme modèle</button>
     </div>
+    <div class="rang"><button id="exporter" title="Télécharge une page web autonome avec les blocs de cette journée">⬇️ Exporter la journée (.html)</button></div>
   </fieldset>
 
   <fieldset><legend>Ajouter un bloc</legend>
@@ -2255,6 +2277,8 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
       <button data-ajout="texte">Texte</button>
       <button data-ajout="pdf">PDF</button>
       <button data-ajout="sep">Séparateur</button>
+      <button data-ajout="agenda">📅 Agenda</button>
+      <button data-ajout="main">✍️ Main levée</button>
     </div>
   </fieldset>
 
@@ -2329,6 +2353,8 @@ function blocNeuf(type) {
   if (type === "date") Object.assign(b, ecriture, { souligne: true, alignement: "centre" });
   if (type === "titre") Object.assign(b, ecriture, { texte: "Mathématiques", souligne: true, couleur: "#b3202a" });
   if (type === "texte") Object.assign(b, ecriture, { texte: "Mon texte" });
+  if (type === "agenda") Object.assign(b, { ecran: false });
+  if (type === "main") Object.assign(b, { fond: "seyes", lignes: 4, traits: [], zoom: 100 });
   if (type === "sep") Object.assign(b, { couleur: "#8f86d6", epaisseur: 3, trait: "plein", largeur: 100 });
   if (type === "pdf") Object.assign(b, { url: "", libelle: "Ouvrir le document", police: "classique", alignement: "centre" });
   return b;
@@ -2417,6 +2443,64 @@ function dateEnFrancais(cle) {
 }
 function vide(texte) { const d = document.createElement("div"); d.className = "vide"; d.textContent = texte; return d; }
 
+/* ---------- Écriture à la main (stylet, doigt ou souris) : tracés enregistrés dans le bloc, en unités de lignage ---------- */
+const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false }, dessine = false, stylet = 0;
+const FLUOS = ["#ffe14d", "#7be08a", "#ff9ecb", "#8fd3ff"], STYLOS = ["#1b2a6b", "#d4343c", "#1e8a3c", "#111111"];
+/* Pose un calque d'écriture sur la zone `zone` ; getU() donne la taille d'un carreau (en px). Retourne la barre d'outils. */
+function encre(b, zone, getU) {
+  const cv = document.createElement("canvas"); zone.append(cv); b.traits = b.traits || [];
+  const tracer = (g, t, u) => { g.strokeStyle = t.c; g.lineWidth = Math.max(1, t.w * u); g.lineCap = t.f ? "butt" : "round"; g.lineJoin = "round"; g.globalAlpha = t.f ? .5 : 1; g.beginPath(); for (let i = 0; i < t.p.length; i += 2) i ? g.lineTo(t.p[i] * u, t.p[i + 1] * u) : g.moveTo(t.p[i] * u, t.p[i + 1] * u); if (t.p.length === 2) g.lineTo(t.p[0] * u + .1, t.p[1] * u); g.stroke(); g.globalAlpha = 1; };
+  const redessiner = extra => { const r = devicePixelRatio || 1, w = zone.clientWidth, h = zone.clientHeight, u = getU(); if (!w || !u) return;
+    if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    const g = cv.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); b.traits.forEach(t => tracer(g, t, u)); if (extra) tracer(g, extra, u); };
+  const garder = () => { if (edition) change(); else sauver(jour, ""); };
+  const actif = mainActif.has(b.id);
+  cv.style.pointerEvents = actif ? "auto" : "none"; cv.style.touchAction = actif ? "none" : "auto"; if (actif) cv.style.cursor = "crosshair";
+  let cur = null;
+  cv.onpointerdown = e => {
+    if (!actif || e.button) return;
+    if (e.pointerType === "pen") stylet = Date.now(); else if (e.pointerType === "touch" && Date.now() - stylet < 1500) return;   // la paume est ignorée pendant l'usage du stylet
+    e.preventDefault(); cv.setPointerCapture(e.pointerId); dessine = true;
+    const u = getU(), r = cv.getBoundingClientRect(), pt = ev => [(ev.clientX - r.left) / u, (ev.clientY - r.top) / u];
+    cur = outil.gomme ? null : { c: outil.coul, w: outil.fluo ? outil.ep * 6 : outil.ep, p: pt(e) }; if (cur && outil.fluo) cur.f = 1;
+    const efface = ev => { const [x, y] = pt(ev), n = b.traits.length; b.traits = b.traits.filter(t => { for (let i = 0; i < t.p.length; i += 2) if (Math.hypot(t.p[i] - x, t.p[i + 1] - y) < 1.3) return false; return true; }); if (b.traits.length !== n) redessiner(); };
+    if (outil.gomme) efface(e);
+    cv.onpointermove = ev => { if (outil.gomme) return efface(ev); (ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev]).forEach(q => cur.p.push(...pt(q))); redessiner(cur); };
+    cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; dessine = false; if (cur) { b.traits.push(cur); cur = null; } redessiner(); garder(); };
+  };
+  new ResizeObserver(() => redessiner()).observe(zone); requestAnimationFrame(() => redessiner());
+  if (!actif) return null;
+  const bar = document.createElement("div"); bar.className = "mbar"; bar.onclick = e => e.stopPropagation();
+  const bt = (t, f, on, titre) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.title = titre || ""; if (on) x.classList.add("on"); x.onclick = f; bar.append(x); return x; };
+  const pastille = (c, fluo) => { const on = !outil.gomme && outil.coul === c && outil.fluo === fluo; const x = bt("", () => { outil.coul = c; outil.fluo = fluo; outil.gomme = false; afficher(); }, false, fluo ? "Surligneur" : "Stylo"); x.className = "coul" + (on ? " on" : "") + (fluo ? " fluo" : ""); x.style.background = c; };
+  STYLOS.forEach(c => pastille(c, false)); bar.append(Object.assign(document.createElement("span"), { textContent: "🖍️" })); FLUOS.forEach(c => pastille(c, true));
+  bt("−", () => { outil.ep = Math.max(.08, outil.ep - .06); }, false, "Trait plus fin"); bt("+", () => { outil.ep = Math.min(.6, outil.ep + .06); }, false, "Trait plus épais");
+  bt("🧽", () => { outil.gomme = !outil.gomme; afficher(); }, outil.gomme, "Gomme : touche un tracé pour l'effacer");
+  bt("↩︎", () => { b.traits.pop(); redessiner(); garder(); }, false, "Annuler le dernier tracé");
+  bt("🗑️", async () => { if (b.traits.length && await demander("Effacer tout ce qui est écrit à la main dans ce bloc ?")) { b.traits = []; redessiner(); garder(); } }, false, "Tout effacer");
+  bt("✔ Terminer", () => { mainActif.delete(b.id); afficher(); }, false, "Désactiver l'écriture au stylet");
+  return bar;
+}
+/* Bloc « Main levée » : zone lignée dédiée */
+function blocMain(b) {
+  const wrap = document.createElement("div"); wrap.className = "mainwrap";
+  const zone = document.createElement("div"); zone.className = "main " + (b.fond === "blanc" ? "uni" : "seyes");
+  zone.style.height = `calc(var(--u) * 4 * ${b.lignes || 4})`; if (b.zoom && b.zoom !== 100) zone.style.setProperty("--u", `calc(var(--u0) * ${b.zoom / 100})`);
+  if (b.fond === "blanc") zone.style.background = "#fff";
+  zone.onclick = e => { if (mainActif.has(b.id)) e.stopPropagation(); };
+  const bar = encre(b, zone, () => zone.clientHeight / (4 * (b.lignes || 4)));
+  wrap.append(zone);
+  if (bar) wrap.append(bar); else { const x = document.createElement("div"); x.className = "mbar"; const t = document.createElement("button"); t.type = "button"; t.textContent = "✍️ Écrire"; t.onclick = ev => { ev.stopPropagation(); mainActif.add(b.id); afficher(); }; x.append(t); x.onclick = ev => ev.stopPropagation(); wrap.append(x); }
+  return wrap;
+}
+/* Écriture au stylet par-dessus un bloc de texte / titre / date */
+function avecEncre(b, d) {
+  if (!(b.traits || []).length && !mainActif.has(b.id)) return d;
+  const out = document.createElement("div"), wrap = document.createElement("div"); wrap.className = "mainwrap"; wrap.append(d);
+  const bar = encre(b, wrap, () => { const l = d.querySelector(".ligne"); return l ? parseFloat(getComputedStyle(l).lineHeight) / 4 : 0; });
+  out.append(wrap); if (bar) out.append(bar);
+  return out;
+}
 function contenuBloc(b) {
   if (b.type === "image") {
     const l = lien(b.url);
@@ -2440,6 +2524,10 @@ function contenuBloc(b) {
     img.src = locale ? l.image.split("#")[0] + (l.image.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 300000) : l.image;
     return img;
   }
+  if (b.type === "agenda") {
+    const img = new Image(); img.alt = "Agenda du mois"; img.draggable = false; img.src = parent.JR.agenda(jour); return img;
+  }
+  if (b.type === "main") return blocMain(b);
   if (b.type === "pdf") {
     const l = lien(b.url);
     if (!l) return edition ? vide("PDF : ajoutez un lien dans les réglages") : null;
@@ -2462,7 +2550,7 @@ function contenuBloc(b) {
   const span = document.createElement("span"); span.className = "contenu";
   span.textContent = b.type === "date" ? dateEnFrancais(jour) : b.texte;
   ligne.append(sonde, span); d.append(ligne);
-  return d;
+  return avecEncre(b, d);
 }
 
 /* Taille des lettres et pose de l'écriture sur la ligne principale */
@@ -2509,8 +2597,9 @@ function afficher() {
         x.onclick = ev => { ev.stopPropagation(); supprimer(b.id); };
         s.append(p, x);
       }
-      if (["date", "titre", "texte"].includes(b.type)) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
+      if (["date", "titre", "texte", "main"].includes(b.type)) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
         const z = document.createElement("div"); z.className = "zoom";
+        if (b.type !== "main") { const w = document.createElement("button"); w.textContent = "✍️"; w.setAttribute("aria-label", "Écrire au stylet sur ce bloc"); w.onclick = ev => { ev.stopPropagation(); mainActif.has(b.id) ? mainActif.delete(b.id) : mainActif.add(b.id); afficher(); }; z.append(w); }
         for (const [t, k] of [["−", -10], ["+", 10]]) { const bt = document.createElement("button"); bt.textContent = t; bt.setAttribute("aria-label", t === "+" ? "Agrandir" : "Réduire");
           bt.onclick = ev => { ev.stopPropagation(); b.zoom = Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
           z.append(bt); }
@@ -2588,10 +2677,11 @@ function champ(libelle, cle, type, options) {
   e.id = "c-" + cle;
   if (type === "liste") for (const [v, t] of options) e.add(new Option(t, v));
   else if (type === "zone") e.rows = 4;
+  else if (type === "lignes") { e.type = "range"; e.min = 1; e.max = 16; e.step = 1; }
   else if (type === "zoom") { e.type = "range"; e.min = 40; e.max = 400; e.step = 10; }
   else { e.type = type; if (type === "range") { e.min = 15; e.max = 100; e.step = 1; } }
   if (type === "checkbox") e.checked = b[cle]; else e.value = type === "zoom" ? (b[cle] || 100) : b[cle];
-  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" || type === "zoom" || cle === "epaisseur" ? Number(e.value) : e.value; change(); afficher(); recentrer(); };
+  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" || type === "zoom" || type === "lignes" || cle === "epaisseur" ? Number(e.value) : e.value; change(); afficher(); recentrer(); };
   $("#champs").append(l, e);
 }
 const surTelephone = () => matchMedia("(max-width:800px), (max-height:500px) and (pointer:coarse)").matches;
@@ -2643,7 +2733,8 @@ function reglages() {
   if (b.type === "texte") champ("Texte", "texte", "zone");
   if (b.type === "titre") champ("Titre ou matière", "texte", "text");
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
-  if (b.type !== "image") champ("Écriture", "police", "liste", ecritures);
+  if (["date", "titre", "texte", "pdf"].includes(b.type)) champ("Écriture", "police", "liste", ecritures);
+  if (b.type === "main") { champ("Hauteur (nombre de grandes lignes)", "lignes", "lignes"); champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Taille du lignage de ce bloc (%)", "zoom", "zoom"); const i = document.createElement("p"); i.className = "muted"; i.textContent = "Touche « ✍️ Écrire » sous le bloc (même en mode lecteur) pour écrire au stylet."; $("#champs").append(i); }
   if (["date","titre","texte"].includes(b.type)) {
     champ("Taille de l'écriture et du lignage de ce bloc (%)", "zoom", "zoom");
     champ("Fond du bloc", "fond", "liste", [["seyes","Lignes Seyès"],["blanc","Blanc"]]);
@@ -2662,7 +2753,7 @@ function reglages() {
     $("#champs").append(pastilles);
   }
   const rang = rangees().find(x => x.includes(b));
-  if (b.type === "image" && rang.length === 1) champ("Plein écran", "ecran", "checkbox");
+  if (["image", "agenda"].includes(b.type) && rang.length === 1) champ("Plein écran", "ecran", "checkbox");
   champ("Largeur", "largeur", "range");
   champ("Position", "alignement", "liste", [["gauche","À gauche"],["centre","Au centre"],["droite","À droite"]]);
   const r = document.createElement("div"); r.className = "rang";
@@ -2760,6 +2851,24 @@ function appliquerEchelle() { document.documentElement.style.setProperty("--u", 
 $("#echelle").oninput = e => { echelle = Number(e.target.value); appliquerEchelle(); };
 $("#echelle").onchange = () => ecrire("reglages", { echelle });
 lire("reglages").then(r => { if (r && r.echelle) { echelle = r.echelle; appliquerEchelle(); } });
+/* Exporte la journée affichée en page web autonome (lecture seule, sans l'appli ni les autres journées) */
+$("#exporter").onclick = () => {
+  if (!donnees) return;
+  const FS = "<" + "/script"; let h = parent.document.getElementById("jr-src").textContent.split("<\\" + "/script").join(FS);
+  const sub = (a, b) => { if (!h.includes(a)) throw new Error("export : motif introuvable " + a.slice(0, 40)); h = h.replace(a, b); };
+  const data = { [jour]: donnees, reglages: { echelle } };
+  sub("parent.JR.get(cle)", "(window.__JOUR[cle] || null)"); sub("parent.JR.set(cle, JSON.parse(JSON.stringify(contenu)));", "");
+  sub("parent.JR.agenda(jour)", "(window.__AG || '')");
+  sub("jour = iso(new Date()), donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = true;", `jour = ${JSON.stringify(jour)}, donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = false;`);
+  const usees = new Set(donnees.blocs.map(b => b.police));
+  for (const k of ["ba_ce", "ba_cm", "ba_cmg", "ba_duc"]) if (!usees.has(k)) h = h.replace(new RegExp('  @font-face \\{ font-family:"' + k + '"[^\\n]*\\n'), "");
+  const ag = donnees.blocs.some(b => b.type === "agenda") ? parent.JR.agenda(jour) : "";
+  const js = s => s.replace(/</g, "\\u003c");
+  h = h.replace("</head>", "<style>#ouvrir,.zoom,.mbar,#panneau{display:none!important}.mainwrap canvas{pointer-events:none!important}</style>\n<script>window.__JOUR=" + js(JSON.stringify(data)) + ";window.__AG=" + js(JSON.stringify(ag)) + ";" + FS + ">\n</head>");
+  h = h.replace("<title>Journée</title>", "<title>" + dateEnFrancais(jour) + "</title>");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([h], { type: "text/html" })); a.download = "journee-" + jour + ".html"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  etat("Page exportée ✔");
+};
 $("#fond").onchange = e => { if (!donnees) return; donnees.fond = e.target.value; change(); afficher(); };
 document.querySelectorAll("[data-ajout]").forEach(x => x.onclick = () => {
   if (!donnees) return;
@@ -2774,7 +2883,7 @@ window.addEventListener("resize", () => donnees && caler());
 document.fonts?.ready.then(() => donnees && caler());
 document.fonts?.addEventListener("loadingdone", () => donnees && caler());
 /* En lecture : recharge au retour sur la page et passe au jour suivant après minuit */
-const actualiser = () => { if (!edition && suitAujourdhui && !document.hidden) ouvrirJour(iso(new Date())); };
+const actualiser = () => { if (!dessine && !edition && suitAujourdhui && !document.hidden) ouvrirJour(iso(new Date())); };
 document.addEventListener("visibilitychange", actualiser);
 setInterval(actualiser, 5 * 60 * 1000);
 
