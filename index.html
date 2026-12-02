@@ -2190,6 +2190,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   @container (max-width:260px) { .corbeille { top:44px; right:auto; left:4px; } }
   #haut { position:fixed; left:10px; bottom:10px; z-index:20; opacity:.7; font-size:1.05rem; }
   #haut:hover, #haut:focus { opacity:1; }
+  body:has(.mbar .coul) #haut { bottom:76px; }
   .cjwrap { position:relative; overflow:hidden; background:#fff; box-shadow:0 0 0 1px #d9dde8; }
   .cjpdf { display:block; width:793.7px; height:420px; border:0; background:#fff; transform-origin:0 0; }
   .cahier { background:#fff; padding:calc(var(--u) * 1) calc(var(--u) * 2); font-size:calc(var(--u) * 1.9); line-height:1.35; }
