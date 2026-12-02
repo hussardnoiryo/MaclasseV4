@@ -496,7 +496,8 @@ function render() {
 }
 /* ===== Journée : page d'affichage à blocs (lecteur / éditeur), intégrée telle quelle dans un cadre ; données dans S.jour ===== */
 let jrAg = { sig: "", url: "" };
-window.JR = { cahier: d => ({ titre: jTitle(d), events: calOn(d).map(e => (e.time ? tFr(e.time) + " " : "") + evTitle(e)),
+window.JR = { next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
+  cahier: d => ({ titre: jTitle(d), events: calOn(d).map(e => (e.time ? tFr(e.time) + " " : "") + evTitle(e)),
     blocs: jget(d).map(b => b.type === "sep" ? { sep: 1, time: jtime(b), label: b.label || "" } : { time: jtime(b), title: b.title || "", path: jpath(b), color: b.color || "", text: b.text || "",
       links: [...[b, ...(b.more || [])].map(x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); return cp && cp.url ? { label: "🔗 " + cp.name, url: fixUrl(cp.url) } : null; }).filter(Boolean), ...(b.links || []).map(l => ({ label: (l.print ? "🖨️ " : "🔗 ") + (l.label || l.url), url: fixUrl(l.url) }))] }) }),
   agenda: d => {   // image du calendrier du mois de la journée affichée, régénérée si l'agenda change
@@ -2518,6 +2519,15 @@ function avecEncre(b, d) {
   out.append(wrap); if (bar) out.append(bar);
   return out;
 }
+/* Jour du cahier journal montré par un bloc « Cahier journal » */
+function jourCahier(b) {
+  const m = b.jourcj || "page";
+  if (m === "auj") return iso(new Date());
+  if (m === "suiv") return parent.JR.next(jour, 1);
+  if (m === "prec") return parent.JR.next(jour, -1);
+  if (m === "date" && b.datecj) return b.datecj;
+  return jour;
+}
 function contenuBloc(b) {
   if (b.type === "image") {
     const l = lien(b.url);
@@ -2545,10 +2555,10 @@ function contenuBloc(b) {
     const img = new Image(); img.alt = "Agenda du mois"; img.draggable = false; img.src = parent.JR.agenda(jour); return img;
   }
   if (b.type === "cahier") {
-    const c = parent.JR.cahier(jour), d = document.createElement("div"); d.className = "cahier " + (b.police || "classique");
+    const dc = jourCahier(b), c = parent.JR.cahier(dc), d = document.createElement("div"); d.className = "cahier " + (b.police || "classique");
     if (b.zoom && b.zoom !== 100) d.style.setProperty("--u", `calc(var(--u0) * ${b.zoom / 100})`);
     const el = (cl, t) => { const x = document.createElement("div"); x.className = cl; if (t) x.textContent = t; return x; };
-    d.append(el("cj-t", c.titre || dateEnFrancais(jour))); if (c.events.length) d.append(el("cj-ev", "📅 " + c.events.join("  ·  ")));
+    d.append(el("cj-t", dateEnFrancais(dc) + (c.titre ? " — " + c.titre : ""))); if (c.events.length) d.append(el("cj-ev", "📅 " + c.events.join("  ·  ")));
     if (!c.blocs.length) d.append(el("cj-ev", "Le cahier journal est vide ce jour-là."));
     for (const k of c.blocs) {
       const l = el("cj-l");
@@ -2767,6 +2777,8 @@ function reglages() {
   if (b.type === "texte") champ("Texte", "texte", "zone");
   if (b.type === "titre") champ("Titre ou matière", "texte", "text");
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
+  if (b.type === "cahier") { b.jourcj = b.jourcj || "page"; champ("Jour du cahier journal à afficher", "jourcj", "liste", [["page", "Le jour de cette page"], ["auj", "Aujourd'hui"], ["suiv", "Jour de classe suivant la page"], ["prec", "Jour de classe précédent la page"], ["date", "Une date précise…"]]); $("#c-jourcj").addEventListener("change", () => reglages());
+    if (b.jourcj === "date") { b.datecj = b.datecj || jour; champ("Date", "datecj", "date"); } }
   if (b.type === "cahier") { champ("Écriture", "police", "liste", ecritures.filter(x => ["classique", "script", "manuscrit"].includes(x[0]))); champ("Taille du texte de ce bloc (%)", "zoom", "zoom"); champ("Afficher le détail (texte et liens des blocs)", "detail", "checkbox"); }
   if (["date", "titre", "texte", "pdf"].includes(b.type)) champ("Écriture", "police", "liste", ecritures);
   if (b.type === "main") { champ("Hauteur (nombre de grandes lignes)", "lignes", "lignes"); champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Taille du lignage de ce bloc (%)", "zoom", "zoom"); const i = document.createElement("p"); i.className = "muted"; i.textContent = "Touche « ✍️ Écrire » sous le bloc (même en mode lecteur) pour écrire au stylet."; $("#champs").append(i); }
@@ -2891,15 +2903,15 @@ $("#exporter").onclick = () => {
   if (!donnees) return;
   const FS = "<" + "/script"; let h = parent.document.getElementById("jr-src").textContent.split("<\\" + "/script").join(FS);
   const sub = (a, b) => { if (!h.includes(a)) throw new Error("export : motif introuvable " + a.slice(0, 40)); h = h.replace(a, b); };
-  const data = { [jour]: donnees, reglages: { echelle } };
+  const data = { [jour]: { ...donnees, blocs: donnees.blocs.map(b => b.type === "cahier" ? { ...b, jourcj: "date", datecj: jourCahier(b) } : b) }, reglages: { echelle } };
   sub("parent.JR.get(cle)", "(window.__JOUR[cle] || null)"); sub("parent.JR.set(cle, JSON.parse(JSON.stringify(contenu)));", "");
-  sub("parent.JR.agenda(jour)", "(window.__AG || '')"); if (h.includes("parent.JR.cahier(jour)")) sub("parent.JR.cahier(jour)", "(window.__CJ || { events: [], blocs: [] })");
+  sub("parent.JR.agenda(jour)", "(window.__AG || '')"); if (h.includes("parent.JR.cahier(dc)")) sub("parent.JR.cahier(dc)", "((window.__CJ || {})[dc] || { events: [], blocs: [] })");
   sub("jour = iso(new Date()), donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = true;", `jour = ${JSON.stringify(jour)}, donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = false;`);
   const usees = new Set(donnees.blocs.map(b => b.police));
   for (const k of ["ba_ce", "ba_cm", "ba_cmg", "ba_duc"]) if (!usees.has(k)) h = h.replace(new RegExp('  @font-face \\{ font-family:"' + k + '"[^\\n]*\\n'), "");
   const ag = donnees.blocs.some(b => b.type === "agenda") ? parent.JR.agenda(jour) : "";
   const js = s => s.replace(/</g, "\\u003c");
-  h = h.replace("</head>", "<style>#ouvrir,.zoom,.mbar,#panneau{display:none!important}.mainwrap canvas{pointer-events:none!important}</style>\n<script>window.__JOUR=" + js(JSON.stringify(data)) + ";window.__AG=" + js(JSON.stringify(ag)) + ";window.__CJ=" + js(JSON.stringify(donnees.blocs.some(b => b.type === "cahier") ? parent.JR.cahier(jour) : null)) + ";" + FS + ">\n</head>");
+  h = h.replace("</head>", "<style>#ouvrir,.zoom,.mbar,#panneau{display:none!important}.mainwrap canvas{pointer-events:none!important}</style>\n<script>window.__JOUR=" + js(JSON.stringify(data)) + ";window.__AG=" + js(JSON.stringify(ag)) + ";window.__CJ=" + js(JSON.stringify(Object.fromEntries(donnees.blocs.filter(b => b.type === "cahier").map(b => [jourCahier(b), parent.JR.cahier(jourCahier(b))])))) + ";" + FS + ">\n</head>");
   h = h.replace("<title>Journée</title>", "<title>" + dateEnFrancais(jour) + "</title>");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([h], { type: "text/html" })); a.download = "journee-" + jour + ".html"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
   etat("Page exportée ✔");
