@@ -17,7 +17,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #fab2{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:0;border-radius:999px;padding:14px 20px;background:#f08c00;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(120,70,0,.35);cursor:pointer}
 #fab3{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:2px solid #fff;border-radius:999px;padding:12px 18px;background:#0ca678;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(0,60,40,.35);cursor:pointer;display:none}
 @media print{#fab2,#fab3{display:none!important}}
-#jrwrap{position:relative}#jrframe{width:100%;height:calc(100dvh - 150px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrx{margin-bottom:6px}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}#jrwrap.jrfull #jrx{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}
+#jrwrap{position:relative}#jrframe{width:100%;height:calc(100dvh - 150px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrx,#jrr{margin-bottom:6px}#jrwrap.jrfull #jrr{position:absolute;top:6px;left:150px;z-index:2;opacity:.6;margin:0}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}#jrwrap.jrfull #jrx{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}
 #fabw{position:fixed;left:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;width:52px;height:52px;font-size:1.5rem;background:#f08c00;color:#fff;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;padding:0}@media print{#fabw{display:none!important}}
 #fab{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;padding:14px 20px;background:#2b2d42;color:#fff;border:2px solid #fff;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
 @media print{#fab{display:none}}
@@ -506,7 +506,7 @@ window.JR = { next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dA
     return jrAg.url; }, purge: () => { const j = S.jour || {}, t = new Date(today() + "T12:00:00"), lundi = dAdd(today(), -((t.getDay() + 6) % 7)); let n = 0;
     Object.keys(j).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < lundi) { delete j[k]; n++; } }); if (n) save(); return n; },
   get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
-const viewJour = () => `<div id="jrwrap"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
+const viewJour = () => `<div id="jrwrap"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button> <button class="btn sm" data-rfr="1" id="jrr" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge entièrement la page" aria-label="Actualiser complètement la page">🔄 Actualiser</button><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
 function unabHtml() {   // fenêtre flottante : compétences de la période du moment pas encore abordées
@@ -1690,6 +1690,15 @@ async function pull(manual) {
   } catch (e) { setSync("⚠ hors ligne / erreur", true); console.warn(e); if (manual) toast("Synchro impossible : " + e.message); }
 }
 function adopt(r) { S = fix(r.data); cfg.rev = r.rev; saveCfg(); save(true); dirty = false; setSync("☁️ à jour"); render(); }
+/* Actualisation complète : envoie les modifications en attente, récupère le cloud, puis recharge la page en ignorant le cache du navigateur */
+async function actualiser() {
+  toast("Actualisation…");
+  try { if (cloudOn()) { if (dirty) await push(false); if (!dirty) await pull(true); } } catch (_) {}
+  if (dirty) { toast("Modifications non envoyées : actualisation annulée (réessaie quand la synchro est à jour)"); return; }
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (_) {}
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (_) {}
+  location.replace(location.pathname + "?r=" + Date.now() + location.hash);
+}
 async function conflict(r) {
   try { r = r || await rpc("classe_get", { p_code: cfg.code }); } catch (e) { return; }
   const n = d => `${(d.students || []).length} élève(s), ${(d.evals || []).length} évaluation(s)`;
@@ -1833,7 +1842,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-go],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-go],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
   if (d.go) return go(d.go);
@@ -1849,6 +1858,7 @@ document.addEventListener("click", ev => {
   if (d.lend) { const k = sel.matos + "::" + d.lend; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(sel.matos, "matos", d.lend, 1); } save(); return render(); }
   if (d.lend2) { const [s, it] = d.lend2.split("|"), k = s + "::" + it; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(s, "matos", it, 1); } save(); return render(); }
   if (d.nt) { ntab = d.nt; return render(); }
+  if (d.rfr) { return actualiser(); }
   if (d.jrfs) { const w = $("#jrwrap"), on = w.classList.toggle("jrfull"); try { if (on && w.requestFullscreen) w.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} $("#jrx").textContent = on ? "✕ Quitter le plein écran" : "⛶ Plein écran"; return; }
   if (d.unabm) { unabM = d.unabm; return render(); }
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
@@ -2476,7 +2486,7 @@ addEventListener("error", e => { const m = String(e.message || ""); if (/ResizeO
 addEventListener("unhandledrejection", e => alerte("Erreur : " + ((e.reason && e.reason.message) || e.reason)));
 function alerte(t) { let a = document.getElementById("alerte"); if (!a) { a = document.createElement("div"); a.id = "alerte"; a.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;background:#b00020;color:#fff;padding:8px 14px;border-radius:10px;font:600 14px system-ui;max-width:90vw"; document.body.append(a); } a.textContent = t; a.hidden = false; clearTimeout(alerte.t); alerte.t = setTimeout(() => a.hidden = true, 9000); }
 const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false }, dessine = false, stylet = 0;
-const FLUOS = ["#ffe14d", "#7be08a", "#ff9ecb", "#8fd3ff"], STYLOS = ["#1b2a6b", "#d4343c", "#1e8a3c", "#111111"];
+const FLUOS = ["#ffe14d", "#ffb347", "#ff8a80", "#ff9ecb", "#d6a8ff", "#8fd3ff", "#5eead4", "#7be08a"], STYLOS = ["#1b2a6b", "#1f5fd1", "#d4343c", "#e8741c", "#1e8a3c", "#7a3fb5", "#d6336c", "#7a4a21", "#666666", "#111111"];
 /* Pose un calque d'écriture sur la zone `zone` ; getU() donne la taille d'un carreau (en px). Retourne la barre d'outils. */
 function encre(b, zone, getU) {
   const cv = document.createElement("canvas"); zone.append(cv); b.traits = b.traits || [];
