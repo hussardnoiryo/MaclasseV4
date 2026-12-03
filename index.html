@@ -1859,7 +1859,12 @@ document.addEventListener("click", ev => {
   if (d.nt) { ntab = d.nt; return render(); }
   if (d.rfr) { return actualiser(); }
   if (d.selchip) { const [k, i] = d.selchip.split("|"); const sc = $("#selchips"), x = sc ? sc.scrollLeft : 0; sel[k] = i; render(); const n = $("#selchips"); if (n) n.scrollLeft = x; return; }
-  if (d.jrfs) { const w = $("#jrwrap"), on = w.classList.toggle("jrfull"); try { if (on && w.requestFullscreen) w.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} $("#jrx").textContent = on ? "✕ Quitter le plein écran" : "⛶ Plein écran"; return; }
+  if (d.jrfs) { const w = $("#jrwrap"), fr = $("#jrframe"), iy = (() => { try { return fr.contentWindow.scrollY; } catch (_) { return 0; } })(), py = scrollY;
+    const garde = () => { try { const c = fr.contentWindow; if (Math.abs(c.scrollY - iy) > 2) c.scrollTo(0, iy); } catch (_) {} if (!w.classList.contains("jrfull") && Math.abs(scrollY - py) > 2) scrollTo(0, py); };   // la zone affichée reste la même en entrant et en sortant du plein écran
+    let fini = false; const stop = () => { fini = true; };
+    try { ["wheel", "touchstart", "pointerdown", "keydown"].forEach(k => fr.contentWindow.addEventListener(k, stop, { once: true, passive: true })); } catch (_) {}
+    [0, 120, 400, 900, 1600].forEach(t => setTimeout(() => { if (!fini) garde(); }, t)); requestAnimationFrame(garde);
+    const on = w.classList.toggle("jrfull"); try { if (on && w.requestFullscreen) w.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} $("#jrx").textContent = on ? "✕ Quitter le plein écran" : "⛶ Plein écran"; return; }
   if (d.unabm) { unabM = d.unabm; return render(); }
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
@@ -2156,6 +2161,8 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .bloc img { display:block; width:100%; height:auto; }
   .t-ecran { flex-basis:100%; height:100vh; height:100dvh; background:#fff; }
   .t-ecran img { width:100%; height:100%; object-fit:contain; }
+  .a-centre .zw { margin-left:auto; margin-right:auto; }
+  .a-droite .zw { margin-left:auto; }
   .vide { padding:2em; margin:8px; text-align:center; border:2px dashed #b0b8c8; border-radius:10px; color:#586378; background:#ffffffcc; }
 
   .texte { padding: 0 calc(var(--u) * 2) calc(var(--u) * 2); white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -2487,6 +2494,11 @@ addEventListener("unhandledrejection", e => alerte("Erreur : " + ((e.reason && e
 function alerte(t) { let a = document.getElementById("alerte"); if (!a) { a = document.createElement("div"); a.id = "alerte"; a.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;background:#b00020;color:#fff;padding:8px 14px;border-radius:10px;font:600 14px system-ui;max-width:90vw"; document.body.append(a); } a.textContent = t; a.hidden = false; clearTimeout(alerte.t); alerte.t = setTimeout(() => a.hidden = true, 9000); }
 const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false }, dessine = false, stylet = 0;
 const FLUOS = ["#ffe14d", "#ffb347", "#ff8a80", "#ff9ecb", "#d6a8ff", "#8fd3ff", "#5eead4", "#7be08a"], STYLOS = ["#1b2a6b", "#1f5fd1", "#d4343c", "#e8741c", "#1e8a3c", "#7a3fb5", "#d6336c", "#7a4a21", "#666666", "#111111"];
+/* Met à jour les barres d'outils sans redessiner la page (pas de saut à l'écran) */
+function majBarres() {
+  document.querySelectorAll(".mbar .coul").forEach(x => x.classList.toggle("on", !outil.gomme && x.dataset.c === outil.coul && !!x.dataset.f === outil.fluo));
+  document.querySelectorAll(".mbar [data-gomme]").forEach(x => x.classList.toggle("on", outil.gomme));
+}
 /* Pose un calque d'écriture sur la zone `zone` ; getU() donne la taille d'un carreau (en px). Retourne la barre d'outils. */
 function encre(b, zone, getU) {
   const cv = document.createElement("canvas"); zone.append(cv); b.traits = b.traits || [];
@@ -2514,10 +2526,10 @@ function encre(b, zone, getU) {
   if (!actif) return null;
   const bar = document.createElement("div"); bar.className = "mbar"; bar.onclick = e => e.stopPropagation();
   const bt = (t, f, on, titre) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.title = titre || ""; if (on) x.classList.add("on"); x.onclick = f; bar.append(x); return x; };
-  const pastille = (c, fluo) => { const on = !outil.gomme && outil.coul === c && outil.fluo === fluo; const x = bt("", () => { outil.coul = c; outil.fluo = fluo; outil.gomme = false; afficher(); }, false, fluo ? "Surligneur" : "Stylo"); x.className = "coul" + (on ? " on" : "") + (fluo ? " fluo" : ""); x.style.background = c; };
+  const pastille = (c, fluo) => { const on = !outil.gomme && outil.coul === c && outil.fluo === fluo; const x = bt("", () => { outil.coul = c; outil.fluo = fluo; outil.gomme = false; majBarres(); }, false, fluo ? "Surligneur" : "Stylo"); x.dataset.c = c; x.dataset.f = fluo ? "1" : ""; x.className = "coul" + (on ? " on" : "") + (fluo ? " fluo" : ""); x.style.background = c; };
   STYLOS.forEach(c => pastille(c, false)); bar.append(Object.assign(document.createElement("span"), { textContent: "🖍️" })); FLUOS.forEach(c => pastille(c, true));
   bt("−", () => { outil.ep = Math.max(.08, outil.ep - .06); }, false, "Trait plus fin"); bt("+", () => { outil.ep = Math.min(.6, outil.ep + .06); }, false, "Trait plus épais");
-  bt("🧽", () => { outil.gomme = !outil.gomme; afficher(); }, outil.gomme, "Gomme : touche un tracé pour l'effacer");
+  bt("🧽", () => { outil.gomme = !outil.gomme; majBarres(); }, outil.gomme, "Gomme : touche un tracé pour l'effacer").dataset.gomme = "1";
   bt("↩︎", () => { b.traits.pop(); redessiner(); garder(); }, false, "Annuler le dernier tracé");
   bt("🗑️", async () => { if (b.traits.length && await demander("Effacer tout ce qui est écrit à la main dans ce bloc ?")) { b.traits = []; redessiner(); garder(); } }, false, "Tout effacer");
   bt("✔ Terminer", () => { mainActif.delete(b.id); afficher(); }, false, "Désactiver l'écriture au stylet");
@@ -2552,6 +2564,11 @@ function jourCahier(b) {
   if (m === "date" && b.datecj) return b.datecj;
   return jour;
 }
+/* Taille d'affichage d'une image / de l'agenda : réduite avec les boutons − et + (100 % = largeur du bloc) */
+function reduit(b, el) {
+  const z = b.zoom && b.zoom < 100 ? b.zoom : 100; if (z === 100) return el;
+  const w = document.createElement("div"); w.className = "zw"; w.style.width = z + "%"; w.append(el); return w;
+}
 const uImage = () => { const p = document.createElement("i"); p.style.cssText = "position:absolute;visibility:hidden;width:var(--u)"; page.append(p); const w = p.offsetWidth; p.remove(); return w || 14; };
 function contenuBloc(b) {
   if (b.type === "image") {
@@ -2574,10 +2591,10 @@ function contenuBloc(b) {
     /* Image rangée avec la page : l'adresse change toutes les 5 min pour afficher un fichier remplacé */
     const locale = !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(l.image);
     img.src = locale ? l.image.split("#")[0] + (l.image.includes("?") ? "&" : "?") + "v=" + Math.floor(Date.now() / 300000) : l.image;
-    return avecEncre(b, img, uImage);
+    return reduit(b, avecEncre(b, img, uImage));
   }
   if (b.type === "agenda") {
-    const img = new Image(); img.alt = "Agenda du mois"; img.draggable = false; img.src = parent.JR.agenda(jour); return avecEncre(b, img, uImage);
+    const img = new Image(); img.alt = "Agenda du mois"; img.draggable = false; img.src = parent.JR.agenda(jour); return reduit(b, avecEncre(b, img, uImage));
   }
   if (b.type === "cahier") {   // le cahier journal tel qu'il s'imprime en PDF, ajusté à la largeur du bloc
     const dc = jourCahier(b), wrap = document.createElement("div"), fr = document.createElement("iframe"); fr.className = "cjpdf"; fr.title = "Cahier journal"; wrap.className = "cjwrap"; wrap.append(fr);
@@ -2659,7 +2676,7 @@ function afficherBrut() {
       if (!c) continue;
       const s = document.createElement("section");
       s.className = `bloc a-${b.alignement}` + (b.ecran ? " t-ecran" : "") + (edition && b.id === choisi ? " choisi" : "");
-      s.style.setProperty("--l", b.largeur + "%");
+      s.style.setProperty("--l", b.largeur + "%"); if (b.ecran && ["image", "agenda"].includes(b.type) && b.zoom && b.zoom < 100) s.style.height = b.zoom + "dvh";
       s.dataset.id = b.id; s.dataset.type = b.type; s.append(c);
       if (edition) {
         const p = document.createElement("button"); p.className = "poignee"; p.textContent = "✥ Déplacer";
@@ -2671,8 +2688,8 @@ function afficherBrut() {
       if (["date", "titre", "texte", "main", "image", "agenda"].includes(b.type)) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
         const z = document.createElement("div"); z.className = "zoom";
         if (!["main", "cahier"].includes(b.type)) { const w = document.createElement("button"); w.textContent = "✍️"; w.setAttribute("aria-label", "Écrire au stylet sur ce bloc"); w.onclick = ev => { ev.stopPropagation(); mainActif.has(b.id) ? mainActif.delete(b.id) : mainActif.add(b.id); afficher(); }; z.append(w); }
-        for (const [t, k] of (["image", "agenda"].includes(b.type) ? [] : [["−", -10], ["+", 10]])) { const bt = document.createElement("button"); bt.textContent = t; bt.setAttribute("aria-label", t === "+" ? "Agrandir" : "Réduire");
-          bt.onclick = ev => { ev.stopPropagation(); b.zoom = Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
+        for (const [t, k] of [["−", -10], ["+", 10]]) { const bt = document.createElement("button"); bt.textContent = t; bt.setAttribute("aria-label", t === "+" ? "Agrandir" : "Réduire");
+          bt.onclick = ev => { ev.stopPropagation(); b.zoom = ["image", "agenda"].includes(b.type) ? Math.max(20, Math.min(100, (b.zoom || 100) + k)) : Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
           z.append(bt); }
         s.append(z);
       }
