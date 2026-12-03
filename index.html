@@ -503,7 +503,9 @@ window.JR = { next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dA
   agenda: d => {   // image du calendrier du mois de la journée affichée, régénérée si l'agenda change
     const m = d.slice(0, 7), sig = m + "|" + today() + "|" + JSON.stringify(S.cal || []).length + "|" + S.students.map(x => x.birth || "").join(",") + "|" + (S.jrAgv || 0);
     if (jrAg.sig !== sig) { const keep = calMonth; calMonth = m; try { jrAg = { sig, url: monthCanvas(1.3).toDataURL("image/png") }; } finally { calMonth = keep; } }
-    return jrAg.url; }, get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
+    return jrAg.url; }, purge: () => { const j = S.jour || {}, t = new Date(today() + "T12:00:00"), lundi = dAdd(today(), -((t.getDay() + 6) % 7)); let n = 0;
+    Object.keys(j).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < lundi) { delete j[k]; n++; } }); if (n) save(); return n; },
+  get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
 const viewJour = () => `<div id="jrwrap"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
@@ -2220,6 +2222,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .zoom:hover, .zoom:focus-within { opacity:1; }
   .zoom button { width:34px; height:34px; padding:0; font-weight:700; font-size:1.1rem; line-height:1; }
   .sepa { display:flex; align-items:center; min-height:calc(var(--u) * 4); padding:0 calc(var(--u) * 2); }
+  .sepa.uni { background:#fff; }
   .sepa hr { border:0; margin:0; width:100%; }
   body.edition .sepa { min-height:90px; }
   body.edition .zoom { right:auto; left:272px; }
@@ -2254,6 +2257,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     #etat { font-size:.8rem; }
     #reglages { position:fixed; z-index:40; left:8px; right:8px; bottom:100px; max-height:50dvh; overflow:auto; overscroll-behavior:contain; margin:0; padding:0 12px 10px; border:2px solid var(--accent); box-shadow:0 8px 30px #0006; }
     #reglages.en-haut { top:8px; bottom:auto; }
+    #panneau.menu-ouvert #reglages { display:none; }
     #barre-fenetre { position:sticky; top:0; z-index:1; background:#fff; padding:8px 0; border-bottom:1px solid #c9d1de; cursor:move; touch-action:none; user-select:none; }
     #panneau input, #panneau select, #panneau textarea { font-size:16px; }
     #champs button { min-height:44px; }
@@ -2282,6 +2286,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     <select id="fond"><option value="seyes">Lignes Seyès</option><option value="blanc">Blanc</option></select>
     <label for="echelle">Taille de l'écriture et du lignage : <b id="echv">100 %</b></label>
     <input type="range" id="echelle" min="60" max="300" step="10" value="100">
+    <label><input type="checkbox" id="purge"> Effacer automatiquement les journées des semaines passées (garde la semaine en cours)</label>
     <label for="source">Copier les blocs du</label><input type="date" id="source">
     <div class="rang">
       <button id="copier">Copier ce jour</button>
@@ -2295,8 +2300,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     <div class="rang">
       <button data-ajout="image">Image</button>
       <button data-ajout="date">Date</button>
-      <button data-ajout="titre">Titre / matière</button>
-      <button data-ajout="texte">Texte</button>
+      <button data-ajout="texte">Texte / titre</button>
       <button data-ajout="pdf">PDF</button>
       <button data-ajout="sep">Séparateur</button>
       <button data-ajout="agenda">📅 Agenda</button>
@@ -2379,7 +2383,7 @@ function blocNeuf(type) {
   if (type === "cahier") Object.assign(b, { police: "classique", detail: true, zoom: 100 });
   if (type === "agenda") Object.assign(b, { ecran: false });
   if (type === "main") Object.assign(b, { fond: "seyes", lignes: 4, traits: [], zoom: 100 });
-  if (type === "sep") Object.assign(b, { couleur: "#8f86d6", epaisseur: 3, trait: "plein", largeur: 100 });
+  if (type === "sep") Object.assign(b, { couleur: "#8f86d6", epaisseur: 3, trait: "plein", largeur: 100, fond: "seyes" });
   if (type === "pdf") Object.assign(b, { url: "", libelle: "Ouvrir le document", police: "classique", alignement: "centre" });
   return b;
 }
@@ -2582,7 +2586,7 @@ function contenuBloc(b) {
     d.append(a); return d;
   }
   if (b.type === "sep") {
-    const d = document.createElement("div"); d.className = "sepa"; const h = document.createElement("hr");
+    const d = document.createElement("div"); d.className = "sepa " + (b.fond === "blanc" ? "uni" : "seyes"); const h = document.createElement("hr");
     h.style.borderTop = `${b.epaisseur || 3}px ${b.trait === "plein" ? "solid" : b.trait} ${b.couleur}`; d.append(h); return d;
   }
   const d = document.createElement("div");
@@ -2717,12 +2721,21 @@ async function supprimer(id) {
 }
 /* Garde le bloc en cours d'édition au milieu de la zone visible (hors fenêtre de réglages sur téléphone) */
 function recentrer(doux) {
-  const el = page.querySelector(".choisi"); if (!el) return;
-  let haut = 0, bas = innerHeight; const f = $("#reglages");
-  if (surTelephone() && !f.hidden) { const r = f.getBoundingClientRect(); if (f.classList.contains("en-haut")) haut = r.bottom; else bas = r.top; }
-  const r = el.getBoundingClientRect(), zone = bas - haut;
-  const dy = r.height > zone - 20 ? r.top - haut - 10 : r.top + r.height / 2 - (haut + zone / 2);
-  if (Math.abs(dy) > 4) scrollBy({ top: dy, behavior: doux ? "smooth" : "auto" });
+  const une = (lisse) => {
+    const el = page.querySelector(".choisi"); if (!el) return;
+    const vv = window.visualViewport, H = (vv && vv.height) || innerHeight;
+    let haut = 0, bas = H; const f = $("#reglages");
+    if (surTelephone() && !f.hidden && getComputedStyle(f).display !== "none") { const r = f.getBoundingClientRect(); if (f.classList.contains("en-haut")) haut = r.bottom; else bas = Math.min(bas, r.top); }
+    else if (surTelephone()) bas = H - 100;
+    const r = el.getBoundingClientRect(), zone = bas - haut;
+    const dy = r.height > zone - 20 ? r.top - haut - 10 : r.top + r.height / 2 - (haut + zone / 2);
+    if (Math.abs(dy) < 4) return;
+    const cible = Math.max(0, Math.round((document.scrollingElement || document.documentElement).scrollTop + dy));
+    try { scrollTo({ top: cible, behavior: lisse ? "smooth" : "auto" }); } catch (_) { scrollTo(0, cible); }
+  };
+  une(doux);
+  /* la mise en page peut encore bouger (polices, images, fenêtre qui se place) : on revérifie */
+  setTimeout(() => une(false), 350);
 }
 function etat(t) { $("#etat").textContent = t; }
 function change() { modifie = true; etat("Modifications non enregistrées"); }
@@ -2760,7 +2773,6 @@ function placerFenetre() {
 }
 $("#menu").onclick = () => {
   const ouvrir = !$("#panneau").classList.contains("menu-ouvert");
-  if (ouvrir && choisi) { choisi = null; afficher(); reglages(); }
   menu(ouvrir);
 };
 $("#fermer-bloc").onclick = () => { choisi = null; afficher(); reglages(); };
@@ -2786,7 +2798,11 @@ function reglages() {
   if (!b) return;
   if (b.type === "image") { champ("Lien de l'image", "url", "url"); champ("Description (facultatif)", "description", "text"); }
   if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); champ("Texte du bouton", "libelle", "text"); }
-  if (b.type === "sep") { champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
+  if (b.type === "sep") { champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
+  if (["texte", "titre"].includes(b.type)) {
+    champ("Présentation", "type", "liste", [["texte", "Texte (plusieurs lignes)"], ["titre", "Titre (une ligne, marge au-dessus, lien possible)"]]);
+    $("#c-type").addEventListener("input", () => reglages());
+  }
   if (b.type === "texte") champ("Texte", "texte", "zone");
   if (b.type === "titre") { champ("Titre ou matière", "texte", "text"); champ("Lien du titre (facultatif)", "lien", "url"); }
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
@@ -2908,8 +2924,15 @@ $("#jour").onchange = async e => { const v = e.target.value; if (!v || !await ab
 let echelle = 100;
 function appliquerEchelle() { document.documentElement.style.setProperty("--u", `calc(clamp(9px, 1.5vw, 22px) * ${echelle / 100})`); document.documentElement.style.setProperty("--u0", `calc(clamp(9px, 1.5vw, 22px) * ${echelle / 100})`); $("#echv").textContent = echelle + " %"; $("#echelle").value = echelle; caler(); }
 $("#echelle").oninput = e => { echelle = Number(e.target.value); appliquerEchelle(); };
-$("#echelle").onchange = () => ecrire("reglages", { echelle });
-lire("reglages").then(r => { if (r && r.echelle) { echelle = r.echelle; appliquerEchelle(); } });
+let purge = false;
+const reglagesSauve = () => ecrire("reglages", { echelle, purge });
+$("#echelle").onchange = reglagesSauve;
+$("#purge").onchange = async e => {
+  if (e.target.checked && !(await demander("Les journées des semaines précédentes seront effacées définitivement, maintenant puis à chaque ouverture. Activer ?"))) { e.target.checked = false; return; }
+  purge = e.target.checked; reglagesSauve(); if (purge) purger();
+};
+function purger() { const n = parent.JR.purge(); if (n) { etat(n + " journée(s) passée(s) effacée(s)"); if (!edition) afficher(); } }
+lire("reglages").then(r => { if (r && r.echelle) { echelle = r.echelle; appliquerEchelle(); } if (r && r.purge) { purge = true; $("#purge").checked = true; purger(); } });
 /* Exporte la journée affichée en page web autonome (lecture seule, sans l'appli ni les autres journées) */
 $("#exporter").onclick = () => {
   if (!donnees) return;
