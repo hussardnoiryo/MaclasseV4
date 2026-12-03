@@ -2631,7 +2631,14 @@ function caler() {
   });
 }
 
+/* Redessine la page sans la faire remonter : la position de défilement est conservée (même quand des images se rechargent) */
 function afficher() {
+  const y = scrollY, el = document.scrollingElement || document.documentElement;
+  const garde = () => { if (Math.abs(el.scrollTop - y) > 2) el.scrollTop = y; };
+  afficherBrut(); garde();
+  requestAnimationFrame(garde); setTimeout(garde, 300);
+}
+function afficherBrut() {
   page.className = donnees.fond === "seyes" ? "seyes" : "";
   page.replaceChildren();
   for (const rang of rangees()) {
