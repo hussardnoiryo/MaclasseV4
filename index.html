@@ -17,7 +17,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #fab2{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:0;border-radius:999px;padding:14px 20px;background:#f08c00;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(120,70,0,.35);cursor:pointer}
 #fab3{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:2px solid #fff;border-radius:999px;padding:12px 18px;background:#0ca678;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(0,60,40,.35);cursor:pointer;display:none}
 @media print{#fab2,#fab3{display:none!important}}
-#jrwrap{position:relative}#jrframe{width:100%;height:calc(100dvh - 150px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrx,#jrr{margin-bottom:6px}#jrwrap.jrfull #jrr{position:absolute;top:6px;left:150px;z-index:2;opacity:.6;margin:0}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}#jrwrap.jrfull #jrx{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}
+#jrwrap{position:relative}#jrframe{width:100%;height:calc(100dvh - 150px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}#jrbar .jrday{display:inline-flex;gap:4px;align-items:center}#jrd{font:inherit;padding:4px 6px;border:2px solid var(--line);border-radius:8px;background:#fff}#jrwrap.jrfull #jrbar{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}#jrwrap.jrfull #jrbar:hover{opacity:1}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}
 #fabw{position:fixed;left:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;width:52px;height:52px;font-size:1.5rem;background:#f08c00;color:#fff;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;padding:0}@media print{#fabw{display:none!important}}
 #fab{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;padding:14px 20px;background:#2b2d42;color:#fff;border:2px solid #fff;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
 @media print{#fab{display:none}}
@@ -496,7 +496,9 @@ function render() {
 }
 /* ===== Journée : page d'affichage à blocs (lecteur / éditeur), intégrée telle quelle dans un cadre ; données dans S.jour ===== */
 let jrAg = { sig: "", url: "" };
-window.JR = { next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
+/* Choix du jour préparé / affiché depuis le bandeau de la page Journée */
+function jrChoisir(v) { const f = $("#jrframe"); try { if (v && f && f.contentWindow.choisirJour) return f.contentWindow.choisirJour(v).then(ok => { if (!ok && $("#jrd")) $("#jrd").value = f.contentWindow.jourCourant(); }); } catch (_) {} }
+window.JR = { jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
   cahier: d => {   // feuille d'impression du cahier journal (même mise en page que le PDF), en page autonome
     const css = [...document.querySelectorAll("style")].map(x => x.textContent).join("\n");
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${css}</style><style>html,body{margin:0;padding:0;background:#fff;min-height:0}#sheetIn{width:194mm;margin:0 auto;padding:8mm;box-sizing:content-box}</style></head><body><div id="sheetIn">${journalSheet([d])}</div></body></html>`; },
@@ -506,7 +508,7 @@ window.JR = { next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dA
     return jrAg.url; }, purge: () => { const j = S.jour || {}, t = new Date(today() + "T12:00:00"), lundi = dAdd(today(), -((t.getDay() + 6) % 7)); let n = 0;
     Object.keys(j).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < lundi) { delete j[k]; n++; } }); if (n) save(); return n; },
   get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
-const viewJour = () => `<div id="jrwrap"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button> <button class="btn sm" data-rfr="1" id="jrr" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge entièrement la page" aria-label="Actualiser complètement la page">🔄 Actualiser</button><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
+const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><button class="btn sm" data-rfr="1" id="jrr" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge entièrement la page" aria-label="Actualiser complètement la page">🔄 Actualiser</button><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
 function unabHtml() {   // fenêtre flottante : compétences de la période du moment pas encore abordées
@@ -1172,12 +1174,30 @@ function autoNote() {
   if (autoWarn.length) h += `<p class="muted" style="margin-top:6px;color:var(--o)">⚠ Note automatique non affichée : la sous-matière « ${autoWarn.map(esc).join(" », « ")} » n'existe pas (🧭 Progressions).</p>`;
   return h;
 }
+/* Brouillon d'évaluation : on n'affiche plus une évaluation « ouverte » inutilement.
+   - modification d'une évaluation supprimée, ou sans aucun changement par rapport à l'enregistrée → brouillon abandonné
+   - brouillon réellement en cours (notes ou intitulé saisis) → bandeau clair pour ne pas l'oublier */
+function draftNettoyer() {
+  if (!draft.editId) return;
+  const o = S.evals.find(x => x.id === draft.editId), vide = () => { draft = { subjectId: "", subId: "", compId: "", per: "", label: "", date: today(), max: 10, coef: 1, excl: false, grades: {}, editId: null }; saveDraft(); };
+  if (!o) return vide();
+  const e = evalFromDraft(), cles = ["subjectId", "subId", "compId", "per", "label", "date", "max", "coef", "excl"];
+  const g = x => JSON.stringify(Object.keys(x.grades || {}).sort().map(k => [k, x.grades[k]]));
+  if (cles.every(k => (e[k] ?? "") === (o[k] ?? "")) && g(e) === g(o)) vide();
+}
+function draftBandeau() {
+  const n = Object.values(draft.grades || {}).filter(v => typeof v === "number").length;
+  if (!draft.editId && !n && !(draft.label || "").trim()) return "";
+  const e = draft.editId ? S.evals.find(x => x.id === draft.editId) : null;
+  return `<div class="card" style="border-left:4px solid var(--o)"><b>📝 ${e ? "Modification en cours de « " + esc(e.label || "évaluation") + " »" : "Évaluation en cours"}, non enregistrée</b> — ${n} note(s) saisie(s). Termine avec « Enregistrer », ou abandonne avec « Vider ».</div>`;
+}
 function notesSaisie() {
+  draftNettoyer();
   const sj = subj(draft.subjectId);
   const subs = sj ? sj.subs : [], sb0 = subOf(sj, draft.subId), comps = sb0 ? (sb0.comps || []) : [];
   const labels = [...new Set(S.evals.map(e => e.label).filter(Boolean))];
   const rows = [...S.students].sort(byName).map(s => `<tr><td>${esc(s.name)}</td><td><input type="number" step="0.5" min="0" inputmode="decimal" data-g="${s.id}" value="${draft.grades[s.id] ?? ""}" style="width:90px;text-align:center"></td><td id="gp-${s.id}">${pill(on10(draft.grades[s.id], draft.max))}</td></tr>`).join("");
-  return `<div class="card"><h2>${draft.editId ? "Modifier l'évaluation" : "Nouvelle évaluation"}</h2>
+  return draftBandeau() + `<div class="card"><h2>${draft.editId ? "Modifier l'évaluation" : "Nouvelle évaluation"}</h2>
     <div class="fl">
       <label>Matière<br><select data-d="subjectId"><option value="">— choisir —</option>${S.subjects.map(s => `<option value="${s.id}" ${s.id === draft.subjectId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
       <label>Sous-matière<br><select data-d="subId"><option value="">—</option>${subs.map(s => `<option value="${s.id}" ${s.id === draft.subId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
@@ -1779,7 +1799,7 @@ const actions = {
     if (!S.items.vie.length) return toast("Ajoute d'abord des lignes de vie de classe");
     printMode = "parents"; buildSheet(); window.print();
   },
-  clearDraft() { draft = { subjectId: draft.subjectId, subId: "", compId: "", per: draft.per || "", label: "", date: today(), max: 10, coef: 1, excl: false, grades: {}, editId: null }; saveDraft(); render(); },
+  clearDraft() { draft = { subjectId: "", subId: "", compId: "", per: "", label: "", date: today(), max: 10, coef: 1, excl: false, grades: {}, editId: null }; saveDraft(); render(); },
   abReset() { S.abounds = {}; save(); render(); toast("Bornes remises à 3 et 10"); },
   saveEval() {
     const e = evalFromDraft();
@@ -1841,7 +1861,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-go],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
   if (d.go) return go(d.go);
@@ -1858,6 +1878,7 @@ document.addEventListener("click", ev => {
   if (d.lend2) { const [s, it] = d.lend2.split("|"), k = s + "::" + it; if (S.lent[k]) delete S.lent[k]; else { S.lent[k] = true; bump(s, "matos", it, 1); } save(); return render(); }
   if (d.nt) { ntab = d.nt; return render(); }
   if (d.rfr) { return actualiser(); }
+  if (d.jrj) { const cur = ($("#jrd") && $("#jrd").value) || isoD(new Date()); return jrChoisir(JR.next(cur, +d.jrj)); }
   if (d.selchip) { const [k, i] = d.selchip.split("|"); const sc = $("#selchips"), x = sc ? sc.scrollLeft : 0; sel[k] = i; render(); const n = $("#selchips"); if (n) n.scrollLeft = x; return; }
   if (d.jrfs) { const w = $("#jrwrap"), fr = $("#jrframe"), iy = (() => { try { return fr.contentWindow.scrollY; } catch (_) { return 0; } })(), py = scrollY;
     const garde = () => { try { const c = fr.contentWindow; if (Math.abs(c.scrollY - iy) > 2) c.scrollTo(0, iy); } catch (_) {} if (!w.classList.contains("jrfull") && Math.abs(scrollY - py) > 2) scrollTo(0, py); };   // la zone affichée reste la même en entrant et en sortant du plein écran
@@ -2037,6 +2058,7 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("change", ev => {
   const t = ev.target, d = t.dataset;
+  if (t.id === "jrd") return jrChoisir(t.value);
   if (d.pn) { const [kind, a, b, c] = d.pn.split("|"), v = t.value.trim(); if (v) { if (kind === "sj") subj(a).name = v; else if (kind === "sb") subOf(subj(a), b).name = v; else subOf(subj(a), b).comps.find(x => x.id === c).name = v; save(); } return render(); }
   if (d.mirtxt !== undefined) { S.miroir = S.miroir || {}; const v = t.value.trim(); if (v) S.miroir[d.mirtxt] = v; else delete S.miroir[d.mirtxt]; save(); return; }
   if (d.apdate !== undefined) { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { apDate = t.value; render(); } return; }
@@ -2142,6 +2164,8 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   button { cursor:pointer; border:1px solid #bcc6d6; background:#fff; border-radius:8px; padding:.45em .8em; color:inherit; }
   button.principal { background:var(--accent); border-color:var(--accent); color:#fff; }
 
+  .bloc.f-blanc { background:#fff; }
+  .bloc.f-seyes { background-color:#fff; background-image: linear-gradient(to bottom, #8f86d6 1.5px, transparent 1.5px), linear-gradient(to right, #b9b3e6 1px, transparent 1px), linear-gradient(to bottom, #bfe0f5 1px, transparent 1px); background-size: 100% calc(var(--u) * 4), calc(var(--u) * 4) 100%, 100% var(--u); background-position: 0 -0.75px, 0 0, 0 -0.5px; }
   .seyes {
     background-color:#fff;
     background-image:
@@ -2196,22 +2220,42 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     .t-ecran { height:100dvh; }
   }
 
-  #toutefface { position:fixed; right:62px; bottom:10px; opacity:.45; z-index:20; }
+  #toutefface { position:fixed; right:150px; bottom:10px; opacity:.45; z-index:20; }
   #toutefface:hover, #toutefface:focus { opacity:1; }
   body:has(.mbar .coul) #toutefface { bottom:76px; }
-  #ouvrir { position:fixed; right:10px; bottom:10px; opacity:.45; z-index:20; }
-  #ouvrir:hover, #ouvrir:focus { opacity:1; }
+  #ouvrir { position:fixed; right:0; top:50%; transform:translateY(-50%); z-index:22; background:#1b2a6b; color:#fff; font-weight:700; padding:16px 12px; min-height:56px; border-radius:16px 0 0 16px; box-shadow:0 3px 12px #0005; border:2px solid #fff; border-right:0; }
+  #ouvrir[hidden] { display:none; }
+  #ecrire { position:fixed; right:10px; bottom:10px; z-index:21; background:#1b2a6b; color:#fff; font-weight:700; padding:10px 16px; border-radius:26px; box-shadow:0 3px 10px #0005; border:2px solid #fff; min-height:48px; }
+  #ecrire.on { background:#d4343c; }
+  body:has(.mbar .coul) #ecrire { bottom:76px; }
+  body.edition #ecrire { right:350px; }
+  #nav.compact button:not(#idx) { display:none; }
+  #nav.compact { opacity:.55; }
 
   /* Éditeur */
-  #panneau { position:fixed; top:0; right:0; bottom:0; width:340px; overflow:auto; background:#f3f5f9; border-left:1px solid #c9d1de; padding:12px; z-index:30; box-shadow:-4px 0 14px #0003; }
+  #panneau { position:fixed; top:0; right:0; bottom:0; width:340px; overflow:auto; background:#f3f5f9; border-left:1px solid #c9d1de; padding:12px; z-index:30; }
+  body.edition #page { margin-right:340px; }
+  body.edition .t-ecran { height:70vh; }
   body.edition .bloc { outline:1px dashed #8a97ad; outline-offset:-1px; cursor:pointer; min-height:90px; }
   .poignee { position:absolute; top:4px; left:4px; z-index:5; touch-action:none; cursor:grab; user-select:none; font:600 14px system-ui, sans-serif; text-transform:none; color:#1b2430; opacity:.9; }
   .corbeille { position:absolute; top:4px; left:122px; right:auto; z-index:5; font:600 14px system-ui, sans-serif; text-transform:none; color:#a31621; border-color:#e3a4a9; opacity:.9; }
   body.edition .bloc { container-type:inline-size; }
   @container (max-width:400px) { .corbeille { top:44px; left:4px; } }
-  #haut { position:fixed; left:10px; bottom:10px; z-index:20; opacity:.7; font-size:1.05rem; }
-  #haut:hover, #haut:focus { opacity:1; }
-  body:has(.mbar .coul) #haut { bottom:76px; }
+  .insere { text-align:center; margin:4px 0; }
+  .insere button { border:2px dashed #8f86d6; background:#f6f5ff; color:#4a3fb0; font-weight:700; border-radius:10px; padding:6px 16px; min-height:38px; cursor:pointer; }
+  #choixbloc { position:fixed; z-index:40; background:#fff; border:2px solid #8f86d6; border-radius:12px; box-shadow:0 6px 24px #0005; padding:8px; display:flex; flex-direction:column; gap:4px; min-width:230px; }
+  #choixbloc[hidden] { display:none; }
+  #choixbloc .tt { font-weight:700; padding:2px 6px 6px; }
+  #choixbloc button { text-align:left; padding:9px 12px; min-height:40px; }
+  #nav { position:fixed; left:10px; bottom:10px; z-index:20; display:flex; flex-direction:column; gap:5px; opacity:.7; }
+  #nav:hover, #nav:focus-within { opacity:1; }
+  #nav[hidden], #indexp[hidden] { display:none; }
+  #nav button { font-size:1.05rem; text-align:left; }
+  body:has(.mbar .coul) #nav { bottom:76px; }
+  #indexp { position:fixed; left:10px; bottom:10px; z-index:25; width:min(340px, calc(100vw - 20px)); max-height:70vh; overflow:auto; background:#fff; border:2px solid #8f86d6; border-radius:12px; box-shadow:0 6px 24px #0004; padding:8px; }
+  #indexp h3 { margin:2px 4px 8px; font-size:1rem; display:flex; justify-content:space-between; align-items:center; }
+  #indexp button.it { display:block; width:100%; text-align:left; margin:2px 0; padding:8px 10px; }
+  #indexp button.it.ti { font-weight:700; background:#eef0ff; }
   .cjwrap { position:relative; overflow:hidden; background:#fff; box-shadow:0 0 0 1px #d9dde8; }
   .cjpdf { display:block; width:793.7px; height:420px; border:0; background:#fff; transform-origin:0 0; }
   .cahier { background:#fff; padding:calc(var(--u) * 1) calc(var(--u) * 2); font-size:calc(var(--u) * 1.9); line-height:1.35; }
@@ -2285,9 +2329,18 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
 <body>
 
 <main id="page"></main>
-<button id="haut" hidden aria-label="Remonter en haut de la page" title="Remonter">⬆️ Haut</button>
+<div id="choixbloc" hidden role="menu" aria-label="Choisir un type de bloc"></div>
+<div id="nav" hidden>
+  <button id="idx" aria-label="Index des blocs" title="Index : aller directement à un bloc">📑 Index</button>
+  <button id="haut" aria-label="Remonter en haut de la page" title="Haut de la page">⬆️ Haut</button>
+  <button id="bprec" aria-label="Bloc précédent" title="Remonter au bloc précédent">▲ Bloc précédent</button>
+  <button id="bsuiv" aria-label="Bloc suivant" title="Descendre au bloc suivant">▼ Bloc suivant</button>
+  <button id="bas" aria-label="Descendre en bas de la page" title="Bas de la page">⬇️ Bas</button>
+</div>
+<div id="indexp" hidden role="dialog" aria-label="Index de la page"></div>
 <button id="toutefface" hidden title="Effacer tout ce qui est écrit au stylet, sur tous les blocs" aria-label="Effacer tout le stylet">🧹</button>
-<button id="ouvrir" title="Mode éditeur" aria-label="Mode éditeur">✏️</button>
+<button id="ouvrir" title="Mode éditeur : modifier la page" aria-label="Mode éditeur">✏️ Éditer</button>
+<button id="ecrire" title="Écrire au stylet dans le bloc qui est au centre de l'écran" aria-label="Écrire au stylet sur le bloc au centre de l'écran">✍️ Écrire</button>
 
 <aside id="panneau" hidden>
   <div class="rang">
@@ -2360,6 +2413,7 @@ const page = $("#page");
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const nouvelId = () => Math.random().toString(36).slice(2,10);
 const copie = o => JSON.parse(JSON.stringify(o));
+const sansTraits = d => { (d.blocs || []).forEach(b => { if (b.traits) b.traits = []; }); return d; };   /* les tracés au stylet appartiennent à UNE journée : jamais copiés ailleurs */
 
 let client = null, jour = iso(new Date()), donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = true;
 
@@ -2492,11 +2546,12 @@ function vide(texte) { const d = document.createElement("div"); d.className = "v
 addEventListener("error", e => { const m = String(e.message || ""); if (/ResizeObserver|^Script error\.?$/.test(m)) return; alerte("Erreur : " + (m || e)); });
 addEventListener("unhandledrejection", e => alerte("Erreur : " + ((e.reason && e.reason.message) || e.reason)));
 function alerte(t) { let a = document.getElementById("alerte"); if (!a) { a = document.createElement("div"); a.id = "alerte"; a.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;background:#b00020;color:#fff;padding:8px 14px;border-radius:10px;font:600 14px system-ui;max-width:90vw"; document.body.append(a); } a.textContent = t; a.hidden = false; clearTimeout(alerte.t); alerte.t = setTimeout(() => a.hidden = true, 9000); }
-const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false }, dessine = false, stylet = 0;
+const mainActif = new Set(); let outil = { coul: "#1b2a6b", ep: 0.18, gomme: false, fluo: false, doigt: false }, dessine = false, stylet = 0;
 const FLUOS = ["#ffe14d", "#ffb347", "#ff8a80", "#ff9ecb", "#d6a8ff", "#8fd3ff", "#5eead4", "#7be08a"], STYLOS = ["#1b2a6b", "#1f5fd1", "#d4343c", "#e8741c", "#1e8a3c", "#7a3fb5", "#d6336c", "#7a4a21", "#666666", "#111111"];
 /* Met à jour les barres d'outils sans redessiner la page (pas de saut à l'écran) */
 function majBarres() {
   document.querySelectorAll(".mbar .coul").forEach(x => x.classList.toggle("on", !outil.gomme && x.dataset.c === outil.coul && !!x.dataset.f === outil.fluo));
+  document.querySelectorAll(".mbar [data-doigt]").forEach(x => x.classList.toggle("on", outil.doigt));
   document.querySelectorAll(".mbar [data-gomme]").forEach(x => x.classList.toggle("on", outil.gomme));
 }
 /* Pose un calque d'écriture sur la zone `zone` ; getU() donne la taille d'un carreau (en px). Retourne la barre d'outils. */
@@ -2512,6 +2567,12 @@ function encre(b, zone, getU) {
   let cur = null;
   cv.onpointerdown = e => {
     if (!actif || e.button) return;
+    if (outil.doigt && e.pointerType === "touch") {   // option « doigt » : le doigt fait défiler la page, seul le stylet écrit
+      e.preventDefault(); let y = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      cv.onpointermove = ev => { scrollBy(0, y - ev.clientY); y = ev.clientY; };
+      cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; };
+      return;
+    }
     if (e.pointerType === "pen") stylet = Date.now(); else if (e.pointerType === "touch" && Date.now() - stylet < 1500) return;   // la paume est ignorée pendant l'usage du stylet
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} dessine = true;
     const u = getU(), r = cv.getBoundingClientRect(), pt = ev => [(ev.clientX - r.left) / u, (ev.clientY - r.top) / u];
@@ -2530,6 +2591,7 @@ function encre(b, zone, getU) {
   STYLOS.forEach(c => pastille(c, false)); bar.append(Object.assign(document.createElement("span"), { textContent: "🖍️" })); FLUOS.forEach(c => pastille(c, true));
   bt("−", () => { outil.ep = Math.max(.08, outil.ep - .06); }, false, "Trait plus fin"); bt("+", () => { outil.ep = Math.min(.6, outil.ep + .06); }, false, "Trait plus épais");
   bt("🧽", () => { outil.gomme = !outil.gomme; majBarres(); }, outil.gomme, "Gomme : touche un tracé pour l'effacer").dataset.gomme = "1";
+  bt("☝️ Doigt", () => { outil.doigt = !outil.doigt; majBarres(); }, outil.doigt, "Le doigt fait défiler la page sans tracer (le stylet écrit toujours)").dataset.doigt = "1";
   bt("↩︎", () => { b.traits.pop(); redessiner(); garder(); }, false, "Annuler le dernier tracé");
   bt("🗑️", async () => { if (b.traits.length && await demander("Effacer tout ce qui est écrit à la main dans ce bloc ?")) { b.traits = []; redessiner(); garder(); } }, false, "Tout effacer");
   bt("✔ Terminer", () => { mainActif.delete(b.id); afficher(); }, false, "Désactiver l'écriture au stylet");
@@ -2544,7 +2606,7 @@ function blocMain(b) {
   zone.onclick = e => { if (mainActif.has(b.id)) e.stopPropagation(); };
   const bar = encre(b, zone, () => zone.clientHeight / (4 * (b.lignes || 4)));
   wrap.append(zone);
-  if (bar) wrap.append(bar); else { const x = document.createElement("div"); x.className = "mbar"; const t = document.createElement("button"); t.type = "button"; t.textContent = "✍️ Écrire"; t.onclick = ev => { ev.stopPropagation(); mainActif.add(b.id); afficher(); }; x.append(t); x.onclick = ev => ev.stopPropagation(); wrap.append(x); }
+  if (bar) wrap.append(bar);
   return wrap;
 }
 /* Écriture au stylet par-dessus un bloc de texte / titre / date */
@@ -2565,15 +2627,27 @@ function jourCahier(b) {
   return jour;
 }
 /* Taille d'affichage d'une image / de l'agenda : réduite avec les boutons − et + (100 % = largeur du bloc) */
+/* Images de l'appareil : base locale (IndexedDB), propre à chaque navigateur */
+const bdImg = () => new Promise((ok, ko) => { const r = indexedDB.open("jr-images", 1); r.onupgradeneeded = () => r.result.createObjectStore("i"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const imgLocale = async cle => { try { const d = await bdImg(); return await new Promise(ok => { const q = d.transaction("i").objectStore("i").get(cle); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (_) { return null; } };
+const rangerImgLocale = async (cle, blob) => { const d = await bdImg(); return new Promise((ok, ko) => { const t = d.transaction("i", "readwrite"); t.objectStore("i").put(blob, cle); t.oncomplete = ok; t.onerror = () => ko(t.error); }); };
+const reduireImage = (fichier, max = 2200) => new Promise((ok, ko) => { const u = URL.createObjectURL(fichier), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(bl => bl ? ok(bl) : ko(new Error("conversion")), fichier.type === "image/png" ? "image/png" : "image/jpeg", .88); }; im.onerror = () => ko(new Error("lecture")); im.src = u; });
+const REDUIT = ["image", "agenda", "sep", "cahier"];
 function reduit(b, el) {
   const z = b.zoom && b.zoom < 100 ? b.zoom : 100; if (z === 100) return el;
   const w = document.createElement("div"); w.className = "zw"; w.style.width = z + "%"; w.append(el); return w;
 }
 const uImage = () => { const p = document.createElement("i"); p.style.cssText = "position:absolute;visibility:hidden;width:var(--u)"; page.append(p); const w = p.offsetWidth; p.remove(); return w || 14; };
 function contenuBloc(b) {
+  if (b.type === "image" && b.cle) {   // image choisie sur cet appareil : stockée ici seulement (IndexedDB), jamais synchronisée
+    const img = new Image(); img.alt = b.description || ""; img.draggable = false; const cle = b.cle;
+    const conteneur = document.createElement("div"); conteneur.append(img);
+    imgLocale(cle).then(blob => { if (blob) img.src = URL.createObjectURL(blob); else conteneur.replaceChildren(vide(edition ? "Cette image est enregistrée sur un autre appareil : rechoisissez-la ici (réglages du bloc)" : "")); });
+    return reduit(b, avecEncre(b, conteneur.firstChild ? img : img, uImage));
+  }
   if (b.type === "image") {
     const l = lien(b.url);
-    if (!l) return edition ? vide("Image : ajoutez un lien dans les réglages") : null;
+    if (!l) return edition ? vide("Image : ajoutez un lien ou une image de l'appareil dans les réglages") : null;
     const img = new Image();
     img.alt = b.description || ""; img.draggable = false;
     img.referrerPolicy = "no-referrer";
@@ -2601,7 +2675,7 @@ function contenuBloc(b) {
     fr.srcdoc = parent.JR.cahier(dc) || "<p>Cahier journal indisponible</p>"; fr.style.pointerEvents = edition ? "none" : "auto";
     fr.onload = () => { const adapter = () => { const doc = fr.contentDocument, sh = doc && doc.getElementById("sheetIn"); if (!sh || !wrap.clientWidth) return; const z = wrap.clientWidth / 793.7, h = sh.offsetHeight;
       fr.style.height = h + "px"; fr.style.transform = `scale(${z})`; wrap.style.height = Math.ceil(h * z) + "px"; }; adapter(); let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(adapter); }).observe(wrap); };
-    return wrap;
+    return reduit(b, wrap);
   }
   if (b.type === "main") return blocMain(b);
   if (b.type === "pdf") {
@@ -2610,11 +2684,11 @@ function contenuBloc(b) {
     const d = document.createElement("div"); d.className = "pdf";
     const a = document.createElement("a");
     a.className = b.police; a.href = l.autre; a.target = "_blank"; a.rel = "noopener"; a.textContent = "📄 " + (b.libelle || "Ouvrir le document");
-    d.append(a); return d;
+    d.append(a); if (b.zoom && b.zoom !== 100) d.style.fontSize = b.zoom + "%"; return d;
   }
   if (b.type === "sep") {
     const d = document.createElement("div"); d.className = "sepa " + (b.fond === "blanc" ? "uni" : "seyes"); const h = document.createElement("hr");
-    h.style.borderTop = `${b.epaisseur || 3}px ${b.trait === "plein" ? "solid" : b.trait} ${b.couleur}`; d.append(h); return d;
+    h.style.borderTop = `${b.epaisseur || 3}px ${b.trait === "plein" ? "solid" : b.trait} ${b.couleur}`; d.append(h); return reduit(b, d);
   }
   const d = document.createElement("div");
   d.className = `texte ${b.police} ${b.souligne ? "souligne" : ""} ${b.fond === "seyes" ? "seyes" : "uni"}`;
@@ -2665,19 +2739,40 @@ function afficher() {
   afficherBrut(); garde();
   requestAnimationFrame(garde); setTimeout(garde, 300);
 }
+/* « ＋ Nouveau bloc » entre deux blocs (mode édition) */
+const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["sep", "➖ Séparateur"]];
+function ajouterBloc(type, k) {
+  if (!donnees) return; const b = blocNeuf(type), l = rangees(); l.splice(k, 0, [b]); ranger(l);
+  choisi = b.id; change(); afficher(); reglages(); recentrer(true);
+}
+function inserteur(k) {
+  const d = document.createElement("div"); d.className = "insere";
+  const x = document.createElement("button"); x.type = "button"; x.textContent = "＋ Nouveau bloc"; x.onclick = ev => { ev.stopPropagation(); ouvrirChoix(k, x); };
+  d.append(x); return d;
+}
+function ouvrirChoix(k, ancre) {
+  const m = $("#choixbloc"); m.replaceChildren();
+  const h = document.createElement("div"); h.className = "tt"; h.textContent = "Quel bloc insérer ici ?"; m.append(h);
+  for (const [t, l] of TYPES_BLOC) { const x = document.createElement("button"); x.type = "button"; x.textContent = l; x.onclick = () => { m.hidden = true; ajouterBloc(t, k); }; m.append(x); }
+  const c = document.createElement("button"); c.type = "button"; c.textContent = "Annuler"; c.className = "an"; c.onclick = () => { m.hidden = true; }; m.append(c);
+  m.hidden = false; const r = ancre.getBoundingClientRect(); m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px"; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px";
+}
 function afficherBrut() {
   page.className = donnees.fond === "seyes" ? "seyes" : "";
   page.replaceChildren();
+  let ri = 0;
   for (const rang of rangees()) {
+    if (edition) page.append(inserteur(ri)); ri++;
     const ligne = document.createElement("div"); ligne.className = "rangee";
     if (rang.length > 1 && rang.every(b => b.alignement === "centre")) ligne.classList.add("centree");
     for (const b of rang) {
       const c = contenuBloc(b);
       if (!c) continue;
       const s = document.createElement("section");
-      s.className = `bloc a-${b.alignement}` + (b.ecran ? " t-ecran" : "") + (edition && b.id === choisi ? " choisi" : "");
+      s.className = `bloc a-${b.alignement}` + (b.ecran ? " t-ecran" : "") + (["image", "agenda", "cahier", "pdf"].includes(b.type) && b.fond ? " f-" + b.fond : "") + (edition && b.id === choisi ? " choisi" : "");
       s.style.setProperty("--l", b.largeur + "%"); if (b.ecran && ["image", "agenda"].includes(b.type) && b.zoom && b.zoom < 100) s.style.height = b.zoom + "dvh";
       s.dataset.id = b.id; s.dataset.type = b.type; s.append(c);
+      if (b.fondcoul) { s.style.backgroundColor = b.fondcoul; [c, ...c.querySelectorAll(".seyes,.uni")].forEach(x => { if (x.classList && (x.classList.contains("seyes") || x.classList.contains("uni"))) x.style.backgroundColor = b.fondcoul; }); }
       if (edition) {
         const p = document.createElement("button"); p.className = "poignee"; p.textContent = "✥ Déplacer";
         p.onpointerdown = e => glisser(e, b.id);
@@ -2685,11 +2780,10 @@ function afficherBrut() {
         x.onclick = ev => { ev.stopPropagation(); supprimer(b.id); };
         s.append(p, x);
       }
-      if (["date", "titre", "texte", "main", "image", "agenda"].includes(b.type)) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
+      if (edition) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
         const z = document.createElement("div"); z.className = "zoom";
-        if (!["main", "cahier"].includes(b.type)) { const w = document.createElement("button"); w.textContent = "✍️"; w.setAttribute("aria-label", "Écrire au stylet sur ce bloc"); w.onclick = ev => { ev.stopPropagation(); mainActif.has(b.id) ? mainActif.delete(b.id) : mainActif.add(b.id); afficher(); }; z.append(w); }
         for (const [t, k] of [["−", -10], ["+", 10]]) { const bt = document.createElement("button"); bt.textContent = t; bt.setAttribute("aria-label", t === "+" ? "Agrandir" : "Réduire");
-          bt.onclick = ev => { ev.stopPropagation(); b.zoom = ["image", "agenda"].includes(b.type) ? Math.max(20, Math.min(100, (b.zoom || 100) + k)) : Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
+          bt.onclick = ev => { ev.stopPropagation(); b.zoom = REDUIT.includes(b.type) ? Math.max(20, Math.min(100, (b.zoom || 100) + k)) : Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
           z.append(bt); }
         s.append(z);
       }
@@ -2698,7 +2792,8 @@ function afficherBrut() {
     }
     if (ligne.children.length) page.append(ligne);
   }
-  if (!page.children.length) page.append(vide(edition ? "Ajoutez un premier bloc" : "Rien n'est encore préparé pour aujourd'hui."));
+  if (edition) page.append(inserteur(ri));
+  if (!page.querySelector(".rangee")) page.append(vide(edition ? "Ajoutez un premier bloc" : "Rien n'est encore préparé pour aujourd'hui."));
   caler(); majGomme();
 }
 const majGomme = () => { const x = $("#toutefface"); if (x) x.hidden = edition || !donnees || !donnees.blocs.some(b => (b.traits || []).length); };
@@ -2830,7 +2925,16 @@ function reglages() {
   placerFenetre();
   $("#champs").replaceChildren();
   if (!b) return;
-  if (b.type === "image") { champ("Lien de l'image", "url", "url"); champ("Description (facultatif)", "description", "text"); }
+  if (b.type === "image") {
+    const bloc = document.createElement("div"); bloc.className = "champ-local";
+    const t = document.createElement("label"); t.textContent = "Image de cet appareil (visible ici seulement)"; bloc.append(t);
+    const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.id = "c-fichier";
+    f.onchange = async () => { const fic = f.files && f.files[0]; if (!fic) return; try { const bl = await reduireImage(fic); b.cle = b.cle || nouvelId(); await rangerImgLocale(b.cle, bl); b.url = ""; change(); afficher(); reglages(); etat("Image enregistrée sur cet appareil ✔"); } catch (err) { console.error(err); alert("Impossible de lire cette image."); } };
+    bloc.append(f);
+    if (b.cle) { const x = document.createElement("button"); x.textContent = "Retirer l'image de l'appareil"; x.onclick = () => { delete b.cle; change(); afficher(); reglages(); }; bloc.append(x); }
+    $("#champs").append(bloc);
+    champ("…ou lien de l'image (visible sur tous les appareils)", "url", "url"); champ("Description (facultatif)", "description", "text");
+  }
   if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); champ("Texte du bouton", "libelle", "text"); }
   if (b.type === "sep") { champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
   if (["texte", "titre"].includes(b.type)) {
@@ -2863,6 +2967,9 @@ function reglages() {
   }
   const rang = rangees().find(x => x.includes(b));
   if (["image", "agenda"].includes(b.type) && rang.length === 1) champ("Plein écran", "ecran", "checkbox");
+  if (["image", "agenda", "cahier", "pdf"].includes(b.type)) champ("Fond du bloc", "fond", "liste", [["", "Aucun (fond de la page)"], ["blanc", "Blanc"], ["seyes", "Lignes Seyès"]]);
+  champ("Nom dans l'index (facultatif)", "ref", "text");
+  champ("Couleur du fond", "fondcoul", "liste", [["", "Aucune (blanc / lignes Seyès)"], ["#fff8dc", "Crème"], ["#fff3a8", "Jaune pâle"], ["#ffd9e6", "Rose pâle"], ["#d9f5dd", "Vert pâle"], ["#d6ecff", "Bleu pâle"], ["#e6e6e6", "Gris clair"], ["#2f5d3a", "Vert tableau"], ["#1c1c1c", "Noir"]]);
   champ("Largeur", "largeur", "range");
   champ("Position", "alignement", "liste", [["gauche","À gauche"],["centre","Au centre"],["droite","À droite"]]);
   const r = document.createElement("div"); r.className = "rang";
@@ -2893,7 +3000,7 @@ async function ouvrirJour(cle) {
   jour = cle; choisi = null; modifie = false;
   try {
     let d = await lire(cle);
-    if (!d && edition) d = await lire("modele") || modeleDeBase();
+    if (!d && edition) d = sansTraits(await lire("modele") || modeleDeBase());
     donnees = normaliser(d || { fond: "seyes", blocs: [] });
     etat("");
   } catch (err) {
@@ -2906,7 +3013,10 @@ async function ouvrirJour(cle) {
   }
   $("#jour").value = cle; $("#fond").value = donnees.fond;
   afficher(); reglages();
+  try { parent.JR.jourAffiche(cle); } catch (_) {}
 }
+window.jourCourant = () => jour;
+window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
 async function activerEdition() {
   edition = true;
   document.body.classList.add("edition");
@@ -2933,12 +3043,12 @@ $("#fermer").onclick = async () => {
   if (!await abandonner()) return;
   edition = false; document.body.classList.remove("edition");
   $("#panneau").hidden = true; $("#ouvrir").hidden = false; majGomme();
-  suitAujourdhui = true; ouvrirJour(iso(new Date()));
+  suitAujourdhui = jour === iso(new Date()); ouvrirJour(jour);
 };
 async function sauver(cle, message) {
   if (!donnees) return;
   etat("Enregistrement…");
-  try { await ecrire(cle, donnees); if (cle === jour) modifie = false; etat(message); }
+  try { await ecrire(cle, cle === "modele" ? sansTraits(copie(donnees)) : donnees); if (cle === jour) modifie = false; etat(message); }
   catch (err) { console.error(err); etat("Échec de l'enregistrement. Vérifiez la connexion et le compte."); }
 }
 $("#enregistrer").onclick = () => sauver(jour, "Journée enregistrée ✔");
@@ -2948,7 +3058,7 @@ async function reprendre(cle, absent) {
     const d = await lire(cle);
     if (!d) return etat(absent);
     if (!await demander("Remplacer les blocs affichés ?")) return;
-    donnees = normaliser(d); choisi = null; $("#fond").value = d.fond; change(); afficher(); reglages();
+    donnees = normaliser(sansTraits(d)); choisi = null; $("#fond").value = d.fond; change(); afficher(); reglages();
   } catch (err) { console.error(err); etat("Chargement impossible"); }
 }
 $("#charger").onclick = () => reprendre("modele", "Aucun modèle enregistré");
@@ -2980,7 +3090,7 @@ $("#exporter").onclick = () => {
   for (const k of ["ba_ce", "ba_cm", "ba_cmg", "ba_duc"]) if (!usees.has(k)) h = h.replace(new RegExp('  @font-face \\{ font-family:"' + k + '"[^\\n]*\\n'), "");
   const ag = donnees.blocs.some(b => b.type === "agenda") ? parent.JR.agenda(jour) : "";
   const js = s => s.replace(/</g, "\\u003c");
-  h = h.replace("</head>", "<style>#ouvrir,.zoom,.mbar,#panneau{display:none!important}.mainwrap canvas{pointer-events:none!important}</style>\n<script>window.__JOUR=" + js(JSON.stringify(data)) + ";window.__AG=" + js(JSON.stringify(ag)) + ";window.__CJ=" + js(JSON.stringify(Object.fromEntries(donnees.blocs.filter(b => b.type === "cahier").map(b => [jourCahier(b), parent.JR.cahier(jourCahier(b))])))) + ";" + FS + ">\n</head>");
+  h = h.replace("</head>", "<style>#ouvrir,#ecrire,#toutefface,#choixbloc,.insere,.zoom,.mbar,#panneau{display:none!important}.mainwrap canvas{pointer-events:none!important}</style>\n<script>window.__JOUR=" + js(JSON.stringify(data)) + ";window.__AG=" + js(JSON.stringify(ag)) + ";window.__CJ=" + js(JSON.stringify(Object.fromEntries(donnees.blocs.filter(b => b.type === "cahier").map(b => [jourCahier(b), parent.JR.cahier(jourCahier(b))])))) + ";" + FS + ">\n</head>");
   h = h.replace("<title>Journée</title>", "<title>" + dateEnFrancais(jour) + "</title>");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([h], { type: "text/html" })); a.download = "journee-" + jour + ".html"; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
   etat("Page exportée ✔");
@@ -2995,9 +3105,63 @@ document.querySelectorAll("[data-ajout]").forEach(x => x.onclick = () => {
 });
 
 /* Bouton « Haut » : visible en lecture après un peu de défilement */
-const majHaut = () => { $("#haut").hidden = edition || scrollY < 250; };
-addEventListener("scroll", majHaut, { passive: true });
-$("#haut").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
+const majHaut = () => { $("#nav").hidden = document.documentElement.scrollHeight <= innerHeight + 80; $("#haut").hidden = scrollY < 120; $("#bas").hidden = scrollY + innerHeight >= document.documentElement.scrollHeight - 80; };
+addEventListener("scroll", majHaut, { passive: true }); addEventListener("resize", majHaut);
+new MutationObserver(() => majHaut()).observe(page, { childList: true, subtree: true });
+const allerA = y => { try { scrollTo({ top: Math.max(0, Math.round(y)), behavior: "smooth" }); } catch (_) { scrollTo(0, Math.max(0, Math.round(y))); } };
+$("#haut").onclick = () => allerA(0);
+$("#bas").onclick = () => allerA(document.documentElement.scrollHeight);
+const blocsAffiches = () => [...page.querySelectorAll(".bloc")];
+$("#bsuiv").onclick = () => { const l = blocsAffiches().map(e => e.getBoundingClientRect().top).filter(t => t > 40); if (l.length) allerA(scrollY + Math.min(...l) - 10); else allerA(document.documentElement.scrollHeight); };
+$("#bprec").onclick = () => { const l = blocsAffiches().map(e => e.getBoundingClientRect().top).filter(t => t < -10); if (l.length) allerA(scrollY + Math.max(...l) - 10); else allerA(0); };
+/* Bouton flottant « Écrire » : active l'écriture au stylet sur le bloc qui est au centre de l'écran */
+const ECRIVABLES = ["date", "titre", "texte", "main", "image", "agenda"];
+function blocCentre() {
+  const y = innerHeight / 2; let best = null, bd = 1e9;
+  for (const el of blocsAffiches()) { if (!ECRIVABLES.includes(el.dataset.type)) continue; const r = el.getBoundingClientRect(), d = y >= r.top && y <= r.bottom ? 0 : Math.min(Math.abs(r.top - y), Math.abs(r.bottom - y)); if (d < bd) { bd = d; best = el; } }
+  return best;
+}
+const majEcrire = () => { const x = $("#ecrire"); x.classList.toggle("on", mainActif.size > 0); x.textContent = mainActif.size ? "✔ Terminer" : "✍️ Écrire"; x.hidden = !donnees; };
+$("#ecrire").onclick = () => {
+  if (mainActif.size) mainActif.clear();
+  else { const el = blocCentre(); if (!el) return etat("Aucun bloc à écrire au centre de l'écran"); mainActif.add(el.dataset.id); }
+  afficher(); majEcrire();
+};
+new MutationObserver(() => majEcrire()).observe(page, { childList: true });
+/* L'index et la navigation se mettent en veille quand on ne touche plus rien, et reviennent dès qu'on fait défiler ou touche l'écran */
+let veille = 0;
+const reveiller = () => { $("#nav").classList.remove("compact"); clearTimeout(veille); veille = setTimeout(() => { if ($("#indexp").hidden) $("#nav").classList.add("compact"); }, 4000); };
+["scroll", "pointerdown", "touchstart", "mousemove", "keydown"].forEach(k => addEventListener(k, reveiller, { passive: true })); reveiller();
+/* Index : liste des blocs de la page, on touche pour y aller */
+function libelleBloc(b) {
+  const c = t => (t || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  const ico = { titre: "🔖", texte: "📝", date: "📅", image: "🖼️", agenda: "🗓️", cahier: "📓", main: "✍️", pdf: "📄", sep: "➖" }[b.type] || "";
+  if (c(b.ref)) return ico + " " + c(b.ref);
+  if (b.type === "titre") return "🔖 " + (c(b.texte) || "Titre");
+  if (b.type === "texte") return "📝 " + (c(b.texte) || "Texte");
+  if (b.type === "date") return "📅 " + dateEnFrancais(jour);
+  if (b.type === "image") return "🖼️ " + (c(b.description) || "Image");
+  if (b.type === "agenda") return "🗓️ Agenda";
+  if (b.type === "cahier") return "📓 Cahier journal";
+  if (b.type === "main") return "✍️ Zone d'écriture";
+  if (b.type === "pdf") return "📄 " + (c(b.libelle) || "Document");
+  return "";
+}
+function ouvrirIndex() {
+  const box = $("#indexp"); box.replaceChildren();
+  const h = document.createElement("h3"), x = document.createElement("button"); h.append("📑 Index de la page"); x.textContent = "✕"; x.setAttribute("aria-label", "Fermer l'index"); x.onclick = () => { box.hidden = true; }; h.append(x); box.append(h);
+  let n = 0;
+  for (const el of blocsAffiches()) {
+    const b = donnees && donnees.blocs.find(q => q.id === el.dataset.id); if (!b) continue;
+    const t = libelleBloc(b); if (!t) continue; n++;
+    const it = document.createElement("button"); it.className = "it" + (b.type === "titre" ? " ti" : ""); it.textContent = t;
+    it.onclick = () => { box.hidden = true; allerA(scrollY + el.getBoundingClientRect().top - 10); };
+    box.append(it);
+  }
+  if (!n) { const p = document.createElement("p"); p.textContent = "Aucun bloc à indexer."; box.append(p); }
+  box.hidden = false;
+}
+$("#idx").onclick = () => { $("#indexp").hidden ? ouvrirIndex() : ($("#indexp").hidden = true); };
 window.addEventListener("beforeunload", e => { if (modifie) e.preventDefault(); });
 window.addEventListener("resize", () => donnees && caler());
 document.fonts?.ready.then(() => donnees && caler());
