@@ -470,6 +470,7 @@ function viewHome() {
 let lastPage = "";
 function go(p) {
   mdl = null;
+  if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
   if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdShut = {}; if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
@@ -1192,7 +1193,6 @@ function draftBandeau() {
   return `<div class="card" style="border-left:4px solid var(--o)"><b>📝 ${e ? "Modification en cours de « " + esc(e.label || "évaluation") + " »" : "Évaluation en cours"}, non enregistrée</b> — ${n} note(s) saisie(s). Termine avec « Enregistrer », ou abandonne avec « Vider ».</div>`;
 }
 function notesSaisie() {
-  draftNettoyer();
   const sj = subj(draft.subjectId);
   const subs = sj ? sj.subs : [], sb0 = subOf(sj, draft.subId), comps = sb0 ? (sb0.comps || []) : [];
   const labels = [...new Set(S.evals.map(e => e.label).filter(Boolean))];
@@ -1711,12 +1711,25 @@ async function pull(manual) {
 function adopt(r) { S = fix(r.data); cfg.rev = r.rev; saveCfg(); save(true); dirty = false; setSync("☁️ à jour"); render(); }
 /* Actualisation complète : envoie les modifications en attente, récupère le cloud, puis recharge la page en ignorant le cache du navigateur */
 async function actualiser() {
+  /* Rapide : on synchronise les données (envoi + réception) et on réaffiche, sans recharger toute la page.
+     La page n'est rechargée en entier QUE si une nouvelle version de l'application est disponible. */
   toast("Actualisation…");
   try { if (cloudOn()) { if (dirty) await push(false); if (!dirty) await pull(true); } } catch (_) {}
   if (dirty) { toast("Modifications non envoyées : actualisation annulée (réessaie quand la synchro est à jour)"); return; }
-  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (_) {}
-  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (_) {}
-  location.replace(location.pathname + "?r=" + Date.now() + location.hash);
+  let neuve = false;
+  try {
+    const r = await fetch(location.pathname + "?v=" + Date.now(), { method: "HEAD", cache: "no-store" });
+    const lm = r.headers.get("last-modified"), charge = new Date(document.lastModified).getTime();
+    neuve = !!lm && Math.abs(new Date(lm).getTime() - charge) > 1500 && new Date(lm).getTime() > charge;
+  } catch (_) {}
+  if (neuve) {
+    toast("Nouvelle version disponible : rechargement…");
+    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (_) {}
+    try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (_) {}
+    location.replace(location.pathname + "?r=" + Date.now() + location.hash); return;
+  }
+  try { const f = $("#jrframe"); if (f && f.contentWindow.recharger) f.contentWindow.recharger(); } catch (_) {}
+  toast("À jour ✔");
 }
 async function conflict(r) {
   try { r = r || await rpc("classe_get", { p_code: cfg.code }); } catch (e) { return; }
@@ -1729,7 +1742,8 @@ async function conflict(r) {
   $("#cf-mine").onclick = async () => { download("sauvegarde-cloud-" + today() + ".json", JSON.stringify(r.data, null, 2)); cfg.rev = r.rev; saveCfg(); closeModal(); await push(true); toast("Cloud remplacé ✓"); };
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(false); });
-setInterval(() => { if (!document.hidden && !dirty) pull(false); }, 60000);
+let pullN = 0;
+setInterval(() => { if (!document.hidden && !dirty && (page === "jour" || ++pullN % 4 === 0)) pull(false); }, 15000);   // page Journée (tableau, TNI) : toutes les 15 s, ailleurs : 1 min
 
 /* ===================== Export / import ===================== */
 function download(name, text, type) {
@@ -2443,7 +2457,9 @@ async function base() {
   return client;
 }
 async function lire(cle) { const v = parent.JR.get(cle); return v ? JSON.parse(JSON.stringify(v)) : null; }
-async function ecrire(cle, contenu) { parent.JR.set(cle, JSON.parse(JSON.stringify(contenu))); }
+/* « vu » = dernière version de la journée affichée ; si une autre version arrive du cloud, on réaffiche */
+let vu = ""; const photo = k => { try { return JSON.stringify(parent.JR.get(k) || null); } catch (_) { return ""; } };
+async function ecrire(cle, contenu) { parent.JR.set(cle, JSON.parse(JSON.stringify(contenu))); if (cle === jour) vu = photo(cle); }
 
 /* ---------- Contenu ---------- */
 function blocNeuf(type) {
@@ -2746,9 +2762,10 @@ function caler() {
 }
 
 /* Redessine la page sans la faire remonter : la position de défilement est conservée (même quand des images se rechargent) */
+let gardeId = 0;   // recentrer() annule la remise en place de la position, sinon les deux se battent (page décentrée)
 function afficher() {
-  const y = scrollY, el = document.scrollingElement || document.documentElement;
-  const garde = () => { if (Math.abs(el.scrollTop - y) > 2) el.scrollTop = y; };
+  const y = scrollY, el = document.scrollingElement || document.documentElement, id = ++gardeId;
+  const garde = () => { if (id === gardeId && Math.abs(el.scrollTop - y) > 2) el.scrollTop = y; };
   afficherBrut(); garde();
   requestAnimationFrame(garde); setTimeout(garde, 300);
 }
@@ -2796,8 +2813,9 @@ function afficherBrut() {
       if (edition) {   // taille de l'écriture et du lignage de ce bloc, utilisable en lecture
         const z = document.createElement("div"); z.className = "zoom";
         for (const [t, k] of [["−", -10], ["+", 10]]) { const bt = document.createElement("button"); bt.textContent = t; bt.setAttribute("aria-label", t === "+" ? "Agrandir" : "Réduire");
-          bt.onclick = ev => { ev.stopPropagation(); b.zoom = REDUIT.includes(b.type) ? Math.max(20, Math.min(100, (b.zoom || 100) + k)) : Math.max(40, Math.min(400, (b.zoom || 100) + k)); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
+          bt.onclick = ev => { ev.stopPropagation(); b.zoom = REDUIT.includes(b.type) ? Math.max(20, Math.min(100, (b.zoom || 100) + k)) : Math.max(40, Math.min(400, (b.zoom || 100) + k)); syncGroupe(b); afficher(); if (edition) { change(); reglages(); recentrer(); } else sauver(jour, ""); };
           z.append(bt); }
+        if (b.groupe) { const g = document.createElement("span"); g.textContent = "🔗 " + b.groupe; g.title = "Taille et écriture liées au groupe " + b.groupe; g.style.cssText = "font-weight:700;padding:0 6px"; z.append(g); }
         s.append(z);
       }
       s.onclick = () => { if (edition) { choisi = b.id; afficher(); reglages(); recentrer(true); } };
@@ -2863,6 +2881,7 @@ async function supprimer(id) {
 }
 /* Garde le bloc en cours d'édition au milieu de la zone visible (hors fenêtre de réglages sur téléphone) */
 function recentrer(doux) {
+  gardeId++;
   const une = (lisse) => {
     const el = page.querySelector(".choisi"); if (!el) return;
     const vv = window.visualViewport, H = (vv && vv.height) || innerHeight;
@@ -2882,6 +2901,11 @@ function recentrer(doux) {
 function etat(t) { $("#etat").textContent = t; }
 function change() { modifie = true; etat("Modifications non enregistrées"); }
 
+/* Groupes de style : les blocs date / titre / texte d'un même groupe partagent la taille (et le lignage) et l'écriture */
+const PARTAGE = ["zoom", "police"];
+const dansGroupe = b => b.groupe ? donnees.blocs.filter(x => x !== b && x.groupe === b.groupe && ["date", "titre", "texte"].includes(x.type)) : [];
+function syncGroupe(b) { for (const x of dansGroupe(b)) for (const k of PARTAGE) { if (b[k] === undefined) delete x[k]; else x[k] = b[k]; } }
+function adopterGroupe(b) { const o = dansGroupe(b)[0]; if (o) for (const k of PARTAGE) { if (o[k] === undefined) delete b[k]; else b[k] = o[k]; } }
 function champ(libelle, cle, type, options) {
   const b = donnees.blocs.find(x => x.id === choisi);
   const l = document.createElement("label"); l.textContent = libelle; l.htmlFor = "c-" + cle;
@@ -2893,7 +2917,7 @@ function champ(libelle, cle, type, options) {
   else if (type === "zoom") { e.type = "range"; e.min = 40; e.max = 400; e.step = 10; }
   else { e.type = type; if (type === "range") { e.min = 15; e.max = 100; e.step = 1; } }
   if (type === "checkbox") e.checked = b[cle]; else e.value = type === "zoom" ? (b[cle] || 100) : b[cle];
-  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" || type === "zoom" || type === "lignes" || cle === "epaisseur" ? Number(e.value) : e.value; change(); afficher(); recentrer(); };
+  e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" || type === "zoom" || type === "lignes" || cle === "epaisseur" ? Number(e.value) : e.value; if (cle === "groupe") { adopterGroupe(b); syncGroupe(b); reglages(); } else if (PARTAGE.includes(cle)) syncGroupe(b); change(); afficher(); recentrer(); };
   $("#champs").append(l, e);
 }
 const surTelephone = () => matchMedia("(max-width:800px), (max-height:500px) and (pointer:coarse)").matches;
@@ -2960,6 +2984,7 @@ function reglages() {
   if (b.type === "cahier") { b.jourcj = b.jourcj || "page"; champ("Jour du cahier journal à afficher", "jourcj", "liste", [["page", "Le jour de cette page"], ["auj", "Aujourd'hui"], ["suiv", "Jour de classe suivant la page"], ["prec", "Jour de classe précédent la page"], ["date", "Une date précise…"]]); $("#c-jourcj").addEventListener("change", () => reglages());
     if (b.jourcj === "date") { b.datecj = b.datecj || jour; champ("Date", "datecj", "date"); } }
   if (["date", "titre", "texte", "pdf", "liens"].includes(b.type)) champ("Écriture", "police", "liste", ecritures);
+  if (["date", "titre", "texte"].includes(b.type)) { champ("🔗 Lier la taille et l'écriture à un groupe", "groupe", "liste", [["", "Aucun (réglages propres à ce bloc)"], ["1", "Groupe 1"], ["2", "Groupe 2"], ["3", "Groupe 3"], ["4", "Groupe 4"], ["5", "Groupe 5"], ["6", "Groupe 6"]]); const i = document.createElement("p"); i.className = "muted"; i.textContent = "Les blocs d'un même groupe changent ensemble de taille (lignage compris) et d'écriture, les titres comme les textes."; $("#champs").append(i); }
   if (b.type === "liens") {
     const zone = document.createElement("div"); zone.className = "liste-liens";
     const dessiner = () => {
@@ -3032,7 +3057,7 @@ function reglages() {
 async function ouvrirJour(cle) {
   jour = cle; choisi = null; modifie = false;
   try {
-    let d = await lire(cle);
+    let d = await lire(cle); vu = photo(cle);
     if (!d && edition) d = sansTraits(await lire("modele") || modeleDeBase());
     donnees = normaliser(d || { fond: "seyes", blocs: [] });
     etat("");
@@ -3049,6 +3074,7 @@ async function ouvrirJour(cle) {
   try { parent.JR.jourAffiche(cle); } catch (_) {}
 }
 window.jourCourant = () => jour;
+window.recharger = () => { if (!edition && !mainActif.size) ouvrirJour(jour); };
 window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
 async function activerEdition() {
   edition = true;
@@ -3138,7 +3164,7 @@ document.querySelectorAll("[data-ajout]").forEach(x => x.onclick = () => {
 });
 
 /* Bouton « Haut » : visible en lecture après un peu de défilement */
-const majHaut = () => { $("#nav").hidden = document.documentElement.scrollHeight <= innerHeight + 80; };
+const majHaut = () => { $("#nav").hidden = !(donnees && donnees.blocs.some(b => (b.ref || "").trim())); };
 addEventListener("scroll", majHaut, { passive: true }); addEventListener("resize", majHaut);
 new MutationObserver(() => majHaut()).observe(page, { childList: true, subtree: true });
 const allerA = y => { try { scrollTo({ top: Math.max(0, Math.round(y)), behavior: "smooth" }); } catch (_) { scrollTo(0, Math.max(0, Math.round(y))); } };
@@ -3162,20 +3188,10 @@ let veille = 0;
 const reveiller = () => { $("#nav").classList.remove("compact"); clearTimeout(veille); veille = setTimeout(() => { if ($("#indexp").hidden) $("#nav").classList.add("compact"); }, 4000); };
 ["scroll", "pointerdown", "touchstart", "mousemove", "keydown"].forEach(k => addEventListener(k, reveiller, { passive: true })); reveiller();
 /* Index : liste des blocs de la page, on touche pour y aller */
-function libelleBloc(b) {
-  const c = t => (t || "").replace(/\s+/g, " ").trim().slice(0, 40);
+function libelleBloc(b) {   // seuls les blocs qui ont un « nom dans l'index » y figurent
+  const c = t => (t || "").replace(/\s+/g, " ").trim().slice(0, 60);
   const ico = { liens: "🔗", titre: "🔖", texte: "📝", date: "📅", image: "🖼️", agenda: "🗓️", cahier: "📓", main: "✍️", pdf: "📄", sep: "➖" }[b.type] || "";
-  if (c(b.ref)) return ico + " " + c(b.ref);
-  if (b.type === "titre") return "🔖 " + (c(b.texte) || "Titre");
-  if (b.type === "texte") return "📝 " + (c(b.texte) || "Texte");
-  if (b.type === "date") return "📅 " + dateEnFrancais(jour);
-  if (b.type === "image") return "🖼️ " + (c(b.description) || "Image");
-  if (b.type === "agenda") return "🗓️ Agenda";
-  if (b.type === "cahier") return "📓 Cahier journal";
-  if (b.type === "main") return "✍️ Zone d'écriture";
-  if (b.type === "pdf") return "📄 " + (c(b.libelle) || "Document");
-  if (b.type === "liens") return "🔗 Liens";
-  return "";
+  return c(b.ref) ? ico + " " + c(b.ref) : "";
 }
 function ouvrirIndex() {
   const box = $("#indexp"); box.replaceChildren();
@@ -3188,7 +3204,7 @@ function ouvrirIndex() {
     it.onclick = () => { box.hidden = true; allerA(scrollY + el.getBoundingClientRect().top - 10); };
     box.append(it);
   }
-  if (!n) { const p = document.createElement("p"); p.textContent = "Aucun bloc à indexer."; box.append(p); }
+  if (!n) { const p = document.createElement("p"); p.textContent = "Aucun bloc dans l'index. Pour en ajouter, ouvre les réglages d'un bloc (mode édition) et remplis « Nom dans l'index »."; box.append(p); }
   box.hidden = false;
 }
 $("#idx").onclick = () => { $("#indexp").hidden ? ouvrirIndex() : ($("#indexp").hidden = true); };
@@ -3200,6 +3216,8 @@ document.fonts?.addEventListener("loadingdone", () => donnees && caler());
 const actualiser = () => { if (!dessine && !edition && suitAujourdhui && !document.hidden) ouvrirJour(iso(new Date())); };
 document.addEventListener("visibilitychange", actualiser);
 setInterval(actualiser, 5 * 60 * 1000);
+/* Modification faite sur un autre appareil : la page affichée suit (vérifiée toutes les 10 s, jamais pendant l'édition ni l'écriture) */
+setInterval(() => { if (document.hidden || edition || dessine || mainActif.size || modifie || !donnees) return; const n = photo(jour); if (n && n !== vu) ouvrirJour(jour); }, 10000);
 
 ouvrirJour(jour);
 <\/script>
