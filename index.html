@@ -2212,6 +2212,10 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .a-gauche .pdf, .a-gauche .texte { text-align:left; }
   .a-centre .pdf, .a-centre .texte { text-align:center; }
   .a-droite .pdf, .a-droite .texte { text-align:right; }
+  .liens a { margin:.25em .35em .25em 0; }
+  .liens a[data-k="pdf"] { background:#c0392b; }
+  .liens a[data-k="web"] { background:#1f6fd1; }
+  .liens a[data-k="autre"] { background:#2e8b57; }
   .pdf a { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:.7em 1.2em; border-radius:10px; font-size:1.3rem; }
 
   @media (max-width:600px) {
@@ -2296,6 +2300,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .bloc[data-depot=droite]::after { top:0; bottom:0; right:0; width:8px; }
   body.edition .bloc.choisi { outline:3px solid var(--accent); outline-offset:-3px; }
   body.edition .pdf a { pointer-events:none; }
+  .liens .vide-l { opacity:.6; }
   .rang { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
   fieldset { border:1px solid #c9d1de; border-radius:10px; margin:10px 0; padding:8px 10px; background:#fff; }
   legend { font-weight:600; }
@@ -2372,6 +2377,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
       <button data-ajout="date">Date</button>
       <button data-ajout="texte">Texte / titre</button>
       <button data-ajout="pdf">PDF</button>
+      <button data-ajout="liens">🔗 Boutons de liens</button>
       <button data-ajout="sep">Séparateur</button>
       <button data-ajout="agenda">📅 Agenda</button>
       <button data-ajout="cahier">📓 Cahier journal</button>
@@ -2455,6 +2461,7 @@ function blocNeuf(type) {
   if (type === "agenda") Object.assign(b, { ecran: false });
   if (type === "main") Object.assign(b, { fond: "seyes", lignes: 4, traits: [], zoom: 100 });
   if (type === "sep") Object.assign(b, { couleur: "#8f86d6", epaisseur: 3, trait: "plein", largeur: 100, fond: "seyes" });
+  if (type === "liens") Object.assign(b, { liens: [{ lib: "Document", url: "", kind: "pdf" }, { lib: "Page web", url: "", kind: "web" }], police: "classique", alignement: "centre" });
   if (type === "pdf") Object.assign(b, { url: "", libelle: "Ouvrir le document", police: "classique", alignement: "centre" });
   return b;
 }
@@ -2678,6 +2685,16 @@ function contenuBloc(b) {
     return reduit(b, wrap);
   }
   if (b.type === "main") return blocMain(b);
+  if (b.type === "liens") {   // plusieurs boutons de liens dans un seul bloc, une couleur par sorte de lien
+    const d = document.createElement("div"); d.className = "pdf liens";
+    const ico = { pdf: "📄", web: "🌐", autre: "🔗" };
+    for (const q of b.liens || []) {
+      const l = lien(q.url); if (!l) continue;
+      const a = document.createElement("a"); a.className = b.police; a.dataset.k = q.kind || "web"; a.href = l.autre; a.target = "_blank"; a.rel = "noopener"; a.textContent = (ico[q.kind] || "🌐") + " " + (q.lib || "Ouvrir"); d.append(a);
+    }
+    if (!d.children.length) return edition ? vide("Boutons de liens : ajoutez des liens dans les réglages") : null;
+    if (b.zoom && b.zoom !== 100) d.style.fontSize = b.zoom + "%"; return d;
+  }
   if (b.type === "pdf") {
     const l = lien(b.url);
     if (!l) return edition ? vide("PDF : ajoutez un lien dans les réglages") : null;
@@ -2740,7 +2757,7 @@ function afficher() {
   requestAnimationFrame(garde); setTimeout(garde, 300);
 }
 /* « ＋ Nouveau bloc » entre deux blocs (mode édition) */
-const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["sep", "➖ Séparateur"]];
+const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["liens", "🔗 Boutons de liens (PDF, pages web…)"], ["sep", "➖ Séparateur"]];
 function ajouterBloc(type, k) {
   if (!donnees) return; const b = blocNeuf(type), l = rangees(); l.splice(k, 0, [b]); ranger(l);
   choisi = b.id; change(); afficher(); reglages(); recentrer(true);
@@ -2769,7 +2786,7 @@ function afficherBrut() {
       const c = contenuBloc(b);
       if (!c) continue;
       const s = document.createElement("section");
-      s.className = `bloc a-${b.alignement}` + (b.ecran ? " t-ecran" : "") + (["image", "agenda", "cahier", "pdf"].includes(b.type) && b.fond ? " f-" + b.fond : "") + (edition && b.id === choisi ? " choisi" : "");
+      s.className = `bloc a-${b.alignement}` + (b.ecran ? " t-ecran" : "") + (["image", "agenda", "cahier", "pdf", "liens"].includes(b.type) && b.fond ? " f-" + b.fond : "") + (edition && b.id === choisi ? " choisi" : "");
       s.style.setProperty("--l", b.largeur + "%"); if (b.ecran && ["image", "agenda"].includes(b.type) && b.zoom && b.zoom < 100) s.style.height = b.zoom + "dvh";
       s.dataset.id = b.id; s.dataset.type = b.type; s.append(c);
       if (b.fondcoul) { s.style.backgroundColor = b.fondcoul; [c, ...c.querySelectorAll(".seyes,.uni")].forEach(x => { if (x.classList && (x.classList.contains("seyes") || x.classList.contains("uni"))) x.style.backgroundColor = b.fondcoul; }); }
@@ -2946,8 +2963,28 @@ function reglages() {
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
   if (b.type === "cahier") { b.jourcj = b.jourcj || "page"; champ("Jour du cahier journal à afficher", "jourcj", "liste", [["page", "Le jour de cette page"], ["auj", "Aujourd'hui"], ["suiv", "Jour de classe suivant la page"], ["prec", "Jour de classe précédent la page"], ["date", "Une date précise…"]]); $("#c-jourcj").addEventListener("change", () => reglages());
     if (b.jourcj === "date") { b.datecj = b.datecj || jour; champ("Date", "datecj", "date"); } }
-  if (["date", "titre", "texte", "pdf"].includes(b.type)) champ("Écriture", "police", "liste", ecritures);
-  if (b.type === "main") { champ("Hauteur (nombre de grandes lignes)", "lignes", "lignes"); champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Taille du lignage de ce bloc (%)", "zoom", "zoom"); const i = document.createElement("p"); i.className = "muted"; i.textContent = "Touche « ✍️ Écrire » sous le bloc (même en mode lecteur) pour écrire au stylet."; $("#champs").append(i); }
+  if (["date", "titre", "texte", "pdf", "liens"].includes(b.type)) champ("Écriture", "police", "liste", ecritures);
+  if (b.type === "liens") {
+    const zone = document.createElement("div"); zone.className = "liste-liens";
+    const dessiner = () => {
+      zone.replaceChildren(); const ti = document.createElement("label"); ti.textContent = "Boutons de liens"; zone.append(ti);
+      (b.liens = b.liens || []).forEach((q, i) => {
+        const r = document.createElement("div"); r.className = "lien-ligne"; r.style.cssText = "border:1px solid #c9d1de;border-radius:8px;padding:6px;margin:6px 0;display:flex;flex-direction:column;gap:4px;background:#fff";
+        const lib = document.createElement("input"); lib.type = "text"; lib.placeholder = "Texte du bouton"; lib.value = q.lib || ""; lib.oninput = () => { q.lib = lib.value; change(); afficher(); };
+        const url = document.createElement("input"); url.type = "url"; url.placeholder = "Adresse (https://…)"; url.value = q.url || ""; url.oninput = () => { q.url = url.value; change(); afficher(); };
+        const k = document.createElement("select"); [["pdf", "📄 PDF (rouge)"], ["web", "🌐 Page web (bleu)"], ["autre", "🔗 Autre (vert)"]].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; if ((q.kind || "web") === v) o.selected = true; k.append(o); }); k.onchange = () => { q.kind = k.value; change(); afficher(); };
+        const act = document.createElement("div"); act.style.cssText = "display:flex;gap:6px";
+        const bt = (t, f, off) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; x.disabled = !!off; x.onclick = f; act.append(x); };
+        bt("↑", () => { [b.liens[i - 1], b.liens[i]] = [b.liens[i], b.liens[i - 1]]; change(); afficher(); dessiner(); }, i === 0);
+        bt("↓", () => { [b.liens[i + 1], b.liens[i]] = [b.liens[i], b.liens[i + 1]]; change(); afficher(); dessiner(); }, i === b.liens.length - 1);
+        bt("🗑️ Retirer", () => { b.liens.splice(i, 1); change(); afficher(); dessiner(); });
+        r.append(lib, url, k, act); zone.append(r);
+      });
+      const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "＋ Ajouter un bouton"; plus.onclick = () => { b.liens.push({ lib: "Nouveau lien", url: "", kind: "web" }); change(); afficher(); dessiner(); }; zone.append(plus);
+    };
+    dessiner(); $("#champs").append(zone);
+  }
+  if (b.type === "main") { champ("Hauteur (nombre de grandes lignes)", "lignes", "lignes"); champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Taille du lignage de ce bloc (%)", "zoom", "zoom"); const i = document.createElement("p"); i.className = "muted"; i.textContent = "Utilise le bouton flottant « ✍️ Écrire » (même en mode lecteur) quand ce bloc est au centre de l'écran."; $("#champs").append(i); }
   if (["date","titre","texte"].includes(b.type)) {
     champ("Taille de l'écriture et du lignage de ce bloc (%)", "zoom", "zoom");
     champ("Fond du bloc", "fond", "liste", [["seyes","Lignes Seyès"],["blanc","Blanc"]]);
@@ -2967,7 +3004,7 @@ function reglages() {
   }
   const rang = rangees().find(x => x.includes(b));
   if (["image", "agenda"].includes(b.type) && rang.length === 1) champ("Plein écran", "ecran", "checkbox");
-  if (["image", "agenda", "cahier", "pdf"].includes(b.type)) champ("Fond du bloc", "fond", "liste", [["", "Aucun (fond de la page)"], ["blanc", "Blanc"], ["seyes", "Lignes Seyès"]]);
+  if (["image", "agenda", "cahier", "pdf", "liens"].includes(b.type)) champ("Fond du bloc", "fond", "liste", [["", "Aucun (fond de la page)"], ["blanc", "Blanc"], ["seyes", "Lignes Seyès"]]);
   champ("Nom dans l'index (facultatif)", "ref", "text");
   champ("Couleur du fond", "fondcoul", "liste", [["", "Aucune (blanc / lignes Seyès)"], ["#fff8dc", "Crème"], ["#fff3a8", "Jaune pâle"], ["#ffd9e6", "Rose pâle"], ["#d9f5dd", "Vert pâle"], ["#d6ecff", "Bleu pâle"], ["#e6e6e6", "Gris clair"], ["#2f5d3a", "Vert tableau"], ["#1c1c1c", "Noir"]]);
   champ("Largeur", "largeur", "range");
@@ -3135,7 +3172,7 @@ const reveiller = () => { $("#nav").classList.remove("compact"); clearTimeout(ve
 /* Index : liste des blocs de la page, on touche pour y aller */
 function libelleBloc(b) {
   const c = t => (t || "").replace(/\s+/g, " ").trim().slice(0, 40);
-  const ico = { titre: "🔖", texte: "📝", date: "📅", image: "🖼️", agenda: "🗓️", cahier: "📓", main: "✍️", pdf: "📄", sep: "➖" }[b.type] || "";
+  const ico = { liens: "🔗", titre: "🔖", texte: "📝", date: "📅", image: "🖼️", agenda: "🗓️", cahier: "📓", main: "✍️", pdf: "📄", sep: "➖" }[b.type] || "";
   if (c(b.ref)) return ico + " " + c(b.ref);
   if (b.type === "titre") return "🔖 " + (c(b.texte) || "Titre");
   if (b.type === "texte") return "📝 " + (c(b.texte) || "Texte");
@@ -3145,6 +3182,7 @@ function libelleBloc(b) {
   if (b.type === "cahier") return "📓 Cahier journal";
   if (b.type === "main") return "✍️ Zone d'écriture";
   if (b.type === "pdf") return "📄 " + (c(b.libelle) || "Document");
+  if (b.type === "liens") return "🔗 Liens";
   return "";
 }
 function ouvrirIndex() {
