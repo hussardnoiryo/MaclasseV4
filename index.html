@@ -2226,12 +2226,13 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
 
   #toutefface { position:fixed; right:10px; bottom:10px; opacity:.45; z-index:20; }
   #toutefface:hover, #toutefface:focus { opacity:1; }
-  body:has(.mbar .coul) #toutefface { bottom:76px; }
   #actions { position:fixed; left:10px; bottom:10px; z-index:22; display:flex; gap:8px; align-items:center; }
   #ouvrir, #ecrire { background:#1b2a6b; color:#fff; font-weight:700; padding:10px 16px; min-height:48px; border-radius:26px; box-shadow:0 3px 10px #0005; border:2px solid #fff; }
   #ouvrir[hidden], #ecrire[hidden] { display:none; }
   #ecrire.on { background:#d4343c; }
-  body:has(.mbar .coul) #actions { bottom:76px; }
+  /* écriture au stylet : la barre d'outils occupe le bas de l'écran, les boutons flottants se déplacent en haut / disparaissent */
+  body:has(.mbar .coul) #actions { bottom:auto; top:8px; left:8px; }
+  body:has(.mbar .coul) #ouvrir, body:has(.mbar .coul) #nav, body:has(.mbar .coul) #toutefface { display:none; }
   #nav.compact button:not(#idx) { display:none; }
   #nav.compact { opacity:.55; }
 
@@ -2254,7 +2255,6 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   #nav:hover, #nav:focus-within { opacity:1; }
   #nav[hidden], #indexp[hidden] { display:none; }
   #nav button { font-size:1.05rem; text-align:left; }
-  body:has(.mbar .coul) #nav { bottom:136px; }
   #indexp { position:fixed; left:10px; bottom:10px; z-index:25; width:min(340px, calc(100vw - 20px)); max-height:70vh; overflow:auto; background:#fff; border:2px solid #8f86d6; border-radius:12px; box-shadow:0 6px 24px #0004; padding:8px; }
   #indexp h3 { margin:2px 4px 8px; font-size:1rem; display:flex; justify-content:space-between; align-items:center; }
   #indexp button.it { display:block; width:100%; text-align:left; margin:2px 0; padding:8px 10px; }
