@@ -2403,6 +2403,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
       <button data-ajout="image">Image</button>
       <button data-ajout="date">Date</button>
       <button data-ajout="texte">Texte / titre</button>
+      <button data-ajout="pour">📅 « Devoirs pour mardi 11/12 »</button>
       <button data-ajout="pdf">PDF</button>
       <button data-ajout="liens">🔗 Boutons de liens</button>
       <button data-ajout="sep">Séparateur</button>
@@ -2486,6 +2487,7 @@ function blocNeuf(type) {
   if (type === "date") Object.assign(b, ecriture, { souligne: true, alignement: "centre" });
   if (type === "titre") Object.assign(b, ecriture, { texte: "Mathématiques", souligne: true, couleur: "#b3202a" });
   if (type === "texte") Object.assign(b, ecriture, { texte: "Mon texte" });
+  if (type === "pour") Object.assign(b, ecriture, { type: "titre", texte: "Devoirs pour", auto: true, souligne: true, couleur: "#b3202a" });
   if (type === "cahier") Object.assign(b, { police: "classique", detail: true, zoom: 100 });
   if (type === "agenda") Object.assign(b, { ecran: false });
   if (type === "main") Object.assign(b, { fond: "seyes", lignes: 4, traits: [], zoom: 100 });
@@ -2674,6 +2676,13 @@ function reduit(b, el) {
   const w = document.createElement("div"); w.className = "zw"; w.style.width = z + "%"; w.append(el); return w;
 }
 const uImage = () => { const p = document.createElement("i"); p.style.cssText = "position:absolute;visibility:hidden;width:var(--u)"; page.append(p); const w = p.offsetWidth; p.remove(); return w || 14; };
+/* « pour mardi 11/12 » : prochain jour de classe après la journée affichée (jours de classe et jours off de l'application) */
+function prochainJourClasse() {
+  let k = ""; try { k = parent.JR.next(jour, 1); } catch (_) {}
+  if (!k || k === jour) { const d = new Date(jour + "T12:00:00"); do d.setDate(d.getDate() + 1); while ([0, 6].includes(d.getDay())); k = iso(d); }
+  const d = new Date(k + "T12:00:00");
+  return d.toLocaleDateString("fr-FR", { weekday: "long" }) + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+}
 function contenuBloc(b) {
   if (b.type === "image" && b.cle) {   // image choisie sur cet appareil : stockée ici seulement (IndexedDB), jamais synchronisée
     const img = new Image(); img.alt = b.description || ""; img.draggable = false; const cle = b.cle;
@@ -2744,7 +2753,7 @@ function contenuBloc(b) {
   const ligne = document.createElement("div"); ligne.className = "ligne";
   const sonde = document.createElement("i"); sonde.style.cssText = "display:inline-block;width:0;height:0";
   const span = document.createElement("span"); span.className = "contenu";
-  span.textContent = b.type === "date" ? dateEnFrancais(jour) : b.texte;
+  span.textContent = b.type === "date" ? dateEnFrancais(jour) : b.type === "titre" && b.auto ? ((b.texte || "") + " " + prochainJourClasse()).trim() : b.texte;
   if (b.type === "titre" && b.lien) {   // titre cliquable : ouvre l'adresse dans un nouvel onglet
     const l = lien(b.lien), u = l && (typeof l === "string" ? l : (l.autre || l.image));
     if (u) { const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.className = "titre-lien"; a.textContent = span.textContent; a.title = u;
@@ -2787,7 +2796,7 @@ function afficher() {
   requestAnimationFrame(garde); setTimeout(garde, 300);
 }
 /* « ＋ Nouveau bloc » entre deux blocs (mode édition) */
-const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["liens", "🔗 Boutons de liens (PDF, pages web…)"], ["sep", "➖ Séparateur"]];
+const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["pour", "📅 « Devoirs pour mardi 11/12 »"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["liens", "🔗 Boutons de liens (PDF, pages web…)"], ["sep", "➖ Séparateur"]];
 function ajouterBloc(type, k) {
   if (!donnees) return; const b = blocNeuf(type), l = rangees(); l.splice(k, 0, [b]); ranger(l);
   choisi = b.id; change(); afficher(); reglages(); recentrer(true);
@@ -2996,7 +3005,7 @@ function reglages() {
     $("#c-type").addEventListener("input", () => reglages());
   }
   if (b.type === "texte") champ("Texte", "texte", "zone");
-  if (b.type === "titre") { champ("Titre ou matière", "texte", "text"); champ("Lien du titre (facultatif)", "lien", "url"); }
+  if (b.type === "titre") { champ(b.auto ? "Début du texte (ex. : Devoirs pour, À faire pour)" : "Titre ou matière", "texte", "text"); champ("Ajouter automatiquement le prochain jour de classe (« … mardi 11/12 »)", "auto", "checkbox"); $("#c-auto").addEventListener("input", () => reglages()); champ("Lien du titre (facultatif)", "lien", "url"); }
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
   if (b.type === "cahier") { b.jourcj = b.jourcj || "page"; champ("Jour du cahier journal à afficher", "jourcj", "liste", [["page", "Le jour de cette page"], ["auj", "Aujourd'hui"], ["suiv", "Jour de classe suivant la page"], ["prec", "Jour de classe précédent la page"], ["date", "Une date précise…"]]); $("#c-jourcj").addEventListener("change", () => reglages());
     if (b.jourcj === "date") { b.datecj = b.datecj || jour; champ("Date", "datecj", "date"); } }
