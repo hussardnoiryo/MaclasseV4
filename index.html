@@ -491,7 +491,17 @@ function go(p) {
   if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdShut = {}; if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
+/* La rangée de prénoms garde sa position quand on compte (+1 / −1…), et l'élève sélectionné reste toujours visible */
 function render() {
+  const sc = $("#selchips"), x = sc ? sc.scrollLeft : null;
+  renderBrut();
+  const n = $("#selchips"); if (!n) return;
+  if (x !== null) n.scrollLeft = x;
+  const on = n.querySelector(".chip.on"); if (!on) return;
+  const r = on.getBoundingClientRect(), c = n.getBoundingClientRect();
+  if (r.left < c.left || r.right > c.right) n.scrollLeft += (r.left + r.width / 2) - (c.left + c.width / 2);
+}
+function renderBrut() {
   jabCache = null;
   invalidate();
   $("#nav").dataset.top = "1"; $("#nav").innerHTML = `<span class="ntt" title="Retour à l'index">${page === "home" ? "🏠 Ma classe CE1" : (PAGES.find(x => x[0] === page) || ["", ""])[1]}</span><span id="sync"></span>`; $("#fab").style.display = page === "home" ? "none" : ""; $("#fabw").style.display = page === "journal" ? "" : "none"; if (page !== "journal") unab = false; if (ptab !== "edit") progRead = ptab; { const f2 = $("#fab2"), on = page === "journal" || page === "prog" || (page === "fiches" && !ficheTable && S.students.length && S.fields.length > 0); f2.style.display = on ? "" : "none"; if (on) f2.textContent = (page === "journal" ? jmode === "read" : page === "fiches" ? fmode === "read" : ptab !== "edit") ? "✏️ Éditer" : "👁️ Lire"; }
@@ -599,7 +609,7 @@ function viewCounters(p) {
 
   if (view === "eleve" && combo && S.items.sons.length) {   // saisie rapide d'un son, tout en haut (au-dessus d'Écriture)   // saisie rapide : choisir un son dans la liste, puis −1 / +1
     const items = S.items.sons; if (!items.some(i => i.id === qson)) qson = items[0].id;
-    h += `<div class="card" style="padding:8px 10px"><div class="row" style="gap:6px;flex-wrap:nowrap"><select data-qsel class="sp" style="min-width:0;font-weight:700;padding:8px" title="Choisir un son">${items.map(i => `<option value="${i.id}" ${i.id === qson ? "selected" : ""}>${esc(i.name)}</option>`).join("")}</select><button class="btn" data-dec="sons|${qson}" style="min-width:42px">−1</button><b style="min-width:28px;text-align:center;font-size:1.25rem">${tot(sid, "sons", qson)}</b><button class="btn pri" data-inc="sons|${qson}" style="min-width:42px">+1</button></div></div>`;
+    h += `<div class="card" style="padding:8px 10px"><div class="row" style="gap:6px;flex-wrap:nowrap"><select data-qsel class="sp" style="min-width:0;font-weight:700;padding:8px" title="Sons classés : les plus travaillés par cet élève en haut, ceux à 0 en bas (ordre alphabétique)">${[...items].map(i => ({ i, n: tot(sid, "sons", i.id) })).sort((x, y) => (y.n > 0) - (x.n > 0) || (x.n > 0 ? y.n - x.n : 0) || x.i.name.localeCompare(y.i.name, "fr", { numeric: true, sensitivity: "base" })).map(({ i, n }) => `<option value="${i.id}" ${i.id === qson ? "selected" : ""}>${esc(i.name)}${n ? " · " + n : ""}</option>`).join("")}</select><button class="btn" data-dec="sons|${qson}" style="min-width:42px">−1</button><b style="min-width:28px;text-align:center;font-size:1.25rem">${tot(sid, "sons", qson)}</b><button class="btn pri" data-inc="sons|${qson}" style="min-width:42px">+1</button></div></div>`;
   }
   mods.forEach(mod => {
     const items = S.items[mod], titre = combo ? `<h3 style="margin-bottom:10px">${TITLE[mod]}</h3>` : "";
