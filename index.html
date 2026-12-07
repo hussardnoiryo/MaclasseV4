@@ -526,7 +526,7 @@ function renderBrut() {
 let jrAg = { sig: "", url: "" };
 /* Choix du jour préparé / affiché depuis le bandeau de la page Journée */
 function jrChoisir(v) { const f = $("#jrframe"); try { if (v && f && f.contentWindow.choisirJour) return f.contentWindow.choisirJour(v).then(ok => { if (!ok && $("#jrd")) $("#jrd").value = f.contentWindow.jourCourant(); }); } catch (_) {} }
-window.JR = { nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
+window.JR = { sig: () => { const t = JSON.stringify([S.journal, S.jtitles, S.jrec, S.jrecSkip, S.cal, S.jrAgv, S.schoolDays, S.students.map(x => x.birth || ""), today()]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }, nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
   cahier: d => {   // feuille d'impression du cahier journal (même mise en page que le PDF), en page autonome
     const css = [...document.querySelectorAll("style")].map(x => x.textContent).join("\n");
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${css}</style><style>.jtab tr.jnow td{background:#fff1a8}.jtab tr.jnow td.jt{background:#ffd43b;font-weight:800}.jtab tr.jnow td:first-child{box-shadow:inset 6px 0 0 #f08c00}html,body{margin:0;padding:0;background:#fff;min-height:0}#sheetIn{width:194mm;margin:0 auto;padding:8mm;box-sizing:content-box}</style></head><body><div id="sheetIn">${journalSheet([d], true)}</div><script>document.addEventListener("click",function(e){var t=e.target.closest("[data-jlk]");if(t&&parent.allerAuNom){e.preventDefault();parent.allerAuNom(t.getAttribute("data-jlk"),"${d}");}});setInterval(function(){try{var id=parent.parent.JR.nowId("${d}");document.querySelectorAll("tr.jnow").forEach(function(r){if(r.getAttribute("data-jgo")!==id)r.classList.remove("jnow");});if(id){var r=document.querySelector('tr[data-jgo="'+id+'"]');if(r)r.classList.add("jnow");}}catch(e){}},20000);</`+`script></body></html>`; },
@@ -2448,7 +2448,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
 </div>
 <div id="indexp" hidden role="dialog" aria-label="Index de la page"></div>
 <button id="toutefface" hidden title="Effacer tout ce qui est écrit au stylet, sur tous les blocs" aria-label="Effacer tout le stylet">🧹</button>
-<div id="actions"><button id="ouvrir" title="Mode éditeur : modifier la page" aria-label="Mode éditeur">✏️ Éditer</button>
+<div id="actions"><button id="ouvrir" title="Mode éditeur : modifier la page" aria-label="Mode éditeur">⚙️ Éditer</button>
 <button id="ecrire" title="Écrire au stylet dans le bloc qui est au centre de l'écran" aria-label="Écrire au stylet sur le bloc au centre de l'écran">✍️ Écrire</button></div>
 
 <aside id="panneau" hidden>
@@ -2866,11 +2866,16 @@ function caler() {
 
 /* Redessine la page sans la faire remonter : la position de défilement est conservée (même quand des images se rechargent) */
 let gardeId = 0;   // recentrer() annule la remise en place de la position, sinon les deux se battent (page décentrée)
+let relMin = 0;
+["wheel", "touchstart", "pointerdown", "keydown"].forEach(k => addEventListener(k, () => { gardeId++; }, { passive: true }));   // si on fait défiler soi-même, on ne ramène plus la page
 function afficher() {
+  /* La page est reconstruite : on garde sa hauteur le temps que les images et le cahier se redimensionnent, et on remet le défilement en place (sinon la page « saute ») */
   const y = scrollY, el = document.scrollingElement || document.documentElement, id = ++gardeId;
   const garde = () => { if (id === gardeId && Math.abs(el.scrollTop - y) > 2) el.scrollTop = y; };
+  clearTimeout(relMin); page.style.minHeight = page.offsetHeight + "px";
   afficherBrut(); garde();
-  requestAnimationFrame(garde); setTimeout(garde, 300);
+  requestAnimationFrame(garde); [300, 900, 1800, 3000].forEach(t => setTimeout(garde, t));
+  relMin = setTimeout(() => { page.style.minHeight = ""; }, 3200);
 }
 /* « ＋ Nouveau bloc » entre deux blocs (mode édition) */
 const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["pour", "📅 « Devoirs pour mardi 11/12 »"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["liens", "🔗 Boutons de liens (PDF, pages web…)"], ["sep", "➖ Séparateur"]];
@@ -3157,16 +3162,20 @@ function reglages() {
   $("#champs").append(r);
 }
 
-async function ouvrirJour(cle) {
+let affSig = "";
+async function ouvrirJour(cle, force) {
   jour = cle; choisi = null; modifie = false;
   try {
     let d = await lire(cle); vu = photo(cle);
     if (!d && edition) d = sansTraits(await lire("modele") || modeleDeBase());
     donnees = normaliser(d || { fond: "seyes", blocs: [] });
     etat("");
+    const sg = cle + "|" + edition + "|" + JSON.stringify(donnees) + "|" + (() => { try { return parent.JR.sig(); } catch (_) { return ""; } })();
+    if (!force && sg === affSig) return;   // rien n'a changé : on ne reconstruit pas la page (évite les sauts d'affichage)
+    affSig = sg;
   } catch (err) {
     console.error(err);
-    donnees = { fond: "seyes", blocs: [] };
+    donnees = { fond: "seyes", blocs: [] }; affSig = "";
     afficher();
     page.replaceChildren(vide("Impossible de charger la journée. Vérifiez la connexion puis rechargez la page."));
     if (edition) { donnees = null; etat("Chargement impossible"); }
@@ -3177,7 +3186,7 @@ async function ouvrirJour(cle) {
   try { parent.JR.jourAffiche(cle); } catch (_) {}
 }
 window.jourCourant = () => jour;
-window.recharger = () => { if (!edition && !mainActif.size) ouvrirJour(jour); };
+window.recharger = () => { if (!edition && !mainActif.size) ouvrirJour(jour, true); };
 window.pretJour = () => !!donnees;
 window.allerAuNom = async (nom, jr) => {   // depuis le cahier journal : ouvre la journée voulue et fait défiler jusqu'au bloc de l'index portant ce nom
   if (jr && jr !== jour) { if (!await window.choisirJour(jr)) return false; }
@@ -3192,10 +3201,14 @@ window.allerAuNom = async (nom, jr) => {   // depuis le cahier journal : ouvre l
 };
 window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
 async function activerEdition() {
+  /* On repère le bloc au centre de l'écran pour le retrouver au même endroit une fois les boutons « Nouveau bloc » insérés */
+  let ref = null, off = 0; { const m = innerHeight / 2; let bd = 1e9; for (const el of blocsAffiches()) { const r = el.getBoundingClientRect(), d = m >= r.top && m <= r.bottom ? 0 : Math.min(Math.abs(r.top - m), Math.abs(r.bottom - m)); if (d < bd) { bd = d; ref = el.dataset.id; off = r.top; } } }
   edition = true;
   document.body.classList.add("edition");
   $("#panneau").hidden = false; $("#ouvrir").hidden = true; majGomme(); majHaut();
   await ouvrirJour(jour);
+  const g = ++gardeId;
+  if (ref) { const cale = () => { if (g !== gardeId) return; const e = page.querySelector('.bloc[data-id="' + ref + '"]'); if (e) scrollTo(0, Math.max(0, Math.round(scrollY + e.getBoundingClientRect().top - off))); }; cale(); requestAnimationFrame(cale); [300, 900, 1800].forEach(t => setTimeout(cale, t)); }
 }
 const abandonner = async () => !modifie || demander("Des modifications ne sont pas enregistrées. Les abandonner ?");
 
