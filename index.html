@@ -3327,6 +3327,13 @@ $("#idx").onclick = () => {   // l'ancien index est remplacé par un accès dire
   const els = blocsAffiches().filter(e => { const b = donnees && donnees.blocs.find(q => q.id === e.dataset.id); return b && b.type === "cahier"; });
   if (!els.length) { etat("Pas de bloc « cahier journal » sur cette page"); setTimeout(() => etat(""), 2500); return; }
   const apres = els.find(e => e.getBoundingClientRect().top > 40) || els[0];   // plusieurs blocs : le suivant, puis on reboucle
+  /* Si un bloc cahier affiche le créneau en cours (bande jaune), on va directement sur cette bande */
+  for (const e of els) {
+    try {
+      const fr = e.querySelector("iframe.cjpdf"), row = fr && fr.contentDocument && fr.contentDocument.querySelector("tr.jnow");
+      if (row) { const R = fr.getBoundingClientRect(), z = fr.offsetHeight ? R.height / fr.offsetHeight : 1, ry = row.getBoundingClientRect(); allerA(scrollY + R.top + ry.top * z - innerHeight * 0.3); return; }
+    } catch (_) {}
+  }
   allerA(scrollY + apres.getBoundingClientRect().top - 10);
 };
 window.addEventListener("beforeunload", e => { if (modifie) e.preventDefault(); });
