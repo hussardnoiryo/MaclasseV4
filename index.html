@@ -3166,8 +3166,14 @@ window.recharger = () => { if (!edition && !mainActif.size) ouvrirJour(jour); };
 window.pretJour = () => !!donnees;
 window.allerAuNom = async (nom, jr) => {   // depuis le cahier journal : ouvre la journée voulue et fait défiler jusqu'au bloc de l'index portant ce nom
   if (jr && jr !== jour) { if (!await window.choisirJour(jr)) return false; }
-  const el = blocsAffiches().find(e => { const b = donnees && donnees.blocs.find(q => q.id === e.dataset.id); return b && (b.ref || "").replace(/\s+/g, " ").trim() === nom; });
-  if (!el) return false; allerA(scrollY + el.getBoundingClientRect().top - 10); return true;
+  const trouve = () => blocsAffiches().find(e => { const b = donnees && donnees.blocs.find(q => q.id === e.dataset.id); return b && b.type !== "cahier" && (b.ref || "").replace(/\s+/g, " ").trim() === nom; });
+  if (!trouve()) return false;
+  /* Les blocs (cahier, images…) se dimensionnent après coup : on revise la cible jusqu'à ce que la mise en page soit stable, sauf si on fait défiler soi-même */
+  let main = false; const stop = () => { main = true; };
+  ["wheel", "touchstart", "keydown"].forEach(k => addEventListener(k, stop, { once: true, passive: true }));
+  const vise = (doux) => { const el = trouve(); if (!el || main) return; const y = Math.max(0, Math.round(scrollY + el.getBoundingClientRect().top - 10)); if (Math.abs(y - scrollY) < 3) return; if (doux) allerA(y); else scrollTo(0, y); };
+  vise(true); [350, 800, 1500, 2600].forEach(t => setTimeout(() => vise(false), t));
+  return true;
 };
 window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
 async function activerEdition() {
