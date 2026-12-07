@@ -167,7 +167,7 @@ textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-f
 #modal.on{display:flex}#mbox{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:90dvh;overflow:auto;padding:18px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 pre.sql{background:#1e1e2e;color:#d6e0ff;border-radius:10px;padding:10px;font-size:.72rem;overflow:auto;max-height:320px;white-space:pre}
-.jread tr[data-jgo]{cursor:pointer}.jread tr[data-jgo]:hover td{background:#f3f6ff}
+.jlkgo{color:#2b57d9;font-weight:700;font-size:.8em;white-space:nowrap}.jh[data-jlk]{cursor:pointer}.jread tr[data-jgo]{cursor:pointer}.jread tr[data-jgo]:hover td{background:#f3f6ff}
 [data-pgo]:hover{background:rgba(59,91,219,.07)}
 @keyframes flash{0%,65%{box-shadow:0 0 0 3px #ffd600;background:#fffbe0}100%{box-shadow:none}}.flash{animation:flash 1.8s}
 #sheet{display:none}
@@ -536,6 +536,15 @@ window.JR = { jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, ne
     return jrAg.url; }, purge: () => { const j = S.jour || {}, t = new Date(today() + "T12:00:00"), lundi = dAdd(today(), -((t.getDay() + 6) % 7)); let n = 0;
     Object.keys(j).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < lundi) { delete j[k]; n++; } }); if (n) save(); return n; },
   get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
+const jrNoms = d => { const o = S.jour && (S.jour[d] || S.jour.modele), vu = new Set(); return ((o && o.blocs) || []).map(b => (b.ref || "").replace(/\s+/g, " ").trim()).filter(x => x && !vu.has(x) && vu.add(x)); };
+function jrAller(nom, day) {   // cahier journal → page Journée du même jour, au bloc de l'index de ce nom
+  go("jour"); let n = 0;
+  const t = setInterval(() => {
+    let w = null; try { const f = $("#jrframe"); w = f && f.contentWindow; } catch (_) {}
+    if (w && w.allerAuNom && w.pretJour && w.pretJour()) { clearInterval(t); w.allerAuNom(nom, day).then(ok => { if ($("#jrd")) $("#jrd").value = w.jourCourant(); if (!ok) toast("Bloc « " + nom + " » introuvable dans la journée du " + day.split("-").reverse().join("/")); }); }
+    else if (++n > 50) { clearInterval(t); toast("La page Journée n'est pas prête, réessaie"); }
+  }, 150);
+}
 const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><button class="btn sm" data-rfr="1" id="jrr" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge entièrement la page" aria-label="Actualiser complètement la page">🔄 Actualiser</button><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
@@ -1070,6 +1079,7 @@ function jblock(b, i, n) {
   const links = (b.links || []).map((l, k) => `<span class="jlk"><a href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener">${l.print ? "🖨️" : "🔗"} ${esc(l.label || l.url)}</a><button class="btn sm dan" data-jldel="${b.id}|${k}" title="Retirer ce lien">✕</button></span>`).join("");
   return `<div class="jb" id="jb-${b.id}">${times}<div class="jmain">
     <div class="row"><input type="text" class="sp" data-jf="${b.id}|title" value="${esc(b.title || "")}" placeholder="Titre (ex. Lecture – Le loup et les 7 chevreaux)" style="font-weight:700${b.color ? ";color:" + b.color : ""}"><span class="row" style="gap:4px">${mv}</span></div>${b.rid ? `<div class="muted" style="margin-top:3px">🔁 ${jrecLabel(b.rid)}</div>` : ""}${jrecPanel(b)}
+    <div class="row" style="margin-top:6px;gap:7px"><span class="muted">🔗 Lier à</span><select data-jf="${b.id}|jlien" class="sp" title="Bloc de la page Journée (index) que ce titre ouvre en un clic">${(() => { const N = jrNoms(jdate); if (b.jlien && !N.includes(b.jlien)) N.push(b.jlien); return `<option value="">— aucun lien —</option>` + N.map(x => `<option value="${esc(x)}" ${x === b.jlien ? "selected" : ""}>${esc(x)}${jrNoms(jdate).includes(x) ? "" : " (introuvable)"}</option>`).join(""); })()}</select></div>
     <div class="row" style="margin-top:6px;gap:7px"><span class="muted">🎨 Couleur du titre</span>${JPAL.map(c => `<button class="swc ${(b.color || "") === c ? "on" : ""}" data-jcol="${b.id}|${c}" style="background:${c || "#fff"}" title="${c ? "Colorer le titre" : "Couleur par défaut"}">${c ? "" : "∅"}</button>`).join("")}</div>
     <div class="row" style="margin-top:6px"><select data-jsel="${b.id}|subjectId" class="sp" title="Matière (issue des Progressions)">${opt(S.subjects, b.subjectId)}</select>
       <select data-jsel="${b.id}|subId" class="sp" ${sj ? "" : "disabled"} title="Sous-matière">${opt(sj ? sj.subs : [], b.subId)}</select>
@@ -1114,7 +1124,7 @@ function jTable(d, live) {
   const nowId = live ? jNowId(d) : ""; if (live) jLastNow = nowId;
   return `<table class="jtab"><tbody>${jget(d).map(b => {
     if (b.type === "sep") return `<tr class="jsep ${b.id === nowId ? "jnow" : ""}" data-jgo="${b.id}" title="Cliquer pour modifier ce bloc"><td colspan="2">${esc(jtime(b))}${jtime(b) && b.label ? " · " : ""}${esc(b.label || "")}</td></tr>`;
-    const p = jpathH(b), cs = b.color ? ` style="color:${b.color}"` : "", head = b.title ? `<div class="jh"${cs}>${esc(b.title)}</div>${p ? `<div class="jp">${p}</div>` : ""}` : p ? `<div class="jh"${cs}>${p}</div>` : "";
+    const p = jpathH(b), cs = b.color ? ` style="color:${b.color}"` : "", lk = b.jlien && live ? ` data-jlk="${esc(b.jlien)}" title="Afficher « ${esc(b.jlien)} » dans la page Journée"` : "", gl = b.jlien && live ? ` <span class="jlkgo">↗ Journée</span>` : "", head = b.title ? `<div class="jh"${cs}${lk}>${esc(b.title)}${gl}</div>${p ? `<div class="jp">${p}</div>` : ""}` : p ? `<div class="jh"${cs}${lk}>${p}${gl}</div>` : b.jlien && live ? `<div class="jh"${lk}>${gl}</div>` : "";
     return `<tr class="${b.id === nowId ? "jnow" : ""}" data-jgo="${b.id}" title="Cliquer pour modifier ce bloc"><td class="jt">${esc(jtime(b)).replace(" – ", "<br>")}</td><td class="jc">${head}${b.text ? `<div class="jx">${esc(b.text)}</div>` : ""}${(b.links || []).length ? `<div class="jl">${b.links.map(l => `${l.print ? "🖨️" : "🔗"} <a href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>`).join(" &nbsp; ")}</div>` : ""}</td></tr>`; }).join("")}</tbody></table>`;
 }
 /* ===== PDF du cahier journal avec liens cliquables (pdf-lib, chargé à la demande) : le PDF « Imprimer » de l'iPhone/iPad perd les liens ===== */
@@ -1715,13 +1725,54 @@ function showLock() {
   $("#lk-go").onclick = go; $("#lk-in").onkeydown = e => { if (e.key === "Enter") go(); }; setTimeout(() => $("#lk-in").focus(), 50);
 }
 function schedulePush() { if (!cloudOn()) return; clearTimeout(pushTimer); setSync("⏳ à envoyer…"); pushTimer = setTimeout(() => push(false), 1500); }
-async function push(force) {
+/* ----- Fusion automatique (3 voies) : base = dernière version synchronisée, local = cet appareil, distant = cloud ----- */
+const LS_BASE = "classe-ce1-v2-base";
+let baseJson = (() => { try { return localStorage.getItem(LS_BASE); } catch (e) { return null; } })();
+function setBase(j) { baseJson = j; try { localStorage.setItem(LS_BASE, j); } catch (e) {} }
+const jeq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const idArr = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined);
+function fusion(b, l, r, path) {
+  if (jeq(l, r)) return l;
+  if (jeq(l, b)) return r;
+  if (jeq(r, b)) return l;
+  if (l === undefined) return r;           // supprimé ici mais modifié ailleurs : on garde la version modifiée
+  if (r === undefined) return l;
+  if (typeof l === "number" && typeof r === "number" && (path[0] === "counts" || path[0] === "term")) {
+    const bb = typeof b === "number" ? b : 0; return Math.max(0, bb + (l - bb) + (r - bb));   // compteurs : les ajouts des deux appareils s'additionnent
+  }
+  if (isObj(l) && isObj(r)) {
+    const bo = isObj(b) ? b : {}, o = {};
+    new Set([...Object.keys(r), ...Object.keys(l), ...Object.keys(bo)]).forEach(k => { const v = fusion(bo[k], l[k], r[k], path.concat(k)); if (v !== undefined) o[k] = v; });
+    return o;
+  }
+  if (idArr(l) && idArr(r)) {
+    const ba = idArr(b) ? b : [], bm = new Map(ba.map(x => [x.id, x])), lm = new Map(l.map(x => [x.id, x])), rm = new Map(r.map(x => [x.id, x]));
+    const ids = [...r.map(x => x.id), ...l.map(x => x.id).filter(i => !rm.has(i))], out = [];
+    ids.forEach(i => { const v = fusion(bm.get(i), lm.get(i), rm.get(i), path); if (v !== undefined) out.push(v); });
+    return out;
+  }
+  return l;   // même champ modifié des deux côtés : la modification faite ici l'emporte
+}
+function reconcile(r) {
+  if (!baseJson) return false;
+  try {
+    const m = fusion(JSON.parse(baseJson), JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(r.data)), []);
+    S = fix(m); cfg.rev = r.rev; saveCfg(); setBase(JSON.stringify(r.data)); save(); render(); return true;
+  } catch (e) { console.warn("fusion", e); return false; }
+}
+async function push(force, n) {
   if (!cloudOn()) return;
   try {
     setSync("☁️ envoi…");
+    const stamp = S.updatedAt, sent = JSON.stringify(S);
     const rev = await rpc("classe_put", { p_code: cfg.code, p_data: S, p_base: cfg.rev || 0, p_force: !!force });
-    if (rev === -1) { setSync("⚠ conflit", true); return conflict(); }
-    cfg.rev = rev; saveCfg(); dirty = false; setSync("☁️ à jour");
+    if (rev === -1) {
+      if ((n || 0) < 3) { const r = await rpc("classe_get", { p_code: cfg.code }); if (r && reconcile(r)) { clearTimeout(pushTimer); return push(false, (n || 0) + 1); } }
+      setSync("⚠ conflit", true); return conflict();
+    }
+    cfg.rev = rev; saveCfg(); setBase(sent); setSync("☁️ à jour");
+    if (S.updatedAt !== stamp) { dirty = true; schedulePush(); } else dirty = false;   // modifié pendant l'envoi : on renvoie
   } catch (e) { setSync("⚠ hors ligne / erreur", true); console.warn(e); }
 }
 async function pull(manual) {
@@ -1730,12 +1781,12 @@ async function pull(manual) {
     setSync("☁️ lecture…");
     const r = await rpc("classe_get", { p_code: cfg.code });
     if (!r) { await push(false); if (manual) toast("Cloud vide : tes données y ont été envoyées ✓"); return; }
-    if (r.rev === cfg.rev && !manual) { setSync("☁️ à jour"); if (dirty) push(false); return; }
-    if (dirty && r.rev !== cfg.rev) return conflict(r);
+    if (r.rev === cfg.rev && !manual) { setSync("☁️ à jour"); if (!baseJson && !dirty) setBase(JSON.stringify(r.data)); if (dirty) push(false); return; }
+    if (dirty && r.rev !== cfg.rev) { if (reconcile(r)) { if (manual) toast("Modifications des deux appareils fusionnées ✓"); return; } return conflict(r); }
     adopt(r); if (manual) toast("Données du cloud chargées ✓");
   } catch (e) { setSync("⚠ hors ligne / erreur", true); console.warn(e); if (manual) toast("Synchro impossible : " + e.message); }
 }
-function adopt(r) { S = fix(r.data); cfg.rev = r.rev; saveCfg(); save(true); dirty = false; setSync("☁️ à jour"); render(); }
+function adopt(r) { S = fix(r.data); cfg.rev = r.rev; saveCfg(); save(true); setBase(JSON.stringify(r.data)); dirty = false; setSync("☁️ à jour"); render(); }
 /* Actualisation complète : envoie les modifications en attente, récupère le cloud, puis recharge la page en ignorant le cache du navigateur */
 async function actualiser() {
   /* Rapide : on synchronise les données (envoi + réception) et on réaffiche, sans recharger toute la page.
@@ -1902,8 +1953,9 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
+  if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
   if (d.go) return go(d.go);
   if (d.cv) { cview[skey(page)] = d.cv; return render(); }
@@ -3111,6 +3163,12 @@ async function ouvrirJour(cle) {
 }
 window.jourCourant = () => jour;
 window.recharger = () => { if (!edition && !mainActif.size) ouvrirJour(jour); };
+window.pretJour = () => !!donnees;
+window.allerAuNom = async (nom, jr) => {   // depuis le cahier journal : ouvre la journée voulue et fait défiler jusqu'au bloc de l'index portant ce nom
+  if (jr && jr !== jour) { if (!await window.choisirJour(jr)) return false; }
+  const el = blocsAffiches().find(e => { const b = donnees && donnees.blocs.find(q => q.id === e.dataset.id); return b && (b.ref || "").replace(/\s+/g, " ").trim() === nom; });
+  if (!el) return false; allerA(scrollY + el.getBoundingClientRect().top - 10); return true;
+};
 window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
 async function activerEdition() {
   edition = true;
