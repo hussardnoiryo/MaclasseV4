@@ -2062,7 +2062,7 @@ document.addEventListener("click", ev => {
   if (d.ptog) { popen[d.ptog] = !popen[d.ptog]; return render(); }
   if (d.pall) { const o = d.pall === "open"; S.subjects.forEach(sj => { popen[sj.id] = o; sj.subs.forEach(sb => popen[sb.id] = o); }); return render(); }
   if (d.psv) { const cid = d.psv.split("|")[0], g = groupsOf().find(x => x.cs.some(c => c.id === cid)); if (!g) return; const v = !g.suivi; g.cs.forEach(c => { c.suivi = v; c.suiviAn = false; }); save(); return render(); }
-  if (d.jnav !== undefined) { if (d.jnav === "0") jdate = today(); else { const st = +d.jnav; let n = dAdd(jdate, st); for (let k = 0; k < 7 && !S.schoolDays.includes(new Date(n + "T12:00:00").getDay()); k++) n = dAdd(n, st); jdate = n; } render(); return jdate === today() && jmode === "read" ? jScrollNow() : window.scrollTo(0, 0); }   // ◀ ▶ sautent les jours sans classe
+  if (d.jnav !== undefined) { if (d.jnav === "0") jdate = today(); else { const st = +d.jnav; let n = dAdd(jdate, st); for (let k = 0; k < 7 && !S.schoolDays.includes(new Date(n + "T12:00:00").getDay()); k++) n = dAdd(n, st); jdate = n; } const y = scrollY; render(); if (d.jnav === "0" && jmode === "read") return jScrollNow(); return window.scrollTo({ top: y, behavior: "instant" }); }   // on change de jour sans bouger dans la page   // ◀ ▶ sautent les jours sans classe
   if (d.sday) { const w = +d.sday, a = S.schoolDays.includes(w) ? S.schoolDays.filter(x => x !== w) : [...S.schoolDays, w]; if (!a.length) return toast("Garde au moins un jour de classe"); S.schoolDays = a.sort((x, y) => (x || 7) - (y || 7)); save(); return render(); }
   if (d.cmv !== undefined) { if (d.cmv === "0") { calMonth = today().slice(0, 7); calSel = today(); } else { const [Y, M] = calMonth.split("-").map(Number), t = new Date(Y, M - 1 + +d.cmv, 1); calMonth = isoD(t).slice(0, 7); } return render(); }
   if (d.cday) { calSel = d.cday; calEdit = null; if (d.cday.slice(0, 7) !== calMonth) calMonth = d.cday.slice(0, 7); return render(); }
@@ -2078,7 +2078,7 @@ document.addEventListener("click", ev => {
     if (!o.rec) delete o.rec;
     if (calEdit) { const x = S.cal.find(y => y.id === calEdit) || {}; if (!o.rec) delete x.rec; Object.assign(x, o); } else S.cal.push({ id: uid(), ...o });
     calEdit = null; calSel = date; calMonth = date.slice(0, 7); save(); return render(); }
-  if (d.jday) { jdate = d.jday; return render(); }
+  if (d.jday) { jdate = d.jday; const y = scrollY; render(); return window.scrollTo({ top: y, behavior: "instant" }); }
   if (d.jmode) { jmode = d.jmode; try { localStorage.setItem("classe-jmode", jmode); } catch (e) { } return render(); }
   if (d.jcopy !== undefined) {
     const prev = jPrevDays(), src = prev.includes(jsrc) ? jsrc : prev[0]; if (!src) return toast("Aucune journée à copier");
@@ -2189,7 +2189,7 @@ document.addEventListener("change", ev => {
   if (d.apstart !== undefined) { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { const old = S.absStart; S.absStart = t.value; S.absResets = [...new Set([...(S.absResets || []).filter(x => x !== old), t.value])].sort(); save(); render(); } return; }
   if (d.apitem !== undefined) { if (t.value) { S.absItem = t.value; save(); render(); } return; }
   if (d.apwho !== undefined) { apWho = t.value; return render(); }
-  if (d.jdate !== undefined && t.type === "date") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { jdate = t.value; render(); } return; }
+  if (d.jdate !== undefined && t.type === "date") { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { jdate = t.value; const y = scrollY; render(); window.scrollTo({ top: y, behavior: "instant" }); } return; }
   if (d.ics !== undefined && t.type === "file") { const fl = t.files && t.files[0]; if (!fl) return; const fname = fl.name; t.value = "";
     fl.text().then(txt => {
       const ev = parseICS(txt); if (!ev.length) return toast("Aucun événement trouvé dans ce fichier");
