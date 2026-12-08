@@ -994,7 +994,9 @@ function monthCanvas(K = 1) {   // image du mois, style « cahier d'écolier » 
     if (d < td) { g.save(); rr(x, y, w, h, 20); g.clip(); g.fillStyle = "rgba(105,110,125,0.38)"; g.fillRect(x, y, w, h); g.restore(); }   // jours déjà passés : grisés
   }
   // légende
-  let lx = mg + 6; const ly = H - 30; g.font = "700 24px " + F + "," + EM;
+  let lx = mg + 6; const ly = H - 30; let fz = 24;
+  { const L = [...CATS.map(c => c[1]), "⭐ Aujourd'hui", "Jours passés"]; for (; fz > 14; fz--) { g.font = "700 " + fz + "px " + F + "," + EM; if (L.reduce((t, x) => t + g.measureText(x).width + 42, 0) <= W - 2 * mg - 12) break; } }   // la légende doit tenir sur une ligne, même avec beaucoup de catégories
+  g.font = "700 " + fz + "px " + F + "," + EM;
   CATS.forEach(cc => { const w = g.measureText(cc[1]).width + 30; g.fillStyle = cc[2]; rr(lx, ly - 30, w, 42, 21); g.fill(); g.strokeStyle = "rgba(0,0,0,.12)"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#2b2f4a"; g.fillText(cc[1], lx + 15, ly); lx += w + 12; });
   [["⭐ Aujourd'hui", "rgba(255,214,0,0.5)"], ["Jours passés", "rgba(105,110,125,0.38)"]].forEach(([t, col]) => { const w = g.measureText(t).width + 30; g.fillStyle = "#fff"; rr(lx, ly - 30, w, 42, 21); g.fill(); g.fillStyle = col; rr(lx, ly - 30, w, 42, 21); g.fill(); g.strokeStyle = "#c9d2e4"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#2b2f4a"; g.fillText(t, lx + 15, ly); lx += w + 12; });
   return c;
@@ -1117,7 +1119,7 @@ function jcpHtml() {
     <div class="row"><button class="btn pri sp" data-jcpgo="1">Copier ici</button><button class="btn" data-jcp="">Annuler</button></div></div>`;
 }
 let jmode = "read", jsrc = "", jwt = false;
-const CATS = [["sortie", "🚌 Sortie", "#d9f2e6"], ["reunion", "👥 Réunion", "#e3e9ff"], ["eval", "📝 Évaluation", "#fff1cc"], ["vacances", "🏖️ Vacances", "#ffe0e0"], ["ferie", "🎌 Férié", "#fde2f3"], ["anniv", "🎂 Anniversaire", "#ffe9c7"], ["autre", "📌 Autre", "#eceff4"]];
+const CATS = [["sortie", "🚌 Sortie", "#d9f2e6"], ["reunion", "👥 Réunion", "#e3e9ff"], ["eval", "📝 Évaluation", "#fff1cc"], ["vacances", "🏖️ Vacances", "#ffe0e0"], ["ferie", "🎌 Férié", "#fde2f3"], ["anniv", "🎂 Anniversaire", "#ffe9c7"], ["anim", "🎪 Animation", "#eadcff"], ["ortho", "🗣️ Orthophoniste", "#d3f0f7"], ["autre", "📌 Autre", "#eceff4"]];
 const catOf = k => CATS.find(c => c[0] === k) || CATS[CATS.length - 1];
 const evTitle = e => (e.cat === "anniv" && !/🎂/.test(e.title) ? "🎂 " : "") + e.title;
 const wdIso = d => (new Date(d + "T12:00:00").getDay() + 6) % 7 + 1, WD = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], WDL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
