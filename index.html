@@ -1119,7 +1119,7 @@ function jcpHtml() {
     <div class="row"><button class="btn pri sp" data-jcpgo="1">Copier ici</button><button class="btn" data-jcp="">Annuler</button></div></div>`;
 }
 let jmode = "read", jsrc = "", jwt = false;
-const CATS = [["sortie", "🚌 Sortie", "#d9f2e6"], ["reunion", "👥 Réunion", "#e3e9ff"], ["eval", "📝 Évaluation", "#fff1cc"], ["vacances", "🏖️ Vacances", "#ffe0e0"], ["ferie", "🎌 Férié", "#fde2f3"], ["anniv", "🎂 Anniversaire", "#ffe9c7"], ["anim", "🎪 Animation", "#eadcff"], ["ortho", "🗣️ Orthophoniste", "#d3f0f7"], ["autre", "📌 Autre", "#eceff4"]];
+const CATS = [["sortie", "🚌 Sortie", "#d9f2e6"], ["reunion", "👥 Réunion", "#e3e9ff"], ["eval", "📝 Évaluation", "#fff1cc"], ["vacances", "🏖️ Vacances", "#ffe0e0"], ["ferie", "🎌 Férié", "#fde2f3"], ["anniv", "🎂 Anniversaire", "#ffe9c7"], ["anim", "🎪 Animation", "#eadcff"], ["ortho", "🗣️ Orthophoniste", "#d3f0f7"], ["apc", "🧑‍🤝‍🧑 APC", "#ffe3d1"], ["repp", "👩‍🏫 Rep+", "#e0f5c9"], ["autre", "📌 Autre", "#eceff4"]];
 const catOf = k => CATS.find(c => c[0] === k) || CATS[CATS.length - 1];
 const evTitle = e => (e.cat === "anniv" && !/🎂/.test(e.title) ? "🎂 " : "") + e.title;
 const wdIso = d => (new Date(d + "T12:00:00").getDay() + 6) % 7 + 1, WD = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"], WDL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
@@ -2889,7 +2889,9 @@ let relMin = 0;
 function afficher() {
   /* La page est reconstruite : on garde sa hauteur le temps que les images et le cahier se redimensionnent, et on remet le défilement en place (sinon la page « saute ») */
   const y = scrollY, el = document.scrollingElement || document.documentElement, id = ++gardeId;
-  const garde = () => { if (id === gardeId && Math.abs(el.scrollTop - y) > 2) el.scrollTop = y; };
+  /* Ancre : le bloc en cours de modification garde exactement la même place à l'écran, même si sa taille ou celle des blocs voisins change */
+  const q = () => choisi && page.querySelector('.bloc[data-id="' + choisi + '"]'), a0 = q(), off = a0 ? a0.getBoundingClientRect().top : 0;
+  const garde = () => { if (id !== gardeId) return; const e = a0 && q(); if (e) { const dy = e.getBoundingClientRect().top - off; if (Math.abs(dy) > 2) el.scrollTop += dy; } else if (Math.abs(el.scrollTop - y) > 2) el.scrollTop = y; };
   clearTimeout(relMin); page.style.minHeight = page.offsetHeight + "px";
   afficherBrut(); garde();
   requestAnimationFrame(garde); [300, 900, 1800, 3000].forEach(t => setTimeout(garde, t));
