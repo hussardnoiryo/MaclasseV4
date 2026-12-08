@@ -38,11 +38,11 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #fabw{position:fixed;left:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;width:52px;height:52px;font-size:1.5rem;background:#f08c00;color:#fff;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;padding:0}@media print{#fabw{display:none!important}}
 #fab{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;padding:14px 20px;background:#2b2d42;color:#fff;border:2px solid #fff;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
 @media print{#fab{display:none}}
-.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.idx button{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent;border-radius:18px;background:#fff;padding:18px 8px;cursor:pointer;font-weight:700;color:var(--ink,#2b2f4a);box-shadow:0 2px 8px rgba(60,70,100,.1)}.idx button b{font-size:2.3rem;line-height:1}.idx button.on{background:var(--blue-l);border-color:var(--blue);color:#2a45b0}
+.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.idx button{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent;border-radius:18px;background:#fff;padding:18px 8px;cursor:pointer;font-weight:700;color:var(--ink,#2b2f4a);box-shadow:0 2px 8px rgba(60,70,100,.1)}.idx button b{font-size:2.3rem;line-height:1}.idx a.ext{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent;border-radius:18px;background:#fff;padding:18px 8px;font-weight:700;color:var(--ink,#2b2f4a);box-shadow:0 2px 8px rgba(60,70,100,.1);text-decoration:none;text-align:center}.idx a.ext b{font-size:2.3rem;line-height:1}.idx button.on{background:var(--blue-l);border-color:var(--blue);color:#2a45b0}
 #nav{position:sticky;top:0;z-index:10;display:flex;gap:6px;justify-content:space-between;align-items:center;background:linear-gradient(115deg,#3b5bdb 0%,#7048e8 58%,#d6336c 120%);color:#fff;padding:9px 14px;padding-top:max(9px,env(safe-area-inset-top));border-radius:0 0 18px 18px;box-shadow:0 6px 18px rgba(80,60,200,.32);overflow-x:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}#nav #sync{color:rgba(255,255,255,.88)}#nav #sync.err{color:#ffe066}
 #nav button{flex:1 0 auto;border:2px solid transparent;border-radius:13px;background:#f1f4f9;color:var(--muted);font-weight:700;padding:9px 6px;cursor:pointer;line-height:1.15;white-space:nowrap}
 #nav button.on{background:var(--blue-l);color:#2a45b0;border-color:var(--blue)}
-#sync{flex:none;align-self:center;font-size:.75rem;color:var(--muted);padding:0 6px;white-space:nowrap}
+#nav #navrfr{flex:none;padding:5px 11px;font-size:1.05rem;background:rgba(255,255,255,.92)}#sync{flex:none;align-self:center;font-size:.75rem;color:var(--muted);padding:0 6px;white-space:nowrap}
 #sync.err{color:var(--r);font-weight:700}
 main{max-width:980px;margin:0 auto;padding:12px 12px 150px}.ntt{font-weight:800;font-size:1.05rem;cursor:pointer;flex:1;padding:6px 0;-webkit-tap-highlight-color:transparent}.ntt{color:#fff;letter-spacing:.2px}.ntt::after{content:"  ⌂";opacity:.75;font-size:.9em}
 .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(60,70,100,.08)}
@@ -473,6 +473,7 @@ function classNotesTable(print) {
 /* ===================== Interface ===================== */
 const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ Journée"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["set", "⚙️ Paramètres"]];
 let page = "home";   // l'appli s'ouvre (et se rouvre après un rafraîchissement) sur l'index
+{ const m = (location.hash.match(/[#&]p=(\w+)/) || [])[1]; if (m && PAGES.some(x => x[0] === m)) page = m; }   // « …#p=sons » ouvre directement cette page (utilisé par « Ouvrir dans un autre onglet » de la Journée)
 let sel = {};            // élève sélectionné par module
 let showTable = {};      // vue classe (tableau) par module
 let ntab = "saisie", histF = "", histSb = "";
@@ -482,13 +483,13 @@ const saveDraft = () => { try { localStorage.setItem("classe-ce1-v2-draft", JSON
 let anSel = "class";
 
 function viewHome() {
-  return `<div class="card"><h2 style="margin:0 0 10px">Où veux-tu aller ?</h2><div class="idx">${PAGES.map(([k, l]) => { const i = l.indexOf(" "); return `<button data-go="${k}" class="${k === lastPage ? "on" : ""}"><b>${l.slice(0, i)}</b>${l.slice(i + 1)}</button>`; }).join("")}</div></div>`;
+  return `<div class="card"><h2 style="margin:0 0 10px">Où veux-tu aller ?</h2><div class="idx">${PAGES.map(([k, l]) => { const i = l.indexOf(" "); return `<button data-go="${k}" class="${k === lastPage ? "on" : ""}"><b>${l.slice(0, i)}</b>${l.slice(i + 1)}</button>`; }).join("")}<a class="ext" href="https://hussardnoiryo.github.io/appclassev15/" target="_blank" rel="noopener" title="Ouvre ta bibliothèque de liens dans un nouvel onglet"><b>🔗</b>Mes liens</a></div></div>`;
 }
 let lastPage = "";
 function go(p) {
   mdl = null;
   if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
-  if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdShut = {}; if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
+  if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
 /* La rangée de prénoms garde sa position quand on compte (+1 / −1…), et l'élève sélectionné reste toujours visible */
@@ -504,7 +505,7 @@ function render() {
 function renderBrut() {
   jabCache = null;
   invalidate();
-  $("#nav").dataset.top = "1"; $("#nav").innerHTML = `<span class="ntt" title="Retour à l'index">${page === "home" ? "🏠 Ma classe CE1" : (PAGES.find(x => x[0] === page) || ["", ""])[1]}</span><span id="sync"></span>`; $("#fab").style.display = page === "home" ? "none" : ""; $("#fabw").style.display = page === "journal" ? "" : "none"; if (page !== "journal") unab = false; if (ptab !== "edit") progRead = ptab; { const f2 = $("#fab2"), on = page === "journal" || page === "prog" || (page === "fiches" && !ficheTable && S.students.length && S.fields.length > 0); f2.style.display = on ? "" : "none"; if (on) f2.textContent = (page === "journal" ? jmode === "read" : page === "fiches" ? fmode === "read" : ptab !== "edit") ? "✏️ Éditer" : "👁️ Lire"; }
+  $("#nav").dataset.top = "1"; $("#nav").innerHTML = `<span class="ntt" title="Retour à l'index">${page === "home" ? "🏠 Ma classe CE1" : (PAGES.find(x => x[0] === page) || ["", ""])[1]}</span><span id="sync"></span><button id="navrfr" data-rfr="1" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge la page si une nouvelle version existe" aria-label="Actualiser">🔄</button>`; $("#fab").style.display = page === "home" ? "none" : ""; $("#fabw").style.display = page === "journal" ? "" : "none"; if (page !== "journal") unab = false; if (ptab !== "edit") progRead = ptab; { const f2 = $("#fab2"), on = page === "journal" || page === "prog" || (page === "fiches" && !ficheTable && S.students.length && S.fields.length > 0); f2.style.display = on ? "" : "none"; if (on) f2.textContent = (page === "journal" ? jmode === "read" : page === "fiches" ? fmode === "read" : ptab !== "edit") ? "✏️ Éditer" : "👁️ Lire"; }
   paintSync();
   const m = $("#main");
   if (page === "home") m.innerHTML = viewHome();
@@ -545,7 +546,7 @@ function jrAller(nom, day) {   // cahier journal → page Journée du même jour
     else if (++n > 50) { clearInterval(t); toast("La page Journée n'est pas prête, réessaie"); }
   }, 150);
 }
-const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><button class="btn sm" data-rfr="1" id="jrr" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge entièrement la page" aria-label="Actualiser complètement la page">🔄 Actualiser</button><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
+const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><select id="jrother" class="btn sm" title="Ouvre une autre page de l'appli dans un nouvel onglet (compteurs, appel…) sans quitter la Journée" aria-label="Ouvrir une autre page dans un nouvel onglet"><option value="">↗ Autre page…</option>${PAGES.filter(x => x[0] !== "jour").map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
 function unabHtml() {   // fenêtre flottante : compétences de la période du moment pas encore abordées
@@ -873,17 +874,19 @@ function apReset(silent) {
   if (!silent) { render(); toast("Absences remises à 0 — historique conservé ✓"); }
 }
 /* ===================== À faire ===================== */
-let tdShut = {};   // listes dépliées pendant cette visite (repliées par défaut à chaque arrivée sur la page)
+let tdShut = {};   // true = liste repliée
+function tdInit() { tdShut = {}; try { S.todo.forEach(b => { if (!b.top) tdShut[b.id] = true; }); } catch (e) { } }   // à l'arrivée sur la page : seules les listes épinglées (« Haut ») sont ouvertes
+tdInit();
 function tdBlock(b, i, n) {
-  const st = S.students, isS = b.type === "stud", got = isS ? st.filter(s => b.got && b.got[s.id]).length : 0, open = b.items ? b.items.filter(x => !x.done) : [], done = b.items ? b.items.filter(x => x.done) : [];
+  const st = S.students, isS = b.type === "stud", ev = b.evalId && S.evals.find(x => x.id === b.evalId), has = sid => !!((b.got && b.got[sid]) || (ev && typeof ev.grades[sid] === "number")), got = isS ? st.filter(s => has(s.id)).length : 0, open = b.items ? b.items.filter(x => !x.done) : [], done = b.items ? b.items.filter(x => x.done) : [];
   const badge = isS ? `<span class="cev" style="background:${got === st.length && st.length ? "#dff5e6" : "#fff1cc"}">${got}/${st.length}</span>` : `<span class="cev" style="background:${open.length ? "#fff1cc" : "#dff5e6"}">${open.length ? open.length + " à faire" : "✓ tout est fait"}</span>`;
   const head = `<div class="row"><button class="btn sm pfold ${!tdShut[b.id] ? "on" : ""}" data-tdfold="${b.id}" title="Replier / déplier">${!tdShut[b.id] ? "−" : "+"}</button><textarea rows="1" class="sp tdtitle tdta" data-tdtitle="${b.id}" placeholder="${isS ? "Ex. Autorisation de sortie rendue" : "Titre de la liste (ex. Avant la rentrée)"}">${esc(b.title || "")}</textarea>${badge}<button class="chip ${b.top ? "on" : ""}" data-tdtop="${b.id}" title="${b.top ? "Retirer du haut de la liste" : "Garder ce bloc toujours en haut de la liste"}" style="padding:4px 9px">${b.top ? "📌 Haut" : "📌"}</button><button class="btn sm" data-tdmv="${b.id}|-1" ${i === (b.top ? 0 : tdPinned()) ? "disabled" : ""} title="Monter">↑</button><button class="btn sm" data-tdmv="${b.id}|1" ${i === (b.top ? tdPinned() : n) - 1 ? "disabled" : ""} title="Descendre">↓</button><button class="btn sm dan" data-tddel="${b.id}" title="Supprimer cette liste">✕</button></div>`;
   if (tdShut[b.id]) return `<div class="card">${head}</div>`;
   let body;
   if (isS) {
-    const show = b.miss ? st.filter(s => !(b.got && b.got[s.id])) : st;
+    const show = b.miss ? st.filter(s => !has(s.id)) : st;
     body = `<div class="row" style="margin:8px 0 4px"><button class="btn sm" data-tdall="${b.id}|1">☑ Tout cocher</button><button class="btn sm" data-tdall="${b.id}|0">☐ Tout décocher</button><button class="btn sm ${b.miss ? "pri" : ""}" data-tdmiss="${b.id}">${b.miss ? "Afficher tous les élèves" : "Seulement ceux qui manquent"}</button></div>
-      ${st.length ? (show.length ? show.map(s => `<label class="tdst ${b.got && b.got[s.id] ? "ok" : ""}"><input type="checkbox" data-tdst="${b.id}|${s.id}" ${b.got && b.got[s.id] ? "checked" : ""}>${esc(s.name)}</label>`).join("") : '<p class="muted">🎉 Tout le monde est passé.</p>') : '<p class="muted">Ajoute d\'abord tes élèves dans ⚙️ Paramètres.</p>'}`;
+      ${st.length ? (show.length ? show.map(s => `<label class="tdst ${has(s.id) ? "ok" : ""}"${ev && typeof ev.grades[s.id] === "number" ? ' title="Note saisie : rendu"' : ""}><input type="checkbox" data-tdst="${b.id}|${s.id}" ${has(s.id) ? "checked" : ""} ${ev && typeof ev.grades[s.id] === "number" ? "disabled" : ""}>${esc(s.name)}</label>`).join("") : '<p class="muted">🎉 Tout le monde est passé.</p>') : '<p class="muted">Ajoute d\'abord tes élèves dans ⚙️ Paramètres.</p>'}`;
   } else {
     body = `${open.map(x => `<div class="row tdrow"><input type="checkbox" data-tdchk="${b.id}|${x.id}" title="Fait"><textarea rows="1" class="sp tdtxt tdta" data-tdi="${b.id}|${x.id}">${esc(x.t)}</textarea><button class="btn sm" data-tdim="${b.id}|${x.id}|-1" title="Monter la tâche">↑</button><button class="btn sm" data-tdim="${b.id}|${x.id}|1" title="Descendre la tâche">↓</button><button class="btn sm" data-tdx="${b.id}|${x.id}" title="Supprimer">✕</button></div>`).join("")}
       <div class="row" style="margin-top:8px"><input type="text" class="sp" id="tdn-${b.id}" data-tdnew="${b.id}" placeholder="＋ Nouvelle tâche (Entrée pour ajouter)"><button class="btn pri" data-tdnewbtn="${b.id}">Ajouter</button></div>
@@ -1257,6 +1260,7 @@ function notesSaisie() {
       <label>Intitulé<br><input type="text" list="lbls" data-d="label" value="${esc(draft.label)}" placeholder="ex. Dictée 3"><datalist id="lbls">${labels.map(l => `<option value="${esc(l)}">`).join("")}</datalist></label>
       <div class="row"><label>Période<br><select data-d="per">${["", "P1", "P2", "P3", "P4", "P5"].map(p => `<option value="${p}" ${p === (draft.per || "") ? "selected" : ""}>${p || "—"}</option>`).join("")}</select></label><label>Coefficient<br><input type="number" min="0" step="0.5" inputmode="decimal" style="width:80px" data-d="coef" value="${draft.coef ?? 1}"></label><label class="chk" style="align-self:end"><input type="checkbox" data-d="excl" ${draft.excl ? "checked" : ""}> Ne compte pas dans la moyenne</label><label>Date<br><input type="date" data-d="date" value="${draft.date}"></label><label>Barème<br><input type="number" min="1" data-d="max" value="${draft.max}" style="width:80px"></label></div>
     </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" data-d="suivi" ${draft.suivi ? "checked" : ""}> 📋 Suivi du rendu <span class="muted">(crée dans « À faire » la liste des élèves qui n'ont pas encore rendu cette évaluation)</span></label>
     <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Élève</th><th>Note</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="row" style="margin-top:10px"><span class="muted" id="dmean"></span><span class="sp"></span><button class="btn" data-act="clearDraft">Vider</button><button class="btn pri" data-act="saveEval">${draft.editId ? "Enregistrer les modifications" : "Enregistrer l'évaluation"}</button></div></div>`;
 }
@@ -1912,6 +1916,12 @@ const actions = {
     const e = evalFromDraft();
     if (!e.subjectId) return toast("Choisis une matière");
     const over = Object.keys(e.grades).find(k => e.grades[k] > e.max); if (over) return toast("Note supérieure au barème : " + stud(over).name);
+    if (draft.suivi) {   // suivi du rendu : liste d'élèves dans « À faire »
+      const nm = "Rendu : " + (e.label || (subj(e.subjectId) || {}).name || "évaluation") + " · " + e.date.slice(8) + "/" + e.date.slice(5, 7);
+      let b = draft.suiviId && S.todo.find(x => x.id === draft.suiviId);
+      if (b) { if (b.auto) b.title = nm; } else { b = { id: uid(), type: "stud", title: nm, got: {}, open: true, miss: true, auto: true, evalId: e.id }; S.todo.splice(tdPinned(), 0, b); }
+      e.suivi = b.id;
+    }
     const i = S.evals.findIndex(x => x.id === e.id); if (i >= 0) S.evals[i] = e; else S.evals.push(e);
     save(); actions.clearDraft(); toast(Object.keys(e.grades).length ? "Évaluation enregistrée ✓" : "Évaluation créée sans notes : renseigne-les dans 👤 Par élève ✓");
   },
@@ -1998,7 +2008,7 @@ document.addEventListener("click", ev => {
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
   if (d.an) { anSel = d.an; mdl = null; return render(); }
-  if (d.edit) { const e = S.evals.find(x => x.id === d.edit); if (e) { draft = { subjectId: e.subjectId, subId: e.subId, compId: e.compId || "", per: e.per || "", label: e.label, date: e.date, max: e.max, coef: e.coef ?? 1, excl: !!e.excl, grades: { ...e.grades }, editId: e.id }; saveDraft(); ntab = "saisie"; render(); } return; }
+  if (d.edit) { const e = S.evals.find(x => x.id === d.edit); if (e) { draft = { subjectId: e.subjectId, subId: e.subId, compId: e.compId || "", per: e.per || "", label: e.label, date: e.date, max: e.max, coef: e.coef ?? 1, excl: !!e.excl, grades: { ...e.grades }, editId: e.id, suivi: !!e.suivi, suiviId: e.suivi || "" }; saveDraft(); ntab = "saisie"; render(); } return; }
   if (d.deval) { if (confirm("Supprimer cette évaluation ?")) { S.evals = S.evals.filter(x => x.id !== d.deval); save(); render(); } return; }
   if (d.act) return actions[d.act](t);
   if (d.ds) { const s = stud(d.ds); if (!confirm(`Supprimer ${s.name} ? Ses notes et compteurs seront supprimés.`)) return;
@@ -2164,6 +2174,11 @@ document.addEventListener("click", ev => {
     save(); render(); setTimeout(() => { const n = $("#add-" + d.add); n && n.focus(); }, 30);
   }
 });
+document.addEventListener("change", ev => {   // Journée : ouvrir une autre page de l'appli dans un nouvel onglet (la Journée reste affichée ici)
+  const t = ev.target; if (!t || t.id !== "jrother") return;
+  const k = t.value; t.value = ""; if (!k) return;
+  const w = window.open(location.pathname + location.search + "#p=" + k, "_blank"); if (!w) toast("Le navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site");
+});
 document.addEventListener("change", ev => {
   const t = ev.target, d = t.dataset;
   if (t.id === "jrd") return jrChoisir(t.value);
@@ -2211,7 +2226,7 @@ document.addEventListener("change", ev => {
   if (d.selst) { sel[d.selst] = t.value; return render(); }
   if (d.qsel !== undefined) { qson = t.value; return render(); }
   if (d.selit) { citem[d.selit] = t.value; return render(); }
-  if (d.d) { draft[d.d] = d.d === "max" ? (+t.value || 10) : d.d === "excl" ? t.checked : t.value; if (d.d === "date") draft.dateManual = true; if (d.d === "subjectId") { draft.subId = ""; draft.compId = ""; } if (d.d === "subId") draft.compId = ""; saveDraft(); if (["subjectId", "subId", "max"].includes(d.d)) render(); return; }
+  if (d.d) { draft[d.d] = d.d === "max" ? (+t.value || 10) : d.d === "excl" || d.d === "suivi" ? t.checked : t.value; if (d.d === "date") draft.dateManual = true; if (d.d === "subjectId") { draft.subId = ""; draft.compId = ""; } if (d.d === "subId") draft.compId = ""; saveDraft(); if (["subjectId", "subId", "max"].includes(d.d)) render(); return; }
   if (d.g) { const v = t.value.replace(",", "."); if (v === "") delete draft.grades[d.g]; else draft.grades[d.g] = parseFloat(v); saveDraft(); const p = $("#gp-" + d.g); if (p) p.innerHTML = pill(on10(draft.grades[d.g], draft.max)); updDraftMean(); return; }
   if (d.cl !== undefined) { if (d.cl === "sj") { clSj = t.value; clSb = clCp = ""; } else if (d.cl === "sb") { clSb = t.value; clCp = ""; } else clCp = t.value; if (clSj) sorts.cone = { k: "__a", d: "asc" }; else delete sorts.cone; return render(); }
   if (d.cone !== undefined) { classOne = t.value; if (classOne) sorts.cone = { k: "__a", d: "asc" }; else delete sorts.cone; return render(); }
@@ -2241,7 +2256,7 @@ document.addEventListener("change", ev => {
 });
 document.addEventListener("input", ev => {
   if (ev.target.classList && ev.target.classList.contains("tdta")) tdGrow(ev.target);
-  if (ev.target.dataset.tdtitle) { const b = S.todo.find(x => x.id === ev.target.dataset.tdtitle); if (b) { b.title = ev.target.value; save(); } return; }
+  if (ev.target.dataset.tdtitle) { const b = S.todo.find(x => x.id === ev.target.dataset.tdtitle); if (b) { b.title = ev.target.value; b.auto = false; save(); } return; }
   if (ev.target.dataset.tdi) { const [bid, iid] = ev.target.dataset.tdi.split("|"), b = S.todo.find(x => x.id === bid), x = b && b.items.find(y => y.id === iid); if (x) { x.t = ev.target.value; save(); } return; }
   if (ev.target.dataset.jtitle !== undefined) { const v = ev.target.value; if (v.trim()) S.jtitles[jdate] = v; else { delete S.jtitles[jdate]; if (jTitle(jdate)) S.jtitles[jdate] = ""; } save(); return; }
   if (ev.target.dataset.jf) { const [id, k] = ev.target.dataset.jf.split("|"), r = jfind(id); if (r) { r.b[k] = ev.target.value; save(); } return; }
