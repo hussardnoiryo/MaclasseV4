@@ -548,7 +548,7 @@ function jrAller(nom, day) {   // cahier journal → page Journée du même jour
     else if (++n > 50) { clearInterval(t); toast("La page Journée n'est pas prête, réessaie"); }
   }, 150);
 }
-const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><select id="jrother" class="btn sm" title="Ouvre une autre page de l'appli dans un nouvel onglet (compteurs, appel…) sans quitter la Journée" aria-label="Ouvrir une autre page dans un nouvel onglet"><option value="">↗ Autre page…</option>${PAGES.filter(x => x[0] !== "jour").map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
+const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><select id="jrother" class="btn sm" title="Ouvre une autre page de l'appli dans un nouvel onglet (compteurs, appel…) sans quitter la Journée" aria-label="Ouvrir une autre page dans un nouvel onglet"><option value="">↗ Autre page…</option>${PAGES.filter(x => x[0] !== "jour").map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="@liens">🔗 Mes liens</option></select><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "no";
 function unabHtml() {   // fenêtre flottante : compétences de la période du moment pas encore abordées
@@ -2181,7 +2181,7 @@ document.addEventListener("click", ev => {
 document.addEventListener("change", ev => {   // Journée : ouvrir une autre page de l'appli dans un nouvel onglet (la Journée reste affichée ici)
   const t = ev.target; if (!t || t.id !== "jrother") return;
   const k = t.value; t.value = ""; if (!k) return;
-  const w = window.open(location.pathname + location.search + "#p=" + k, "_blank"); if (!w) toast("Le navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site");
+  const w = window.open(k === "@liens" ? "https://hussardnoiryo.github.io/appclassev15/" : location.pathname + location.search + "#p=" + k, "_blank"); if (!w) toast("Le navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site");
 });
 document.addEventListener("change", ev => {
   const t = ev.target, d = t.dataset;
