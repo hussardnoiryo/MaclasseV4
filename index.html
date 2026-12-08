@@ -2284,7 +2284,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika&family=Patrick+Hand&family=Playwrite+FR+Moderne:wght@100..400&family=Playwrite+FR+Trad:wght@100..400&display=swap" rel="stylesheet">
 <style>
-  :root { --u: clamp(9px, 1.5vw, 22px); --accent:#2f5fb3; }
+  :root { --u: clamp(9px, 1.5vw, 22px); --u0: clamp(9px, 1.5vw, 22px); --accent:#2f5fb3; }
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
   body { margin:0; font-family: system-ui, Arial, sans-serif; background:#fff; color:#1b2430; }
@@ -2924,7 +2924,8 @@ function ouvrirChoix(k, ancre) {
 function apercuTaille(s, b) {   // aperçu en direct pendant qu'on glisse le curseur (la page n'est reconstruite qu'au relâchement)
   const z = b.zoom || 100, c = s.firstElementChild; if (!c) return;
   if (REDUIT.includes(b.type)) { let w = c.classList.contains("zw") ? c : null; if (!w) { if (z >= 100) return; w = document.createElement("div"); w.className = "zw"; s.insertBefore(w, c); w.append(c); } w.style.width = Math.min(100, z) + "%"; }
-  else c.style.fontSize = z + "%";
+  else if (["pdf", "liens"].includes(b.type)) c.style.fontSize = z + "%";
+  else { const u = z === 100 ? "" : `calc(var(--u0) * ${z / 100})`; [c, ...c.querySelectorAll(".texte, .main")].forEach(x => { if (u) x.style.setProperty("--u", u); else x.style.removeProperty("--u"); }); }   // écriture / titre : taille et lignage
 }
 function afficherBrut() {
   page.className = donnees.fond === "seyes" ? "seyes" : "";
@@ -2957,7 +2958,7 @@ function afficherBrut() {
         if (b.groupe) { const g = document.createElement("span"); g.textContent = "🔗 " + b.groupe; g.title = "Taille et écriture liées au groupe " + b.groupe; g.style.cssText = "font-weight:700;padding:0 6px"; z.append(g); }
         s.append(z);
       }
-      if (!edition && ["image", "agenda", "cahier", "pdf", "liens"].includes(b.type) && !mainActif.has(b.id)) {   // petit curseur de taille, utilisable en lecture
+      if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id)) {   // petit curseur de taille, utilisable en lecture
         const red = REDUIT.includes(b.type), mn = red ? 20 : 40, mx = red ? 100 : 400;
         const w = document.createElement("div"); w.className = "curseur";
         const r = document.createElement("input"); r.type = "range"; r.min = mn; r.max = mx; r.step = red ? 5 : 10; r.value = Math.max(mn, Math.min(mx, b.zoom || 100));
