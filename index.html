@@ -287,6 +287,7 @@ function fix(d) {
   ["counts", "term", "lent"].forEach(k => d[k] = d[k] || {});
   if (d.miroir) Object.keys(d.miroir).forEach(k => { const v = d.miroir[k]; if (v && typeof v === "object") d.miroir[k] = Object.keys(v).join(", "); });
   d.subjects = d.subjects || b.subjects; d.evals = d.evals || [];
+  d.trimCfg = d.trimCfg && Array.isArray(d.trimCfg.d) ? d.trimCfg : { d: ["", "", ""] }; d.trimCur = ["T1", "T2", "T3"].includes(d.trimCur) ? d.trimCur : "T1"; d.trimArch = d.trimArch || {};
   d.abounds = d.abounds || {}; d.todo = Array.isArray(d.todo) ? d.todo : []; d.journal = d.journal || {}; d.jour = d.jour || {}; d.matHist = Array.isArray(d.matHist) ? d.matHist : []; d.jrec = Array.isArray(d.jrec) ? d.jrec : []; d.jrecSkip = d.jrecSkip || {};  if (!Array.isArray(d.schoolDays) || !d.schoolDays.length) d.schoolDays = [1, 2, 3, 4, 5]; jMigrate(d); Object.values(d.journal).forEach(a => a.forEach(x => { delete x.dailyOf; })); delete d.jdaily; delete d.jskip; d.cal = d.cal || []; d.jtitles = d.jtitles || {}; d.fields = d.fields || b.fields; d.info = d.info || {};
   if (!d.autoFields) { d.autoFields = true; d.fields.unshift({ id: uid(), name: "Date de naissance", type: "text", auto: "birth" }, { id: uid(), name: "Redoublant", type: "text", auto: "redo" }); }
   return d;
@@ -314,6 +315,91 @@ const compOf = (sb, id) => sb && (sb.comps || []).find(c => c.id === id);
 const cnt = (sid, mod, it) => ((S.counts[sid] || {})[mod] || {})[it] || 0;
 const trm = (sid, mod, it) => ((S.term[sid] || {})[mod] || {})[it] || 0;
 const tot = (sid, mod, it) => cnt(sid, mod, it) + trm(sid, mod, it);
+/* ---------- Trimestres : changement automatique d'après les dates des Paramètres ---------- */
+const TRK = ["T1", "T2", "T3"];
+const trimDates = () => (S.trimCfg && S.trimCfg.d) || ["", "", ""];
+const trimOn = () => !!(trimDates()[1] || trimDates()[2]);   // gestion par trimestre active dès qu'une date de changement est saisie
+const trimIdx = date => { const d = trimDates(); let k = 0; if (d[1] && date >= d[1]) k = 1; if (d[2] && date >= d[2]) k = 2; return k; };
+const trimCurIdx = () => Math.max(0, TRK.indexOf(S.trimCur || "T1"));
+let anTrim = "cur";   // trimestre affiché dans les analyses : "cur" (en cours), "T1", "T2", "T3" ou "an" (année)
+const trimKeyView = () => !trimOn() ? null : anTrim === "cur" ? TRK[trimCurIdx()] : anTrim;
+function trimAuto() {   // à chaque changement de trimestre : archive les compteurs du trimestre écoulé et repart à zéro
+  if (!trimOn()) return false;
+  const cur = trimCurIdx(), target = trimIdx(today()); if (target <= cur) return false;
+  Object.keys(S.counts).forEach(sid => ["vie", "matos"].forEach(m => {   // la semaine en cours rejoint le cumul avant archivage
+    const w = (S.counts[sid] || {})[m]; if (!w) return; const t = ((S.term[sid] = S.term[sid] || {})[m] = S.term[sid][m] || {});
+    Object.keys(w).forEach(it => { t[it] = (t[it] || 0) + w[it]; }); S.counts[sid][m] = {};
+  }));
+  S.trimArch = S.trimArch || {};
+  S.trimArch[TRK[cur]] = { counts: S.counts, term: S.term, lent: JSON.parse(JSON.stringify(S.lent || {})), matHist: S.matHist || [], miroir: S.miroir || {}, fin: today() };
+  for (let i = cur + 1; i < target; i++) S.trimArch[TRK[i]] = { counts: {}, term: {}, lent: {}, matHist: [], miroir: {}, fin: today() };
+  S.counts = {}; S.term = {}; S.matHist = []; S.miroir = {}; S.trimCur = TRK[target];   // les prêts de matériel en cours restent affichés
+  try { apReset(true); } catch (e) { }
+  invalidate(); save(); return true;
+}
+function withTrim(k, fn) {   // exécute fn avec les données du trimestre k (lecture seule : les données réelles sont remises en place ensuite)
+  if (!k) return fn();
+  const keep = { counts: S.counts, term: S.term, lent: S.lent, matHist: S.matHist, miroir: S.miroir, evals: S.evals, evalsArch: S.evalsArch };
+  invalidate();
+  try {
+    const year = evalsAll(), inK = e => k === "an" || TRK[trimIdx(e.date || "")] === k;
+    S.evals = year.filter(inK); S.evalsArch = year.filter(e => !inK(e));   // evalsAll() reste l'année entière ; les analyses de classe ne voient que le trimestre
+    if (k !== TRK[trimCurIdx()]) {
+      if (k === "an") {
+        const T = {}, add = o => Object.keys(o || {}).forEach(sid => Object.keys(o[sid] || {}).forEach(m => Object.keys(o[sid][m] || {}).forEach(it => { ((T[sid] = T[sid] || {})[m] = T[sid][m] || {})[it] = (T[sid][m][it] || 0) + o[sid][m][it]; })));
+        [keep.counts, keep.term].forEach(add); Object.values(S.trimArch || {}).forEach(a => { add(a.counts); add(a.term); });
+        S.counts = {}; S.term = T;
+      } else { const a = (S.trimArch || {})[k] || {}; S.counts = a.counts || {}; S.term = a.term || {}; S.lent = a.lent || {}; S.matHist = a.matHist || []; S.miroir = a.miroir || {}; }
+    }
+    return fn();
+  } finally { Object.assign(S, keep); invalidate(); }
+}
+/* ---------- Google Drive : envoi d'un fichier + lien de partage (utilisé par la page Journée) ---------- */
+let gdTok = "", gdExp = 0, gdFolder = "";
+const gdOk = () => !!gdTok && Date.now() < gdExp;
+const gdLoad = () => new Promise((ok, ko) => {
+  if (window.google && google.accounts && google.accounts.oauth2) return ok();
+  const x = document.createElement("script"); x.src = "https://accounts.google.com/gsi/client"; x.onload = () => ok(); x.onerror = () => ko(new Error("Impossible de joindre Google (connexion ?)")); document.head.append(x);
+});
+function gdConnect() {   // doit être appelé directement par un clic (fenêtre Google)
+  const id = ((S.gdriveId) || "").trim();
+  if (!id) return Promise.reject(new Error("Identifiant client Google non renseigné (Paramètres › Google Drive)"));
+  if (!(window.google && google.accounts && google.accounts.oauth2)) { gdLoad().catch(() => { }); return Promise.reject(new Error("Google se charge, réessaie dans un instant")); }
+  return new Promise((ok, ko) => {
+    const c = google.accounts.oauth2.initTokenClient({ client_id: id, scope: "https://www.googleapis.com/auth/drive.file",
+      callback: r => { if (r.error) return ko(new Error(r.error_description || r.error)); gdTok = r.access_token; gdExp = Date.now() + ((+r.expires_in || 3600) - 60) * 1000; ok(); },
+      error_callback: e => ko(new Error(e.type === "popup_closed" ? "Fenêtre Google fermée avant la fin" : e.type === "popup_failed_to_open" ? "Fenêtre Google bloquée : autorise les pop-up pour ce site" : (e.message || e.type || "Connexion refusée"))) });
+    c.requestAccessToken({ prompt: "" });
+  });
+}
+async function gdApi(url, opt) {
+  const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + gdTok }, (opt || {}).headers) }));
+  if (r.status === 401) { gdTok = ""; throw new Error("expire"); }
+  if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch (e) { } throw new Error("Google : " + (m || r.status)); }
+  return r;
+}
+async function gdUpload(file) {
+  if (!gdOk()) throw new Error("expire");
+  if (!gdFolder) {
+    const q = encodeURIComponent("name='Ma classe' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    const l = await (await gdApi("https://www.googleapis.com/drive/v3/files?fields=files(id)&q=" + q)).json();
+    gdFolder = l.files && l.files[0] ? l.files[0].id : (await (await gdApi("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Ma classe", mimeType: "application/vnd.google-apps.folder" }) })).json()).id;
+  }
+  const type = file.type || "application/octet-stream", meta = { name: file.name, parents: [gdFolder] };
+  let id;
+  if (file.size <= 5 * 1024 * 1024) {
+    const body = new Blob([`--ma\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--ma\r\nContent-Type: ${type}\r\n\r\n`, file, "\r\n--ma--"]);
+    id = (await (await gdApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=ma" }, body })).json()).id;
+  } else {
+    const r1 = await gdApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": type }, body: JSON.stringify(meta) });
+    const loc = r1.headers.get("Location"); if (!loc) throw new Error("Fichier trop gros pour l'envoi direct (> 5 Mo) : envoie-le depuis Drive");
+    id = (await (await fetch(loc, { method: "PUT", headers: { "Content-Type": type }, body: file })).json()).id;
+  }
+  if (!id) throw new Error("Envoi non terminé");
+  await gdApi(`https://www.googleapis.com/drive/v3/files/${id}/permissions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "reader", type: "anyone" }) });
+  return `https://drive.google.com/file/d/${id}/view?usp=sharing`;
+}
+if (S.gdriveId) gdLoad().catch(() => { });
 const cumulMods = ["sons", "ecriture"];   // se cumulent sur tout le trimestre (pas de remise à zéro hebdomadaire)
 function bump(sid, mod, it, d) {
   const c = ((S.counts[sid] = S.counts[sid] || {})[mod] = S.counts[sid][mod] || {});
@@ -490,7 +576,7 @@ let lastPage = "";
 function go(p) {
   mdl = null;
   if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
-  if (p === "journal") jmode = "read"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
+  if (p === "journal") jmode = "read"; if (p === "an") anTrim = "cur"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
 /* La rangée de prénoms garde sa position quand on compte (+1 / −1…), et l'élève sélectionné reste toujours visible */
@@ -505,6 +591,7 @@ function render() {
   if (r.left < c.left || r.right > c.right) n.scrollLeft += (r.left + r.width / 2) - (c.left + c.width / 2);
 }
 function renderBrut() {
+  try { if (trimAuto()) setTimeout(() => toast("Nouveau trimestre démarré automatiquement (" + S.trimCur + ") — l'ancien est archivé ✓"), 300); } catch (e) { console.warn(e); }
   jabCache = null;
   invalidate();
   $("#nav").dataset.top = "1"; $("#nav").innerHTML = `<span class="ntt" title="Retour à l'index">${page === "home" ? "🏠 Ma classe CE1" : (PAGES.find(x => x[0] === page) || ["", ""])[1]}</span><span id="sync"></span><button id="navrfr" data-rfr="1" title="Actualiser : envoie tes modifications, récupère celles des autres appareils et recharge la page si une nouvelle version existe" aria-label="Actualiser">🔄</button>`; $("#fab").style.display = page === "home" ? "none" : ""; $("#fabw").style.display = page === "journal" ? "" : "none"; if (page !== "journal") unab = false; if (ptab !== "edit") progRead = ptab; { const f2 = $("#fab2"), on = page === "journal" || page === "prog" || (page === "fiches" && !ficheTable && S.students.length && S.fields.length > 0); f2.style.display = on ? "" : "none"; if (on) f2.textContent = (page === "journal" ? jmode === "read" : page === "fiches" ? fmode === "read" : ptab !== "edit") ? "✏️ Éditer" : "👁️ Lire"; }
@@ -529,7 +616,7 @@ function renderBrut() {
 let jrAg = { sig: "", url: "" };
 /* Choix du jour préparé / affiché depuis le bandeau de la page Journée */
 function jrChoisir(v) { const f = $("#jrframe"); try { if (v && f && f.contentWindow.choisirJour) return f.contentWindow.choisirJour(v).then(ok => { if (!ok && $("#jrd")) $("#jrd").value = f.contentWindow.jourCourant(); }); } catch (_) {} }
-window.JR = { sig: () => { const t = JSON.stringify([S.journal, S.jtitles, S.jrec, S.jrecSkip, S.cal, S.jrAgv, S.schoolDays, S.students.map(x => x.birth || ""), today()]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }, nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
+window.JR = { gd: { id: () => ((S.gdriveId) || "").trim(), ok: gdOk, connect: gdConnect, upload: gdUpload }, sig: () => { const t = JSON.stringify([S.journal, S.jtitles, S.jrec, S.jrecSkip, S.cal, S.jrAgv, S.schoolDays, S.students.map(x => x.birth || ""), today()]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }, nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
   cahier: d => {   // feuille d'impression du cahier journal (même mise en page que le PDF), en page autonome
     const css = [...document.querySelectorAll("style")].map(x => x.textContent).join("\n");
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${css}</style><style>.jtab tr.jnow td{background:#fff1a8}.jtab tr.jnow td.jt{background:#ffd43b;font-weight:800}.jtab tr.jnow td:first-child{box-shadow:inset 6px 0 0 #f08c00}html,body{margin:0;padding:0;background:#fff;min-height:0}#sheetIn{width:194mm;margin:0 auto;padding:8mm;box-sizing:content-box}</style></head><body><div id="sheetIn">${journalSheet([d], true)}</div><script>document.addEventListener("click",function(e){var t=e.target.closest("[data-jlk]");if(t&&parent.allerAuNom){e.preventDefault();parent.allerAuNom(t.getAttribute("data-jlk"),"${d}");}});setInterval(function(){try{var id=parent.parent.JR.nowId("${d}");document.querySelectorAll("tr.jnow").forEach(function(r){if(r.getAttribute("data-jgo")!==id)r.classList.remove("jnow");});if(id){var r=document.querySelector('tr[data-jgo="'+id+'"]');if(r)r.classList.add("jnow");}}catch(e){}},20000);</`+`script></body></html>`; },
@@ -1332,8 +1419,9 @@ function notesEleve() {
 function viewAnalyses() {
   if (!S.students.length) return emptyStudents();
   const chips = `<button class="chip ${anSel === "class" ? "on" : ""}" data-an="class">👥 Classe</button>` + [...S.students].sort(byName).map(s => `<button class="chip ${anSel === s.id ? "on" : ""}" data-an="${s.id}">${esc(s.name)}</button>`).join("");
-  const body = anSel === "class" || !stud(anSel) ? classHtml(false) : studentHtml(anSel, false);
-  return `<div class="chips">${chips}</div><div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn" data-act="parents">🖨️ Bilan parents (6 élèves / page)</button><button class="btn pri" data-act="print">🖨️ Imprimer / PDF (1 page A4)</button></div>${body}${suiviCard()}`;
+  const body = withTrim(trimKeyView(), () => anSel === "class" || !stud(anSel) ? classHtml(false) : studentHtml(anSel, false));
+  const cI = trimCurIdx(), tr = !trimOn() ? "" : `<div class="chips" style="margin-bottom:8px"><span class="muted" style="align-self:center">Période :</span>${[...Array(cI).keys()].map(i => `<button class="chip ${anTrim === TRK[i] ? "on" : ""}" data-antrim="${TRK[i]}">T${i + 1}</button>`).join("")}<button class="chip ${anTrim === "cur" ? "on" : ""}" data-antrim="cur">T${cI + 1} (en cours)</button>${cI > 0 ? `<button class="chip ${anTrim === "an" ? "on" : ""}" data-antrim="an">Année</button>` : ""}</div>`;
+  return `${tr}<div class="chips">${chips}</div><div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn" data-act="parents">🖨️ Bilan parents (6 élèves / page)</button><button class="btn pri" data-act="print">🖨️ Imprimer / PDF (1 page A4)</button></div>${body}${suiviCard()}`;
 }
 let suiviPick = null;
 function suiviCard() {   // « Suivi annuel » : en bas de l'analyse, à l'écran seulement (jamais dans les PDF)
@@ -1645,6 +1733,22 @@ function viewSettings() {
     <div class="card"><h2>🗓️ Semaine et trimestre</h2>
       <p class="muted">Vie de classe et matériel se comptent par semaine (« Fin de semaine » les archive dans le cumul) ; sons et écriture se cumulent sur tout le trimestre. Les analyses utilisent le cumul + la semaine en cours.</p>
       <div class="row" style="margin-top:8px"><button class="btn" data-act="newWeek">🧹 Fin de semaine</button><button class="btn" data-act="parents">🖨️ Bilan parents</button><button class="btn dan" data-act="newTerm">Nouveau trimestre…</button></div></div>
+    <div class="card"><h2>☁️ Google Drive</h2>
+      <p class="muted">Permet d'envoyer un fichier de ton appareil vers ton Drive (dossier « Ma classe ») depuis la page Journée, avec le lien de partage mis automatiquement dans le bloc. Aucun mot de passe n'est enregistré : l'app demande l'autorisation à chaque session.</p>
+      <label>ID client Google<br><input type="text" data-gdid value="${esc(S.gdriveId || "")}" placeholder="1234-abcd.apps.googleusercontent.com" style="width:100%"></label>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="gdTest">🔑 Tester la connexion</button></div>
+      <details style="margin-top:8px"><summary><b>Comment obtenir l'ID client (une seule fois, ~10 min)</b></summary>
+        <ol class="muted" style="line-height:1.5;padding-left:20px">
+          <li>Va sur <b>console.cloud.google.com</b> avec ton compte Google, puis « Sélectionner un projet » › <b>Nouveau projet</b> › nom « Ma classe » › Créer.</li>
+          <li>Menu <b>API et services › Bibliothèque</b> : cherche « Google Drive API » › <b>Activer</b>.</li>
+          <li><b>API et services › Écran de consentement OAuth</b> (ou « Google Auth Platform ») : type <b>Externe</b>, nom « Ma classe », ton e-mail partout où il est demandé. À l'étape « Utilisateurs test », ajoute ta propre adresse Google. Laisse l'application en mode « Test ».</li>
+          <li><b>Identifiants › Créer des identifiants › ID client OAuth</b> › type « Application Web ». Dans <b>Origines JavaScript autorisées</b>, ajoute exactement : <b>${esc(location.origin)}</b> (sans rien après). Laisse « URI de redirection » vide › Créer.</li>
+          <li>Copie l'<b>ID client</b> (finit par .apps.googleusercontent.com) et colle-le ci-dessus. Appuie sur « Tester la connexion » : Google affiche « application non validée » ; clique sur <i>Paramètres avancés › Accéder à Ma classe</i>, puis autorise.</li>
+        </ol></details></div>
+    <div class="card"><h2>📆 Trimestres</h2>
+      <p class="muted">Indique le <b>premier jour</b> de chaque trimestre. Quand le trimestre change, l'app archive tout seul les compteurs du précédent et repart à zéro ; les notes restent classées par date. Dans les analyses, un sélecteur permet ensuite de revoir T1, T2, T3 ou l'année. Laisse T2 et T3 vides pour garder le fonctionnement actuel (remise à zéro manuelle).</p>
+      <div class="row" style="gap:10px">${TRK.map((k, i) => `<label>${k} <input type="date" data-trd="${i}" value="${esc(trimDates()[i] || "")}"></label>`).join("")}</div>
+      <p class="muted" style="margin:8px 0 0">${trimOn() ? `Trimestre en cours : <b>${S.trimCur}</b>${Object.keys(S.trimArch || {}).length ? " · archivé : " + Object.keys(S.trimArch).sort().join(", ") : ""}` : "Gestion automatique non activée."}</p></div>
     <div class="card"><h2>📅 Jours de classe</h2>
       <p class="muted">Les flèches ◀ ▶ du cahier journal sautent les autres jours, et la bande de la semaine n'affiche que ces jours-là.</p>
       <div class="chips">${[[1, "Lundi"], [2, "Mardi"], [3, "Mercredi"], [4, "Jeudi"], [5, "Vendredi"], [6, "Samedi"], [0, "Dimanche"]].map(([n, l]) => `<button class="chip ${S.schoolDays.includes(n) ? "on" : ""}" data-sday="${n}">${l}</button>`).join("")}</div></div>
@@ -1842,7 +1946,7 @@ async function conflict(r) {
   $("#cf-cloud").onclick = () => { download("sauvegarde-appareil-" + today() + ".json", JSON.stringify(S, null, 2)); adopt(r); closeModal(); toast("Version du cloud chargée ✓"); };
   $("#cf-mine").onclick = async () => { download("sauvegarde-cloud-" + today() + ".json", JSON.stringify(r.data, null, 2)); cfg.rev = r.rev; saveCfg(); closeModal(); await push(true); toast("Cloud remplacé ✓"); };
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(false); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { pull(false); try { if (trimAuto()) render(); } catch (e) { } } });
 let pullN = 0;
 setInterval(() => { if (!document.hidden && !dirty && (page === "jour" || ++pullN % 4 === 0)) pull(false); }, 15000);   // page Journée (tableau, TNI) : toutes les 15 s, ailleurs : 1 min
 
@@ -1908,11 +2012,11 @@ const actions = {
   apRecalc() { apRecalc(); },
   classComps() { classComps = !classComps; delete sorts.class; render(); },
   ficheTable() { ficheTable = !ficheTable; render(); },
-  print() { printMode = ""; buildSheet(); window.print(); },
+  print() { printMode = ""; withTrim(trimKeyView(), buildSheet); window.print(); },
   parents() {
     if (!S.students.length) return toast("Ajoute d'abord des élèves");
     if (!S.items.vie.length) return toast("Ajoute d'abord des lignes de vie de classe");
-    printMode = "parents"; buildSheet(); window.print();
+    printMode = "parents"; withTrim(trimKeyView(), buildSheet); window.print();
   },
   clearDraft() { draft = { subjectId: "", subId: "", compId: "", per: "", label: "", date: today(), max: 10, coef: 1, excl: false, grades: {}, editId: null }; saveDraft(); render(); },
   abReset() { S.abounds = {}; save(); render(); toast("Bornes remises à 3 et 10"); },
@@ -1942,12 +2046,14 @@ const actions = {
     save(); render(); toast("Semaine archivée — vie de classe et matériel remis à zéro ✓");
   },
   newTerm() {
+    if (trimOn()) return toast("Les trimestres changent automatiquement d'après les dates des Paramètres (📆 Trimestres)");
     if (!confirm("NOUVEAU TRIMESTRE\n\n• Une sauvegarde complète (JSON) est téléchargée d'abord.\n• Évaluations, compteurs, cumul, prêts, absences et lettres en miroir sont remis à zéro (les évaluations restent archivées pour le suivi annuel et l'état « évaluée » des progressions) (l'historique de la page Appel est conservé).\n• Élèves, matières et lignes de compteurs sont conservés.\n\nContinuer ?")) return;
     download("sauvegarde-fin-trimestre-" + today() + ".json", JSON.stringify(S, null, 2));
     exportCsv();
     setTimeout(() => { S.evalsArch = evalsAll(); S.evals = []; S.counts = {}; S.term = {}; S.lent = {}; S.matHist = []; S.miroir = {}; apReset(true); draft = { subjectId: "", subId: "", compId: "", label: "", date: today(), max: 10, grades: {}, editId: null }; saveDraft(); save(); render(); toast("Nouveau trimestre prêt ✓"); }, 900);
   },
   csv() { exportCsv(); },
+  gdTest() { gdConnect().then(() => toast("Connexion à Google Drive réussie ✓")).catch(e => toast("Google Drive : " + e.message)); },
   async html() {   // copie du fichier de l'appli (code seul, sans les données)
     let t = ""; try { const r = await fetch(location.href.split("#")[0], { cache: "no-store" }); if (r.ok) t = await r.text(); } catch (e) {}
     if (!t || !/<html/i.test(t)) t = "<!doctype html>\n" + document.documentElement.outerHTML;
@@ -1982,7 +2088,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
@@ -2011,6 +2117,7 @@ document.addEventListener("click", ev => {
   if (d.unabm) { unabM = d.unabm; return render(); }
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
+  if (d.antrim) { anTrim = d.antrim; return render(); }
   if (d.an) { anSel = d.an; mdl = null; return render(); }
   if (d.edit) { const e = S.evals.find(x => x.id === d.edit); if (e) { draft = { subjectId: e.subjectId, subId: e.subId, compId: e.compId || "", per: e.per || "", label: e.label, date: e.date, max: e.max, maxs: { ...(e.maxs || {}) }, coef: e.coef ?? 1, excl: !!e.excl, grades: { ...e.grades }, editId: e.id, suivi: !!e.suivi, suiviId: e.suivi || "" }; saveDraft(); ntab = "saisie"; render(); } return; }
   if (d.deval) { if (confirm("Supprimer cette évaluation ?")) { S.evals = S.evals.filter(x => x.id !== d.deval); save(); render(); } return; }
@@ -2220,6 +2327,8 @@ document.addEventListener("change", ev => {
   if (d.jsel) { const [id, k] = d.jsel.split("|"), r = jfind(id); if (!r) return; r.b[k] = t.value; if (k === "subjectId") { r.b.subId = ""; r.b.compId = ""; } if (k === "subId") r.b.compId = ""; save(); return render(); }
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
+  if (t.hasAttribute && t.hasAttribute("data-gdid")) { S.gdriveId = t.value.trim(); save(); if (S.gdriveId) gdLoad().catch(() => { }); return; }
+  if (d.trd !== undefined) { S.trimCfg = S.trimCfg || { d: ["", "", ""] }; S.trimCfg.d[+d.trd] = t.value; save(); const r = trimAuto(); render(); if (r) toast("Trimestre changé automatiquement : " + S.trimCur + " (l'ancien est archivé) ✓"); return; }
   if (d.pf) { if (d.pf === "subj") { pfSubj = t.value; pfSb = "all"; } else if (d.pf === "sb") pfSb = t.value; else if (d.pf === "st") pfSt = t.value; else pfPer = t.value; return render(); }
   if (d.selfiche !== undefined) { ficheSel = t.value; return render(); }
   if (d.fi) { const [s, f] = d.fi.split("|"); ((S.info = S.info || {})[s] = S.info[s] || {})[f] = t.value; save(); if (t.type === "tel" || t.type === "email" || t.type === "url") render(); return; }
@@ -2413,9 +2522,11 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .zoom { position:absolute; right:4px; top:4px; z-index:4; display:flex; gap:3px; opacity:.5; }
   .zoom:hover, .zoom:focus-within { opacity:1; }
   .bloc { position:relative; }
-  .curseur { position:absolute; right:6px; bottom:6px; z-index:5; display:flex; align-items:center; padding:3px 10px; border-radius:16px; background:rgba(255,255,255,.85); box-shadow:0 1px 4px rgba(0,0,0,.2); opacity:.3; transition:opacity .2s; }
+  .curseur { position:absolute; right:6px; top:6px; max-width:calc(100% - 12px); z-index:5; display:flex; align-items:center; padding:3px 10px; border-radius:16px; background:rgba(255,255,255,.85); box-shadow:0 1px 4px rgba(0,0,0,.2); opacity:.3; transition:opacity .2s; }
   .curseur:hover, .curseur:focus-within { opacity:1; }
-  .curseur input { width:100px; height:24px; margin:0; }
+  .curseur input { width:200px; max-width:100%; height:30px; margin:0; touch-action:none; }
+  .curseur.fin input { width:260px; }
+  .curseur .lg { font-size:.8rem; font-weight:700; margin-right:6px; white-space:nowrap; }
   .zoom button { width:34px; height:34px; padding:0; font-weight:700; font-size:1.1rem; line-height:1; }
   .sepa { display:flex; align-items:center; min-height:calc(var(--u) * 4); padding:0 calc(var(--u) * 2); }
   .sepa.uni { background:#fff; }
@@ -2930,7 +3041,7 @@ function apercuTaille(s, b) {   // aperçu en direct pendant qu'on glisse le cur
 function afficherBrut() {
   page.className = donnees.fond === "seyes" ? "seyes" : "";
   page.replaceChildren();
-  let ri = 0;
+  let ri = 0; const gVu = new Set();
   for (const rang of rangees()) {
     if (edition) page.append(inserteur(ri)); ri++;
     const ligne = document.createElement("div"); ligne.className = "rangee";
@@ -2958,12 +3069,14 @@ function afficherBrut() {
         if (b.groupe) { const g = document.createElement("span"); g.textContent = "🔗 " + b.groupe; g.title = "Taille et écriture liées au groupe " + b.groupe; g.style.cssText = "font-weight:700;padding:0 6px"; z.append(g); }
         s.append(z);
       }
-      if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id)) {   // petit curseur de taille, utilisable en lecture
+      if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id) && !(b.groupe && gVu.has(b.groupe))) {   // petit curseur de taille, utilisable en lecture (un seul par groupe de blocs liés)
+        if (b.groupe) gVu.add(b.groupe);
         const red = REDUIT.includes(b.type), mn = red ? 20 : 40, mx = red ? 100 : 400;
-        const w = document.createElement("div"); w.className = "curseur";
-        const r = document.createElement("input"); r.type = "range"; r.min = mn; r.max = mx; r.step = red ? 5 : 10; r.value = Math.max(mn, Math.min(mx, b.zoom || 100));
+        const w = document.createElement("div"); w.className = "curseur" + (red ? "" : " fin");
+        if (b.groupe) { const g = document.createElement("span"); g.className = "lg"; g.textContent = "🔗"; g.title = "Taille commune au groupe " + b.groupe; w.append(g); }
+        const r = document.createElement("input"); r.type = "range"; r.min = mn; r.max = mx; r.step = 5; r.value = Math.max(mn, Math.min(mx, b.zoom || 100));
         r.title = "Taille de ce bloc"; r.setAttribute("aria-label", "Taille de ce bloc");
-        r.oninput = () => { b.zoom = +r.value; apercuTaille(s, b); };
+        r.oninput = () => { b.zoom = +r.value; syncGroupe(b); for (const x of [b, ...dansGroupe(b)]) { const sx = page.querySelector(`.bloc[data-id="${x.id}"]`); if (sx) apercuTaille(sx, x); } };
         r.onchange = () => { syncGroupe(b); afficher(); sauver(jour, ""); };
         r.onclick = ev => ev.stopPropagation();
         w.append(r); s.append(w);
@@ -3105,6 +3218,27 @@ $("#barre-fenetre").onpointerdown = e => {
   const fin = () => { removeEventListener("pointermove", bouge); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin); };
   addEventListener("pointermove", bouge); addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
 };
+function boutonDrive(types, auSucces) {   // « ☁️ Envoyer vers Google Drive » : dépose le fichier dans Drive et renvoie le lien de partage
+  const w = document.createElement("div"); w.className = "champ-local";
+  let gd = null; try { gd = parent.JR && parent.JR.gd; } catch (_) { }
+  const t = document.createElement("label"); t.textContent = "Fichier de cet appareil → lien de partage Google Drive"; w.append(t);
+  if (!gd || !gd.id()) { const m = document.createElement("div"); m.style.cssText = "font-size:.85em;color:#6b7690"; m.textContent = "Google Drive n'est pas configuré (Paramètres › Google Drive)."; w.append(m); return w; }
+  const f = document.createElement("input"); f.type = "file"; f.accept = types; f.hidden = true; w.append(f);
+  const b = document.createElement("button"); b.type = "button"; w.append(b);
+  const maj = () => { b.textContent = gd.ok() ? "☁️ Envoyer un fichier vers Drive…" : "🔑 Se connecter à Google"; };
+  maj();
+  b.onclick = async () => {
+    if (!gd.ok()) { try { b.disabled = true; b.textContent = "Connexion…"; await gd.connect(); etat("Connecté à Google ✓"); } catch (e) { etat(e.message); } b.disabled = false; maj(); return; }
+    f.value = ""; f.click();
+  };
+  f.onchange = async () => {
+    const fic = f.files && f.files[0]; if (!fic) return;
+    b.disabled = true; b.textContent = "Envoi en cours…"; etat("Envoi de « " + fic.name + " » vers Drive…");
+    try { const url = await gd.upload(fic); etat("Fichier envoyé, lien ajouté ✓"); auSucces(url, fic); }
+    catch (e) { etat(e.message === "expire" ? "La connexion Google a expiré : reconnecte-toi puis recommence" : e.message); b.disabled = false; maj(); }
+  };
+  return w;
+}
 function reglages() {
   const b = donnees.blocs.find(x => x.id === choisi);
   $("#reglages").hidden = !b;
@@ -3120,9 +3254,9 @@ function reglages() {
     bloc.append(f);
     if (b.cle) { const x = document.createElement("button"); x.textContent = "Retirer l'image de l'appareil"; x.onclick = () => { delete b.cle; change(); afficher(); reglages(); }; bloc.append(x); }
     $("#champs").append(bloc);
-    champ("…ou lien de l'image (visible sur tous les appareils)", "url", "url"); champ("Description (facultatif)", "description", "text");
+    champ("…ou lien de l'image (visible sur tous les appareils)", "url", "url"); $("#champs").append(boutonDrive("image/*", url => { b.url = url; delete b.cle; change(); afficher(); reglages(); })); champ("Description (facultatif)", "description", "text");
   }
-  if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); champ("Texte du bouton", "libelle", "text"); }
+  if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); $("#champs").append(boutonDrive("application/pdf,.pdf", (url, fic) => { b.url = url; if (!b.libelle) b.libelle = fic.name.replace(/\.[^.]+$/, ""); change(); afficher(); reglages(); })); champ("Texte du bouton", "libelle", "text"); }
   if (b.type === "sep") { champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
   if (["texte", "titre"].includes(b.type)) {
     champ("Présentation", "type", "liste", [["texte", "Texte (plusieurs lignes)"], ["titre", "Titre (une ligne, marge au-dessus, lien possible)"]]);
@@ -3149,7 +3283,8 @@ function reglages() {
         bt("↑", () => { [b.liens[i - 1], b.liens[i]] = [b.liens[i], b.liens[i - 1]]; change(); afficher(); dessiner(); }, i === 0);
         bt("↓", () => { [b.liens[i + 1], b.liens[i]] = [b.liens[i], b.liens[i + 1]]; change(); afficher(); dessiner(); }, i === b.liens.length - 1);
         bt("🗑️ Retirer", () => { b.liens.splice(i, 1); change(); afficher(); dessiner(); });
-        r.append(lib, url, k, act); zone.append(r);
+        const dv = boutonDrive("*/*", (u, fic) => { q.url = u; if (!q.lib || q.lib === "Nouveau lien") q.lib = fic.name.replace(/\.[^.]+$/, ""); if (/\.pdf$/i.test(fic.name)) q.kind = "pdf"; change(); afficher(); dessiner(); });
+        r.append(lib, url, dv, k, act); zone.append(r);
       });
       const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "＋ Ajouter un bouton"; plus.onclick = () => { b.liens.push({ lib: "Nouveau lien", url: "", kind: "web" }); change(); afficher(); dessiner(); }; zone.append(plus);
     };
