@@ -3199,6 +3199,7 @@ function placerFenetre() {
   fenetrePour = choisi; f.style.top = f.style.bottom = ""; f.scrollTop = 0;
   const r = page.querySelector(".choisi")?.getBoundingClientRect();
   f.classList.toggle("en-haut", !!r && r.top + Math.min(r.height, innerHeight) / 2 > innerHeight / 2);
+  if (!surTelephone()) requestAnimationFrame(() => { const pn = $("#panneau"); if (!f.hidden) pn.scrollTo({ top: Math.max(0, f.offsetTop - 8), behavior: "smooth" }); });   // ordinateur / tableau : le panneau défile jusqu'à « Modifier le bloc »
 }
 $("#menu").onclick = () => {
   const ouvrir = !$("#panneau").classList.contains("menu-ouvert");
