@@ -1468,9 +1468,10 @@ function suiviCard() {   // « Suivi annuel » : en bas de l'analyse, à l'écra
   return `<div class="card" id="suivi-an"><div class="row"><h2 class="sp" style="margin:0">📈 Suivi annuel${sid ? " · " + esc(stud(sid).name) : " de la classe"}</h2><button class="chip ${pick ? "on" : ""}" data-act="suiviPick">⚙️ Compétences suivies (${sel.length})</button></div>${picker}
     <div class="chips" style="margin:8px 0"><button class="chip ${!all ? "on" : ""}" data-act="suiviAll" data-v="0">1re et dernière note</button><button class="chip ${all ? "on" : ""}" data-act="suiviAll" data-v="1">Toutes les notes</button></div>${body}<p class="muted" style="margin-top:8px">⛔ = évaluation exclue des moyennes, mais conservée ici pour suivre la progression. Ce bloc n'apparaît pas sur les PDF. Seules les compétences présentes sur plusieurs périodes (ex. P1 P2 P3) peuvent être suivies.</p></div>`;
 }
+const vieOn = it => !(S.vieOff || []).includes(it.id);   // compteurs de vie de classe affichés dans les analyses élèves (réglage dans Paramètres)
 function modTotals(sid) {   // total par module et par ligne
   const r = {};
-  ["sons", "ecriture", "vie"].forEach(mod => r[mod] = S.items[mod].map(it => ({ name: it.name, v: tot(sid, mod, it.id), c: mean(counted().map(s => tot(s.id, mod, it.id))) })));
+  ["sons", "ecriture", "vie"].forEach(mod => r[mod] = S.items[mod].map(it => ({ id: it.id, name: it.name, v: tot(sid, mod, it.id), c: mean(counted().map(s => tot(s.id, mod, it.id))) })));
   return r;
 }
 function lineHtml(label, v, c, sub, auto) {
@@ -1589,9 +1590,10 @@ function bilanEleve(sid) {
     cards.push(`<div class="bcard"><div class="bch bclick" data-mdl="cnt|vie" title="Cliquer pour voir le détail de la vie de classe"><b>🧭 Comportement</b></div>${rows}</div>`);
   }
   const T = modTotals(sid), box = (title, key, ico2) => {
-    const L = key === "matos" ? S.items.matos.map(it => ({ name: it.name, v: tot(sid, "matos", it.id), c: mean(counted().map(x => tot(x.id, "matos", it.id))) })) : T[key];
+    let L = key === "matos" ? S.items.matos.map(it => ({ name: it.name, v: tot(sid, "matos", it.id), c: mean(counted().map(x => tot(x.id, "matos", it.id))) })) : T[key];
+    if (key === "vie") L = L.filter(vieOn);
     if (!L.length) return "";
-    const totals = counted().map(x => (key === "matos" ? S.items.matos : S.items[key]).reduce((a, it) => a + tot(x.id, key, it.id), 0));
+    const totals = counted().map(x => (key === "matos" ? S.items.matos : S.items[key]).filter(it => key !== "vie" || vieOn(it)).reduce((a, it) => a + tot(x.id, key, it.id), 0));
     const mine = L.reduce((a, x) => a + x.v, 0), cm = mean(totals) || 0, mx = Math.max(1, mine, ...totals);
     const lv = cm === 0 ? (mine === 0 ? "g" : "r") : mine <= cm ? "g" : mine <= cm * 1.5 ? "o" : "r";   // moins = mieux
     const cur = `<div class="bcur2" title="L'élève par rapport à la moyenne de la classe (repère noir)">${barSvg(mine / mx * 100, cm / mx * 100, lv, 10)}</div>`;
@@ -1612,7 +1614,8 @@ function evRowOf(sid, e) {
 function mdlSum(sid, label, f, cls2) { return `<summary class="${cls2 || ""}"><span class="sl">${esc(label)}</span>${pl2(avgOf(sid, f))}<span class="bc">classe ${fmt(classAvg(f) ?? 0)}</span></summary>`; }
 function mdlCounter(sid, m) {
   const T = modTotals(sid), unit = { sons: "ratés", ecriture: "relevés", vie: "relevés", matos: "prêts" };
-  const L = m === "matos" ? S.items.matos.map(it => ({ name: it.name, v: tot(sid, "matos", it.id), c: mean(counted().map(x => tot(x.id, "matos", it.id))) })) : T[m];
+  let L = m === "matos" ? S.items.matos.map(it => ({ name: it.name, v: tot(sid, "matos", it.id), c: mean(counted().map(x => tot(x.id, "matos", it.id))) })) : T[m];
+  if (m === "vie") L = L.filter(vieOn);
   const colr = x => x.c !== null && x.v > x.c * 1.5 ? "r" : x.c !== null && x.v > x.c ? "o" : "g", rk = { r: 0, o: 1, g: 2 };
   const hit = L.filter(x => x.v > 0).sort((a, b) => rk[colr(a)] - rk[colr(b)] || b.v - a.v), none = L.length - hit.length, total = hit.reduce((a, x) => a + x.v, 0);
   return `<p class="muted" style="margin:0 0 6px">${hit.length ? `${total} ${unit[m]} sur ${hit.length} ligne${hit.length > 1 ? "s" : ""}, classées par couleur : 🔴 bien au-dessus de la moyenne de la classe, 🟠 au-dessus, 🟢 dans la moyenne ; à couleur égale, du plus fréquent au moins fréquent (cumul du trimestre).` : "Rien à signaler pour cet élève."}</p>`
@@ -1759,6 +1762,10 @@ function viewSettings() {
     <div class="card"><h2>🗓️ Semaine et trimestre</h2>
       <p class="muted">Vie de classe et matériel se comptent par semaine (« Fin de semaine » les archive dans le cumul) ; sons et écriture se cumulent sur tout le trimestre. Les analyses utilisent le cumul + la semaine en cours.</p>
       <div class="row" style="margin-top:8px"><button class="btn" data-act="newWeek">🧹 Fin de semaine</button><button class="btn" data-act="parents">🖨️ Bilan parents</button><button class="btn dan" data-act="newTerm">Nouveau trimestre…</button></div></div>
+    <div class="card"><h2>🙂 Compteurs affichés dans « Vie de classe » (analyses élèves)</h2>
+      <p class="muted">Coche les compteurs qui apparaissent dans le bloc « Vie de classe » des fiches élèves. Les compteurs décochés restent comptés, ils sont seulement masqués ici.</p>
+      ${((S.items && S.items.vie) || []).map(it => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-vieon="${esc(it.id)}" ${vieOn(it) ? "checked" : ""}> ${esc(it.name)}</label>`).join("") || '<p class="muted">Aucun compteur de vie de classe.</p>'}
+    </div>
     <div class="card"><h2>🧭 Bloc « Comportement » (fiche élève)</h2>
       <p class="muted">Un bloc en plus, au-dessus de « Vie de classe », qui reprend seulement 1 ou 2 compteurs de ton choix. Le bloc « Vie de classe » ne change pas.</p>
       ${[0, 1].map(i => `<label>Compteur ${i + 1}<br><select data-cpt="${i}" style="width:100%"><option value="">— aucun —</option>${((S.items && S.items.vie) || []).map(it => `<option value="${esc(it.id)}" ${(S.cptItems || [])[i] === it.id ? "selected" : ""}>${esc(it.name)}</option>`).join("")}</select></label>`).join("")}
@@ -2364,6 +2371,7 @@ document.addEventListener("change", ev => {
   if (d.jsel) { const [id, k] = d.jsel.split("|"), r = jfind(id); if (!r) return; r.b[k] = t.value; if (k === "subjectId") { r.b.subId = ""; r.b.compId = ""; } if (k === "subId") r.b.compId = ""; save(); return render(); }
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
+  if (d.vieon !== undefined) { S.vieOff = (S.vieOff || []).filter(x => x !== d.vieon); if (!t.checked) S.vieOff.push(d.vieon); save(); return; }
   if (d.cpt !== undefined) { S.cptItems = S.cptItems || ["", ""]; S.cptItems[+d.cpt] = t.value; save(); return; }
   if (t.hasAttribute && t.hasAttribute("data-gdid")) { S.gdriveId = t.value.trim(); save(); if (S.gdriveId) gdLoad().catch(() => { }); return; }
   if (d.trd !== undefined) { S.trimCfg = S.trimCfg || { d: ["", "", ""] }; S.trimCfg.d[+d.trd] = t.value; save(); const r = trimAuto(); render(); if (r) toast("Trimestre changé automatiquement : " + S.trimCur + " (l'ancien est archivé) ✓"); return; }
