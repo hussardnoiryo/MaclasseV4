@@ -1583,11 +1583,12 @@ function bilanEleve(sid) {
   });
   const others = S.subjects.filter(sj => !isDetail(sj.name) && E.some(e => e.subjectId === sj.id));
   if (others.length) cards.push(`<div class="bcard ${others.length > 4 ? "bspan2" : ""}"><div class="bch"><b>Autres matières</b></div><div class="bcols">${others.map(sj => { const f = e => e.subjectId === sj.id; return bRow(sj.name, avgOf(sid, f), classAvg(f), true, false, "subj|" + sj.id); }).join("")}</div></div>`);
+  let cptBox = "";
   const cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
   if (cpt.length) {   // bloc « Comportement » : seulement les compteurs de vie de classe choisis
     const rows = cpt.map(it => { const v = tot(sid, "vie", it.id), all = counted().map(x => tot(x.id, "vie", it.id)), cm = mean(all) || 0, mx = Math.max(1, v, ...all), lv = cm === 0 ? (v === 0 ? "g" : "r") : v <= cm ? "g" : v <= cm * 1.5 ? "o" : "r";
       return `<div class="burow"><span>${esc(it.name)}</span><b>${v}</b></div><div class="bcur2" title="L'élève par rapport à la moyenne de la classe (repère noir)">${barSvg(v / mx * 100, cm / mx * 100, lv, 10)}</div><div class="bmuted" style="margin:2px 0 6px">Moyenne de la classe : ${fmt(cm)}</div>`; }).join("");
-    cards.push(`<div class="bcard"><div class="bch bclick" data-mdl="cnt|vie" title="Cliquer pour voir le détail de la vie de classe"><b>🧭 Comportement</b></div>${rows}</div>`);
+    cptBox = `<div class="bbox bcnt"><h5 class="bclick" data-mdl="cnt|vie" title="Cliquer pour voir le détail de la vie de classe"><span>🧭 Comportement</span><span class="bhint">▾ détail</span></h5>${rows}</div>`;
   }
   const T = modTotals(sid), box = (title, key, ico2) => {
     let L = key === "matos" ? S.items.matos.map(it => ({ name: it.name, v: tot(sid, "matos", it.id), c: mean(counted().map(x => tot(x.id, "matos", it.id))) })) : T[key];
@@ -1599,7 +1600,8 @@ function bilanEleve(sid) {
     const cur = `<div class="bcur2" title="L'élève par rapport à la moyenne de la classe (repère noir)">${barSvg(mine / mx * 100, cm / mx * 100, lv, 10)}</div>`;
     return `<div class="bbox bcnt"><h5 class="bclick" data-mdl="cnt|${key}" title="Cliquer pour voir le détail"><span>${ico2} ${title}</span><span class="bhint">▾ détail</span><span class="bn">${mine}</span></h5>${[...L].filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 4).map(x => `<div class="burow"><span>${esc(x.name)}</span><b>${x.v}</b></div>`).join("") || '<div class="bmuted">Rien à signaler</div>'}${cur}<div class="bmuted" style="margin-top:3px">Moyenne de la classe : ${fmt(cm)}</div>${key === "ecriture" && mirOf(sid) ? `<div class="bmuted" style="margin-top:2px;font-size:.78em">🪞 Miroir : ${esc(mirOf(sid))}</div>` : ""}</div>`;
   };
-  const counters = box("Sons", "sons", "🔊") + box("Écriture", "ecriture", "✍️") + box("Matériel prêté", "matos", "📦") + box("Vie de classe", "vie", "🙂");
+  const sonsBox = box("Sons", "sons", "🔊"); if (sonsBox) cards.push(sonsBox);   // « Sons » prend la place libre à côté des matières
+  const counters = box("Écriture", "ecriture", "✍️") + box("Matériel prêté", "matos", "📦") + box("Vie de classe", "vie", "🙂") + cptBox;
   return `<div class="bil"><div class="bhead"><h1>${esc(s.name)}</h1><span>Bilan de l'élève · ${date}${bilanLib}</span></div>${s.excl ? `<div class="bmuted" style="margin:-6px 0 10px">ℹ️ Cet élève n'est pas compté dans les moyennes de la classe.</div>` : ""}${hero}
     <div class="bgrid2">${pf}${cards.join("")}</div>
     ${counters ? `<div class="bgrid4">${counters}</div>` : ""}
