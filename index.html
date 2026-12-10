@@ -2577,13 +2577,18 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .liens .vide-l { opacity:.6; }
   .rang { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
   fieldset { border:1px solid #c9d1de; border-radius:10px; margin:10px 0; padding:8px 10px; background:#fff; }
+  fieldset.f-jour { background:#e4efff; border-color:#8fb3ea; border-left:6px solid #3d7be0; }
+  fieldset.f-ajout { background:#e2f6e6; border-color:#8cc99a; border-left:6px solid #2f9e4f; }
+  fieldset.f-jour legend { color:#1f55b0; font-weight:800; } fieldset.f-ajout legend { color:#1f7a3a; font-weight:800; }
+  fieldset.f-jour input, fieldset.f-jour select, fieldset.f-ajout button { background:#fff; }
   legend { font-weight:600; }
   label { display:block; margin:8px 0 2px; font-size:.9rem; }
   #panneau input:not([type=checkbox]), #panneau select, #panneau textarea { width:100%; padding:.4em; border:1px solid #bcc6d6; border-radius:6px; background:#fff; }
   #etat { min-height:1.4em; font-size:.9rem; color:#40507a; }
   dialog { border:1px solid #bcc6d6; border-radius:12px; width:min(340px, 92vw); }
   dialog input { width:100%; padding:.5em; margin-bottom:8px; }
-  #reglages { border:1px solid #c9d1de; border-radius:10px; margin:10px 0; padding:8px 10px; background:#fff; }
+  #reglages { border:1px solid #e0b25a; border-left:6px solid #e8890c; border-radius:10px; margin:10px 0; padding:8px 10px; background:#fff1d1; }
+  #reglages input, #reglages select, #reglages textarea { background:#fff; }
   #menu { display:none; }
 
   /* Téléphone : barre en bas et fenêtre flottante */
@@ -2603,6 +2608,9 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     #panneau input, #panneau select, #panneau textarea { font-size:16px; }
     #champs button { min-height:44px; }
   }
+  #reglages.reduit #champs { display:none; }
+  #reglages.voir { opacity:.12; transition:opacity .12s; }
+  #reglages { transition:opacity .2s; }
   #barre-fenetre { display:flex; justify-content:space-between; align-items:center; gap:8px; }
 </style>
 </head>
@@ -2626,7 +2634,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   </div>
   <div id="etat" role="status"></div>
 
-  <fieldset><legend>Journée</legend>
+  <fieldset class="f-jour"><legend>Journée</legend>
     <label for="jour">Date à préparer</label><input type="date" id="jour">
     <label for="fond">Fond de la page</label>
     <select id="fond"><option value="seyes">Lignes Seyès</option><option value="blanc">Blanc</option></select>
@@ -2642,11 +2650,10 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
     <div class="rang"><button id="exporter" title="Télécharge une page web autonome avec les blocs de cette journée">⬇️ Exporter la journée (.html)</button></div>
   </fieldset>
 
-  <fieldset><legend>Ajouter un bloc</legend>
+  <fieldset class="f-ajout"><legend>Ajouter un bloc</legend>
     <div class="rang">
       <button data-ajout="image">Image</button>
-      <button data-ajout="date">Date</button>
-      <button data-ajout="texte">Texte / titre</button>
+      <button data-ajout="texte">📝 Texte (titre ou date au choix)</button>
       <button data-ajout="pour">📅 « Devoirs pour mardi 11/12 »</button>
       <button data-ajout="pdf">PDF</button>
       <button data-ajout="liens">🔗 Boutons de liens</button>
@@ -2660,7 +2667,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   <p id="aide">Faites glisser « ✥ Déplacer » sur un autre bloc : la barre orange indique s'il ira au-dessus, au-dessous, à gauche ou à droite.</p>
 
   <div id="reglages" hidden>
-    <div id="barre-fenetre"><strong>Modifier le bloc</strong><button type="button" id="fermer-bloc" aria-label="Fermer la fenêtre">✕ Fermer</button></div>
+    <div id="barre-fenetre"><strong>Modifier le bloc</strong><span style="display:flex;gap:6px"><button type="button" id="reduire-bloc" aria-label="Réduire la fenêtre" title="Réduire / agrandir la fenêtre pour voir le rendu">▁ Réduire</button><button type="button" id="fermer-bloc" aria-label="Fermer la fenêtre">✕ Fermer</button></span></div>
     <div id="champs"></div>
   </div>
 </aside>
@@ -2728,10 +2735,10 @@ function blocNeuf(type) {
   const b = { id: nouvelId(), type, largeur: 100, accole: false, alignement: "gauche" };
   const ecriture = { police: "cursive", souligne: false, trait: "#d4343c", couleur: "#1b2a6b", fond: "seyes" };
   if (type === "image") Object.assign(b, { url: "", description: "", ecran: false });
-  if (type === "date") Object.assign(b, ecriture, { souligne: true, alignement: "centre" });
-  if (type === "titre") Object.assign(b, ecriture, { texte: "Mathématiques", souligne: true, couleur: "#b3202a" });
-  if (type === "texte") Object.assign(b, ecriture, { texte: "Mon texte" });
-  if (type === "pour") Object.assign(b, ecriture, { type: "titre", texte: "Devoirs pour", auto: true, souligne: true, couleur: "#b3202a" });
+  if (type === "date") Object.assign(b, ecriture, { type: "texte", texte: "", entete: "date", titre: "", couleurEntete: "#1b2a6b", alignEntete: "centre" });
+  if (type === "titre") Object.assign(b, ecriture, { type: "texte", texte: "Mon texte", entete: "titre", titre: "Mathématiques", couleurEntete: "#b3202a", alignEntete: "gauche" });
+  if (type === "texte") Object.assign(b, ecriture, { texte: "Mon texte", entete: "titre", titre: "Mathématiques", couleurEntete: "#b3202a", alignEntete: "gauche" });
+  if (type === "pour") Object.assign(b, ecriture, { type: "texte", texte: "", entete: "pour", titre: "Devoirs pour", couleurEntete: "#b3202a", alignEntete: "gauche" });
   if (type === "cahier") Object.assign(b, { police: "classique", detail: true, zoom: 100 });
   if (type === "agenda") Object.assign(b, { ecran: false });
   if (type === "main") Object.assign(b, { fond: "seyes", lignes: 4, traits: [], zoom: 100 });
@@ -2741,7 +2748,28 @@ function blocNeuf(type) {
   return b;
 }
 /* Reprend aussi les journées créées avec la première version */
+/* Fusion : les anciens blocs « titre » et « date » deviennent l'en-tête d'un bloc texte (celui du même groupe, sinon le bloc devient un texte avec en-tête) */
+function fusionner(d) {
+  const bl = d.blocs, pris = new Set();
+  for (const t of [...bl]) {
+    if (t.type !== "titre" && t.type !== "date") continue;
+    const genre = t.type === "date" ? "date" : (t.auto ? "pour" : "titre"), i = bl.indexOf(t);
+    const ok = x => x.type === "texte" && x.groupe === t.groupe && !pris.has(x.id) && !x.entete && !x.sur;
+    const u = t.groupe ? (bl.find((x, j) => j > i && ok(x)) || bl.find(ok)) : null;
+    const ent = { entete: genre, titre: genre === "date" ? "" : (t.texte || ""), couleurEntete: t.couleur || (genre === "date" ? "#1b2a6b" : "#b3202a"), alignEntete: t.alignement || (genre === "date" ? "centre" : "gauche") };
+    if (t.lien) ent.lienEntete = t.lien;
+    if (u) {
+      pris.add(u.id); Object.assign(u, ent); if (t.ref && !u.ref) u.ref = t.ref;
+      bl.forEach(x => { if (x.sur === t.id) x.sur = u.id; });
+      const nx = bl[i + 1]; if (!t.accole && nx && nx !== u && nx.accole) nx.accole = false;
+      bl.splice(i, 1);
+    } else {
+      Object.assign(t, ent, { type: "texte", texte: "", couleur: "#1b2a6b", souligne: false }); delete t.auto; delete t.lien;
+    }
+  }
+}
 function normaliser(d) {
+  fusionner(d);
   for (const b of d.blocs) {
     if (b.taille) { b.ecran = b.taille === "ecran"; b.largeur = { moyenne: 60, petite: 30 }[b.taille] || 100; delete b.taille; }
     b.largeur = Number(b.largeur) || 100;
@@ -2996,6 +3024,13 @@ function contenuBloc(b) {
     const d = document.createElement("div"); d.className = "sepa " + (b.fond === "blanc" ? "uni" : "seyes"); const h = document.createElement("hr");
     h.style.borderTop = `${b.epaisseur || 3}px ${b.trait === "plein" ? "solid" : b.trait} ${b.couleur}`; d.append(h); return reduit(b, d);
   }
+  if (b.type === "texte" && b.entete) {   // bloc texte avec en-tête (titre, date du jour ou « Devoirs pour… »)
+    const w = document.createElement("div"); w.className = "fusion"; const g = b.entete === "date";
+    const h = { ...b, type: g ? "date" : "titre", texte: b.titre || "", auto: b.entete === "pour", lien: b.lienEntete, souligne: true, couleur: b.couleurEntete || (g ? "#1b2a6b" : "#b3202a"), alignement: b.alignEntete || (g ? "centre" : "gauche"), traits: [], id: b.id + "-e", entete: "" };
+    const dh = contenuBloc(h); dh.classList.add("entete"); dh.style.textAlign = { gauche: "left", centre: "center", droite: "right" }[h.alignement] || "left"; w.append(dh);
+    if (b.texte) w.append(contenuBloc({ ...b, entete: "" }));
+    return w;
+  }
   const d = document.createElement("div");
   d.className = `texte ${b.police} ${b.souligne ? "souligne" : ""} ${b.fond === "seyes" ? "seyes" : "uni"}`;
   d.style.color = b.couleur;
@@ -3018,7 +3053,7 @@ function contenuBloc(b) {
 function caler() {
   const ctx = document.createElement("canvas").getContext("2d");
   page.querySelectorAll(".texte").forEach(d => {
-    const titre = d.closest(".bloc").dataset.type !== "texte";   // titres et date : une ligne libre au-dessus
+    const titre = d.classList.contains("entete") || d.closest(".bloc").dataset.type !== "texte";   // titres et date : une ligne libre au-dessus
     const ligne = d.querySelector(".ligne"), sonde = ligne.querySelector("i");
     const u = ligne.offsetWidth ? parseFloat(getComputedStyle(ligne).lineHeight) / 4 : 0;
     if (!u) return;
@@ -3054,7 +3089,7 @@ function afficher() {
   relMin = setTimeout(() => { page.style.minHeight = ""; }, 3200);
 }
 /* « ＋ Nouveau bloc » entre deux blocs (mode édition) */
-const TYPES_BLOC = [["texte", "📝 Texte / titre"], ["pour", "📅 « Devoirs pour mardi 11/12 »"], ["image", "🖼️ Image"], ["date", "📅 Date"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["liens", "🔗 Boutons de liens (PDF, pages web…)"], ["sep", "➖ Séparateur"]];
+const TYPES_BLOC = [["texte", "📝 Texte (titre ou date au choix)"], ["pour", "📅 « Devoirs pour mardi 11/12 »"], ["image", "🖼️ Image"], ["agenda", "🗓️ Agenda"], ["cahier", "📓 Cahier journal"], ["main", "✍️ Main levée"], ["pdf", "📄 PDF"], ["liens", "🔗 Boutons de liens (PDF, pages web…)"], ["sep", "➖ Séparateur"]];
 function ajouterBloc(type, k) {
   if (!donnees) return; const b = blocNeuf(type), l = rangees(); l.splice(k, 0, [b]); ranger(l);
   choisi = b.id; change(); afficher(); reglages(); recentrer(true);
@@ -3122,7 +3157,7 @@ function afficherBrut() {
         if (b.groupe) { const g = document.createElement("span"); g.textContent = "🔗 " + b.groupe; g.title = "Taille et écriture liées au groupe " + b.groupe; g.style.cssText = "font-weight:700;padding:0 6px"; z.append(g); }
         s.append(z);
       }
-      if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id) && !(b.groupe && gVu.has(b.groupe))) {   // petit curseur de taille, utilisable en lecture (un seul par groupe de blocs liés)
+      if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id) && !sup && !(b.groupe && gVu.has(b.groupe))) {   // petit curseur de taille, utilisable en lecture (un seul par groupe de blocs liés)
         if (b.groupe) gVu.add(b.groupe);
         const red = REDUIT.includes(b.type), mn = red ? 20 : 40, mx = red ? 100 : 400;
         const w = document.createElement("div"); w.className = "curseur" + (red ? "" : " fin");
@@ -3284,7 +3319,7 @@ function champ(libelle, cle, type, options) {
   else if (type === "lignes") { e.type = "range"; e.min = 1; e.max = 16; e.step = 1; }
   else if (type === "zoom") { e.type = "range"; e.min = 40; e.max = 400; e.step = 10; }
   else { e.type = type; if (type === "range") { e.min = 15; e.max = 100; e.step = 1; } }
-  if (type === "checkbox") e.checked = b[cle]; else e.value = type === "zoom" ? (b[cle] || 100) : b[cle];
+  if (type === "checkbox") e.checked = b[cle]; else e.value = type === "zoom" ? (b[cle] || 100) : (b[cle] ?? "");
   e.oninput = () => { b[cle] = type === "checkbox" ? e.checked : type === "range" || type === "zoom" || type === "lignes" || cle === "epaisseur" ? Number(e.value) : e.value; if (cle === "groupe") { adopterGroupe(b); syncGroupe(b); reglages(); } else if (PARTAGE.includes(cle)) syncGroupe(b); change(); afficher(); recentrer(); };
   $("#champs").append(l, e);
 }
@@ -3301,7 +3336,7 @@ function placerFenetre() {
   if (!choisi) { fenetrePour = null; return; }
   menu(false);
   if (fenetrePour === choisi) return;
-  fenetrePour = choisi; f.style.top = f.style.bottom = ""; f.scrollTop = 0;
+  fenetrePour = choisi; f.style.top = f.style.bottom = ""; f.scrollTop = 0; f.classList.remove("reduit"); $("#reduire-bloc").textContent = "▁ Réduire";
   const r = page.querySelector(".choisi")?.getBoundingClientRect();
   f.classList.toggle("en-haut", !!r && r.top + Math.min(r.height, innerHeight) / 2 > innerHeight / 2);
   if (!surTelephone()) requestAnimationFrame(() => { const pn = $("#panneau"); if (!f.hidden) pn.scrollTo({ top: Math.max(0, f.offsetTop - 8), behavior: "smooth" }); });   // ordinateur / tableau : le panneau défile jusqu'à « Modifier le bloc »
@@ -3310,6 +3345,11 @@ $("#menu").onclick = () => {
   const ouvrir = !$("#panneau").classList.contains("menu-ouvert");
   menu(ouvrir);
 };
+$("#reduire-bloc").onclick = () => { const f = $("#reglages"), r = f.classList.toggle("reduit"); $("#reduire-bloc").textContent = r ? "▔ Agrandir" : "▁ Réduire"; if (r) { f.style.top = ""; } };
+/* Pendant qu'on déplace un curseur de réglage, la fenêtre devient presque transparente : on voit le rendu en direct */
+{ const f = $("#reglages"), fin = () => f.classList.remove("voir");
+  $("#champs").addEventListener("pointerdown", e => { if (e.target.matches("input[type=range]")) f.classList.add("voir"); });
+  addEventListener("pointerup", fin); addEventListener("pointercancel", fin); }
 $("#fermer-bloc").onclick = () => { choisi = null; afficher(); reglages(); };
 /* Pendant la saisie, la fenêtre monte pour ne pas passer sous le clavier */
 $("#champs").addEventListener("focusin", e => {
@@ -3364,11 +3404,14 @@ function reglages() {
   }
   if (b.type === "pdf") { champ("Lien du PDF", "url", "url"); $("#champs").append(boutonDrive("application/pdf,.pdf", (url, fic) => { b.url = url; if (!b.libelle) b.libelle = fic.name.replace(/\.[^.]+$/, ""); change(); afficher(); reglages(); })); champ("Texte du bouton", "libelle", "text"); }
   if (b.type === "sep") { champ("Fond du bloc", "fond", "liste", [["seyes", "Lignes Seyès"], ["blanc", "Blanc"]]); champ("Couleur", "couleur", "color"); champ("Épaisseur", "epaisseur", "liste", [["1", "Fine"], ["3", "Moyenne"], ["6", "Épaisse"], ["10", "Très épaisse"]]); champ("Style", "trait", "liste", [["plein", "Trait plein"], ["dashed", "Tirets"], ["dotted", "Pointillés"], ["double", "Double"]]); }
-  if (["texte", "titre"].includes(b.type)) {
-    champ("Présentation", "type", "liste", [["texte", "Texte (plusieurs lignes)"], ["titre", "Titre (une ligne, marge au-dessus, lien possible)"]]);
-    $("#c-type").addEventListener("input", () => reglages());
+  if (b.type === "texte") {
+    champ("En-tête (au-dessus du texte)", "entete", "liste", [["", "Aucun"], ["titre", "Titre ou matière"], ["date", "Date du jour (soulignée)"], ["pour", "« Devoirs pour… » + prochain jour de classe"]]);
+    $("#c-entete").addEventListener("input", () => { const g = b.entete === "date"; if (b.entete) { b.couleurEntete = g ? "#1b2a6b" : "#b3202a"; b.alignEntete = g ? "centre" : "gauche"; if (b.entete === "pour" && !b.titre) b.titre = "Devoirs pour"; } change(); afficher(); reglages(); });
+    if (b.entete === "titre" || b.entete === "pour") champ(b.entete === "pour" ? "Début de l'en-tête (ex. : Devoirs pour, À faire pour)" : "Titre ou matière", "titre", "text");
+    if (b.entete === "titre") champ("Lien du titre (facultatif)", "lienEntete", "url");
+    if (b.entete) { b.couleurEntete = b.couleurEntete || (b.entete === "date" ? "#1b2a6b" : "#b3202a"); b.alignEntete = b.alignEntete || (b.entete === "date" ? "centre" : "gauche"); champ("Couleur de l'en-tête", "couleurEntete", "color"); champ("Position de l'en-tête", "alignEntete", "liste", [["gauche", "À gauche"], ["centre", "Au centre"], ["droite", "À droite"]]); }
+    champ("Texte (sous l'en-tête)", "texte", "zone");
   }
-  if (b.type === "texte") champ("Texte", "texte", "zone");
   if (b.type === "titre") { champ(b.auto ? "Début du texte (ex. : Devoirs pour, À faire pour)" : "Titre ou matière", "texte", "text"); champ("Ajouter automatiquement le prochain jour de classe (« … mardi 11/12 »)", "auto", "checkbox"); $("#c-auto").addEventListener("input", () => reglages()); champ("Lien du titre (facultatif)", "lien", "url"); }
   const ecritures = [["cursive","Cursive (moderne)"],["trad","Cursive (traditionnelle)"],["script","Script"],["manuscrit","Manuscrite"],["ba_ce","Belle Allure CE (CE1-CE2)"],["ba_cm","Belle Allure CM (fin)"],["ba_cmg","Belle Allure CM (gras)"],["ba_duc","Belle Allure Ductus (sens du tracé)"],["classique","Classique"],["capitales","CAPITALES"]];
   if (b.type === "cahier") { b.jourcj = b.jourcj || "page"; champ("Jour du cahier journal à afficher", "jourcj", "liste", [["page", "Le jour de cette page"], ["auj", "Aujourd'hui"], ["suiv", "Jour de classe suivant la page"], ["prec", "Jour de classe précédent la page"], ["date", "Une date précise…"]]); $("#c-jourcj").addEventListener("change", () => reglages());
@@ -3618,7 +3661,7 @@ function ouvrirIndex() {
   for (const el of blocsAffiches()) {
     const b = donnees && donnees.blocs.find(q => q.id === el.dataset.id); if (!b) continue;
     const t = libelleBloc(b); if (!t) continue; n++;
-    const it = document.createElement("button"); it.className = "it" + (b.type === "titre" ? " ti" : ""); it.textContent = t;
+    const it = document.createElement("button"); it.className = "it" + (b.type === "titre" || b.entete ? " ti" : ""); it.textContent = t;
     it.onclick = () => { box.hidden = true; allerA(scrollY + el.getBoundingClientRect().top - 10); };
     box.append(it);
   }
