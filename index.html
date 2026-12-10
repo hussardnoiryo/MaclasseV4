@@ -622,6 +622,10 @@ let jrAg = { sig: "", url: "" };
 /* Choix du jour préparé / affiché depuis le bandeau de la page Journée */
 function jrChoisir(v) { const f = $("#jrframe"); try { if (v && f && f.contentWindow.choisirJour) return f.contentWindow.choisirJour(v).then(ok => { if (!ok && $("#jrd")) $("#jrd").value = f.contentWindow.jourCourant(); }); } catch (_) {} }
 window.JR = { gd: { id: () => ((S.gdriveId) || "").trim(), ok: gdOk, connect: gdConnect, upload: gdUpload }, sig: () => { const t = JSON.stringify([S.journal, S.jtitles, S.jrec, S.jrecSkip, S.cal, S.jrAgv, S.schoolDays, S.students.map(x => x.birth || ""), today()]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }, nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
+  cahierParts: d => {   // même feuille, mais en morceaux (CSS + HTML) pour l'afficher directement dans la page E.N.I, sans cadre intermédiaire
+    if (!window.__cjCss) window.__cjCss = ":host{all:initial}\n" + [...document.querySelectorAll("style")].map(x => x.textContent).join("\n").replace(/:root/g, ":host")
+      + "\n:host{display:block;width:793.7px;background:#fff;color:#33304a;font-size:16px;line-height:normal}#sheetIn{width:194mm;margin:0 auto;padding:8mm;box-sizing:content-box}.jtab tr.jnow td{background:#fff1a8}.jtab tr.jnow td.jt{background:#ffd43b;-webkit-text-stroke:.5px currentColor}.jtab tr.jnow td:first-child{box-shadow:inset 6px 0 0 #f08c00}";
+    return { css: window.__cjCss, html: journalSheet([d], true) }; },
   cahier: d => {   // feuille d'impression du cahier journal (même mise en page que le PDF), en page autonome
     const css = [...document.querySelectorAll("style")].map(x => x.textContent).join("\n");
     return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${css}</style><style>.jtab tr.jnow td{background:#fff1a8}.jtab tr.jnow td.jt{background:#ffd43b;font-weight:800}.jtab tr.jnow td:first-child{box-shadow:inset 6px 0 0 #f08c00}html,body{margin:0;padding:0;background:#fff;min-height:0;overflow:hidden!important}#sheetIn{width:194mm;margin:0 auto;padding:8mm;box-sizing:content-box}</style></head><body><div id="sheetIn">${journalSheet([d], true)}</div><script>document.addEventListener("click",function(e){var t=e.target.closest("[data-jlk]");if(t&&parent.allerAuNom){e.preventDefault();parent.allerAuNom(t.getAttribute("data-jlk"),"${d}");}});setInterval(function(){try{var id=parent.parent.JR.nowId("${d}");document.querySelectorAll("tr.jnow").forEach(function(r){if(r.getAttribute("data-jgo")!==id)r.classList.remove("jnow");});if(id){var r=document.querySelector('tr[data-jgo="'+id+'"]');if(r)r.classList.add("jnow");}}catch(e){}},20000);</`+`script></body></html>`; },
@@ -2990,7 +2994,19 @@ function contenuBloc(b) {
     const img = new Image(); img.alt = "Agenda du mois"; img.draggable = false; img.src = parent.JR.agenda(jour); return reduit(b, avecEncre(b, img, uImage));
   }
   if (b.type === "cahier") {   // le cahier journal tel qu'il s'imprime en PDF, ajusté à la largeur du bloc
-    const dc = jourCahier(b), wrap = document.createElement("div"), fr = document.createElement("iframe"); fr.className = "cjpdf"; fr.title = "Cahier journal"; wrap.className = "cjwrap"; wrap.append(fr);
+    const dc = jourCahier(b), wrap = document.createElement("div"); wrap.className = "cjwrap";
+    let parts = null; try { parts = parent.JR.cahierParts(dc); } catch (_) {}
+    if (parts && wrap.attachShadow) {   // affichage direct (sans cadre) : net à toute taille, immédiat, hauteur stable
+      const host = document.createElement("div"); host.className = "cjhost"; host._dc = dc; const sr = host.attachShadow({ mode: "open" });
+      const f = cjStyle(parts.css); if (f) sr.adoptedStyleSheets = [f]; else { const st = document.createElement("style"); st.textContent = parts.css; sr.append(st); }
+      const sh = document.createElement("div"); sh.id = "sheetIn"; sh.innerHTML = parts.html; sr.append(sh);
+      sr.addEventListener("click", e => { const t = e.target.closest("[data-jlk]"); if (t) { e.preventDefault(); allerAuNom(t.getAttribute("data-jlk"), dc); } });
+      host.style.pointerEvents = edition ? "none" : "auto"; wrap.append(host); cjHotes.add(host);
+      let z0 = 0; const maj = () => { const w = wrap.clientWidth; if (!w) return; const z = Math.round(w / 793.7 * 1000) / 1000; if (z !== z0) { z0 = z; host.style.zoom = z; } };
+      new ResizeObserver(maj).observe(wrap); maj();
+      return reduit(b, wrap);
+    }
+    const fr = document.createElement("iframe"); fr.className = "cjpdf"; fr.title = "Cahier journal"; wrap.className = "cjwrap"; wrap.append(fr);
     fr.srcdoc = parent.JR.cahier(dc) || "<p>Cahier journal indisponible</p>"; fr.style.pointerEvents = edition ? "none" : "auto";
     fr.scrolling = "no"; fr.style.willChange = "transform";
     let derniere = "";
@@ -3107,6 +3123,15 @@ function ouvrirChoix(k, ancre) {
   m.hidden = false; const r = ancre.getBoundingClientRect(); m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px"; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px";
 }
 let dernierDefil = 0; addEventListener("scroll", () => { dernierDefil = Date.now(); }, { passive: true });
+/* Cahier journal affiché directement : feuille de style partagée + mise à jour de la bande jaune toutes les 20 s */
+const cjHotes = new Set(); let cjFeuille = null;
+function cjStyle(css) { if (cjFeuille && cjFeuille._k === css.length) return cjFeuille; try { const f = new CSSStyleSheet(); f.replaceSync(css); f._k = css.length; return (cjFeuille = f); } catch (_) { return null; } }
+setInterval(() => {
+  for (const h of cjHotes) {
+    if (!h.isConnected) { cjHotes.delete(h); continue; }
+    try { const id = parent.JR.nowId(h._dc), sr = h.shadowRoot; sr.querySelectorAll("tr.jnow").forEach(r => { if (r.getAttribute("data-jgo") !== id) r.classList.remove("jnow"); }); if (id) { const r = sr.querySelector('tr[data-jgo="' + id + '"]'); if (r) r.classList.add("jnow"); } } catch (_) {}
+  }
+}, 20000);
 function apercuTaille(s, b) {   // aperçu en direct pendant qu'on glisse le curseur (la page n'est reconstruite qu'au relâchement)
   const z = b.zoom || 100, c = s.firstElementChild; if (!c) return;
   if (REDUIT.includes(b.type)) { let w = c.classList.contains("zw") ? c : null; if (!w) { if (z >= 100) return; w = document.createElement("div"); w.className = "zw"; s.insertBefore(w, c); w.append(c); } w.style.width = Math.min(100, z) + "%"; }
@@ -3677,7 +3702,9 @@ $("#idx").onclick = () => {   // l'ancien index est remplacé par un accès dire
   const cible = () => {
     for (const e of els) {
       try {
-        const fr = e.querySelector("iframe.cjpdf"), row = fr && fr.contentDocument && fr.contentDocument.querySelector("tr.jnow");
+        const ho = e.querySelector(".cjhost"), fr = e.querySelector("iframe.cjpdf");
+        const row = ho ? ho.shadowRoot.querySelector("tr.jnow") : fr && fr.contentDocument && fr.contentDocument.querySelector("tr.jnow");
+        if (row && ho) return scrollY + row.getBoundingClientRect().top - innerHeight * 0.3;
         if (row) { const R = fr.getBoundingClientRect(), z = fr.offsetHeight ? R.height / fr.offsetHeight : 1, ry = row.getBoundingClientRect(); return scrollY + R.top + ry.top * z - innerHeight * 0.3; }
       } catch (_) {}
     }
