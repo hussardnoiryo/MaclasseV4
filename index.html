@@ -3737,26 +3737,18 @@ $("#idx").onclick = () => {   // l'ancien index est remplacé par un accès dire
   const els = blocsAffiches().filter(e => { const b = donnees && donnees.blocs.find(q => q.id === e.dataset.id); return b && b.type === "cahier"; });
   if (!els.length) { etat("Pas de bloc « cahier journal » sur cette page"); setTimeout(() => etat(""), 2500); return; }
   const apres = els.find(e => e.getBoundingClientRect().top > 40) || els[0];   // plusieurs blocs : le suivant, puis on reboucle
-  /* Cible recalculée à chaque fois : si un bloc cahier affiche le créneau en cours (bande jaune), on va sur cette bande, sinon en haut du bloc */
-  const cible = () => {
-    for (const e of els) {
-      try {
-        const ho = e.querySelector(".cjhost"), fr = e.querySelector("iframe.cjpdf");
-        const row = ho ? ho.shadowRoot.querySelector("tr.jnow") : fr && fr.contentDocument && fr.contentDocument.querySelector("tr.jnow");
-        if (row && ho) return scrollY + row.getBoundingClientRect().top - innerHeight * 0.3;
-        if (row) { const R = fr.getBoundingClientRect(), z = fr.offsetHeight ? R.height / fr.offsetHeight : 1, ry = row.getBoundingClientRect(); return scrollY + R.top + ry.top * z - innerHeight * 0.3; }
-      } catch (_) {}
-    }
-    return scrollY + apres.getBoundingClientRect().top - 10;
-  };
+  /* Le bouton 📓 amène simplement en haut du bloc cahier journal (la bande jaune reste visible pour se repérer, mais la page ne défile plus toute seule vers l'heure en cours) */
+  const cible = () => Math.max(0, Math.round(scrollY + apres.getBoundingClientRect().top - 10));
+  gardeId++;   // annule une éventuelle « remise en place » programmée par un réaffichage
   allerA(cible());
-  /* La page peut encore bouger (images, cahier qui se redimensionne) : on recale la position jusqu'à ce qu'elle soit stable */
-  const dep = scrollY; let n = 0;
+  /* Quand le défilement est arrêté, on ne corrige que si la cible a vraiment bougé (image chargée…), au plus 2 fois */
+  let dern = scrollY, calme = 0, fait = 0; const t0 = Date.now();
   clearInterval(allerAvec); allerAvec = setInterval(() => {
-    n++; const y = Math.max(0, Math.round(cible()));
-    if (Math.abs(y - scrollY) > 12 && Math.abs(scrollY - dep) >= 0) scrollTo({ top: y, behavior: n < 3 ? "smooth" : "auto" });
-    if (n >= 8) clearInterval(allerAvec);
-  }, 450);
+    if (Date.now() - t0 > 3000) return clearInterval(allerAvec);
+    if (Math.abs(scrollY - dern) > 1) { dern = scrollY; calme = 0; return; }
+    if (++calme < 2) return;
+    const y = cible(); if (Math.abs(y - scrollY) > 24 && fait < 2) { fait++; calme = 0; gardeId++; scrollTo({ top: y, behavior: "auto" }); } else if (calme >= 3) clearInterval(allerAvec);
+  }, 150);
 };
 let allerAvec = 0;
 for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => clearInterval(allerAvec), { passive: true });   // si tu reprends la main, on arrête de recaler
