@@ -1499,7 +1499,7 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   const s = stud(sid), pr = s.name.split(" ")[0], A = avg3(sid), parts = [];
   const lv = (v, mat) => v >= 8 ? "très bon trimestre" : v >= 6.5 ? "bon trimestre" : v >= 5 ? "trimestre moyen" : "trimestre difficile";
   const f = A.f, m = A.m;
-  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m)} en mathématiques.`);
+  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m).replace(" trimestre", "")} en mathématiques.`);
   else if (f !== null) parts.push(`${lv(f)} pour ${pr} en Français.`);
   else if (m !== null) parts.push(`${lv(m)} pour ${pr} en mathématiques.`);
   parts[0] = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : "";
@@ -1510,9 +1510,9 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
   if (cpt.length) {
     const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
-    parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * 1.2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * 1.5 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller, nettement au-dessus de la moyenne de la classe.`);
+    parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * 1.2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * 1.5 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
   }
-  const txt = parts.filter(Boolean).join(" ");
+  const txt = parts.filter(Boolean).join("\n");
   return txt || "Pas encore de notes pour cet élève.";
 }
 function synth(sid) {
@@ -1591,32 +1591,46 @@ function fluenceBlock(sid) {
   const evo = L.length > 1 ? `<div><span style="display:inline-block;background:${col[0]};color:${col[1]};border-radius:10px;padding:2px 12px;font-weight:800;font-size:1.45rem;line-height:1.3">${d > 0 ? "▲ +" : d < 0 ? "▼ −" : "＝ "}${fmt(Math.abs(d))}</span><div class="bfs">depuis le ${frDate(L[0].date).slice(0, 5)} (${fmt(first)})</div></div>` : `<div class="bfs">1re mesure</div>`;
   return `<div class="bflu bclick" data-mdl="flu|" title="Cliquer pour voir toutes les mesures"><h5>📖 Fluence <small>mots lus / minute</small></h5><div class="bfrow"><div><span class="bfbig">${fmt(last)}</span> <small>mots/min</small></div>${evo}${cl !== null ? `<div class="bfs">classe :<br><b style="font-size:1.1rem;color:#2b2d42">${fmt(cl)}</b></div>` : ""}</div></div>`;
 }
+const anOn = k => !(S.anHide || []).includes(k);   // blocs affichés dans l'analyse élève (écran ET impression)
+let anCfg = false;
+function anBlockList() {
+  const L = [["hero", "⭕ Cercle de la moyenne"], ["flu", "📖 Fluence"], ["forts", "💪 Points forts"], ["trav", "🎯 À travailler"]];
+  S.subjects.filter(sj => isDetail(sj.name)).forEach(sj => L.push(["subj|" + sj.id, "📚 " + sj.name]));
+  L.push(["others", "📚 Autres matières"], ["sons", "🔊 Sons"], ["ecriture", "✍️ Écriture"], ["matos", "📦 Matériel prêté"], ["vie", "🙂 Vie de classe"], ["cpt", "🧭 Comportement"], ["fiche", "👤 Fiche de l'élève"]);
+  return L;
+}
+function anCfgPanel() {
+  const L = anBlockList(), off = (S.anHide || []).length;
+  return `<div class="card" style="border-left:4px solid #c9822a"><div class="row"><b class="sp">⚙️ Blocs affichés dans l'analyse élève</b>${off ? `<button class="btn sm" data-act="anAll">Tout afficher</button>` : ""}</div><p class="muted" style="margin:4px 0 8px">Touche un bloc pour l'afficher ou le masquer. Ce réglage s'applique à l'écran et à l'impression (fiche d'un élève ou de tous les élèves).</p><div class="chips">${L.map(([k, n]) => `<button class="chip ${anOn(k) ? "on" : ""}" data-anb="${esc(k)}">${anOn(k) ? "✓ " : "✕ "}${esc(n)}</button>`).join("")}</div></div>`;
+}
 function bilanEleve(sid) {
   const s = stud(sid), E = allEvals(), date = new Date().toLocaleDateString("fr-FR");
   const A3 = avg3(sid), g = A3.g, gc = mean(counted().map(x => avg3(x.id).g));
   const nEv = E.filter(e => typeof e.grades[sid] === "number").length;
   const C = 2 * Math.PI * 52, col = { g: "#2f9e6b", o: "#c9822a", r: "#d64545", "": "#aab" }[lvl(g)];
-  const flu = fluenceBlock(sid), hero = g === null ? (flu ? `<div class="bhero">${flu}</div>` : "") : `<div class="bhero"><svg viewBox="0 0 120 120" class="bring"><circle cx="60" cy="60" r="52" fill="none" stroke="#e9ebf3" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * g / 10).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="30" font-weight="800" fill="#222">${fmt(g)}</text><text x="60" y="82" text-anchor="middle" font-size="12" fill="#888">/10</text></svg>
+  const flu = anOn("flu") ? fluenceBlock(sid) : "", hero = g === null || !anOn("hero") ? (flu ? `<div class="bhero">${flu}</div>` : "") : `<div class="bhero"><svg viewBox="0 0 120 120" class="bring"><circle cx="60" cy="60" r="52" fill="none" stroke="#e9ebf3" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * g / 10).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="30" font-weight="800" fill="#222">${fmt(g)}</text><text x="60" y="82" text-anchor="middle" font-size="12" fill="#888">/10</text></svg>
     <div><div class="bhl">${pl2(g)} <b>${g >= 7.5 ? "Acquis" : g >= 5 ? "En cours d'acquisition" : "À renforcer"}</b></div><div class="bhs">${[["Maths", A3.m], ["Français", A3.f], ["Autres matières", A3.a]].map(([n, v]) => `${n} ${v === null ? "–" : fmt(v)}`).join(" · ")}</div><div class="bhs">${nEv} évaluation${nEv > 1 ? "s" : ""}${gc !== null ? ` · classe : ${fmt(gc)} (${g - gc >= 0 ? "+" : "−"}${fmt(Math.abs(g - gc))})` : ""}</div></div>${flu}</div>`;
   const U = bilanUnits(sid), forts = U.filter(x => x.v >= 7.5).sort((a, b) => b.v - a.v).slice(0, 3), trav = U.filter(x => x.v < 7.5).sort((a, b) => a.v - b.v).slice(0, 4);
   const urow = x => `<div class="burow"><span>${esc(x.n)}${x.s ? ` <small>· ${esc(x.s)}</small>` : ""}</span>${pl2(x.v)}</div>`;
-  const pf = `<div class="bbox"><h5>💪 Points forts</h5>${forts.map(urow).join("") || '<div class="bmuted">—</div>'}</div><div class="bbox"><h5>🎯 À travailler</h5>${trav.map(urow).join("") || '<div class="bmuted">—</div>'}</div>`;
+  const pf = (anOn("forts") ? `<div class="bbox"><h5>💪 Points forts</h5>${forts.map(urow).join("") || '<div class="bmuted">—</div>'}</div>` : "") + (anOn("trav") ? `<div class="bbox"><h5>🎯 À travailler</h5>${trav.map(urow).join("") || '<div class="bmuted">—</div>'}</div>` : "");
   const cards = [];
   S.subjects.filter(sj => isDetail(sj.name) && E.some(e => e.subjectId === sj.id)).forEach(sj => {
+    if (!anOn("subj|" + sj.id)) return;
     const f = e => e.subjectId === sj.id;
     cards.push(`<div class="bcard"><div class="bch bclick" data-mdl="subj|${sj.id}" title="Cliquer pour voir le détail"><b>${esc(sj.name)}</b><span>${pl2(avgOf(sid, f))} <small>classe ${fmt(classAvg(f) ?? 0)}</small></span></div>${sj.subs.map(sb => { const q = e => e.subjectId === sj.id && e.subId === sb.id; return E.some(q) ? bRow(sb.name, avgOf(sid, q), classAvg(q), true, E.some(e => q(e) && e.auto), "sub|" + sj.id + "|" + sb.id) : ""; }).join("")}</div>`);
   });
   const others = S.subjects.filter(sj => !isDetail(sj.name) && E.some(e => e.subjectId === sj.id));
-  if (others.length) cards.push(`<div class="bcard ${others.length > 4 ? "bspan2" : ""}"><div class="bch"><b>Autres matières</b></div><div class="bcols">${others.map(sj => { const f = e => e.subjectId === sj.id; return bRow(sj.name, avgOf(sid, f), classAvg(f), true, false, "subj|" + sj.id); }).join("")}</div></div>`);
+  if (others.length && anOn("others")) cards.push(`<div class="bcard ${others.length > 4 ? "bspan2" : ""}"><div class="bch"><b>Autres matières</b></div><div class="bcols">${others.map(sj => { const f = e => e.subjectId === sj.id; return bRow(sj.name, avgOf(sid, f), classAvg(f), true, false, "subj|" + sj.id); }).join("")}</div></div>`);
   let cptBox = "";
   const cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
-  if (cpt.length) {   // bloc « Comportement » : seulement les compteurs de vie de classe choisis
+  if (cpt.length && anOn("cpt")) {   // bloc « Comportement » : seulement les compteurs de vie de classe choisis
     const rows = cpt.map(it => { const v = tot(sid, "vie", it.id), all = counted().map(x => tot(x.id, "vie", it.id)), cm = mean(all) || 0, mx = Math.max(1, v, ...all), lv = cm === 0 ? (v === 0 ? "g" : "r") : v <= cm ? "g" : v <= cm * 1.5 ? "o" : "r";
       return `<div class="burow"><span>${esc(it.name)}</span><b>${v}</b></div><div class="bcur2" title="L'élève par rapport à la moyenne de la classe (repère noir)">${barSvg(v / mx * 100, cm / mx * 100, lv, 10)}</div><div class="bmuted" style="margin:2px 0 6px">Moyenne de la classe : ${fmt(cm)}</div>`; }).join("");
     cptBox = `<div class="bbox bcnt"><h5 class="bclick" data-mdl="cnt|vie" title="Cliquer pour voir le détail de la vie de classe"><span>🧭 Comportement</span><span class="bhint">▾ détail</span></h5>${rows}</div>`;
   }
   const T = modTotals(sid), box = (title, key, ico2) => {
     let L = key === "matos" ? S.items.matos.map(it => ({ name: it.name, v: tot(sid, "matos", it.id), c: mean(counted().map(x => tot(x.id, "matos", it.id))) })) : T[key];
+    if (!anOn(key)) return "";
     if (key === "vie") L = L.filter(vieOn);
     if (!L.length) return "";
     const totals = counted().map(x => (key === "matos" ? S.items.matos : S.items[key]).filter(it => key !== "vie" || vieOn(it)).reduce((a, it) => a + tot(x.id, key, it.id), 0));
@@ -1630,7 +1644,7 @@ function bilanEleve(sid) {
   return `<div class="bil"><div class="bhead"><h1>${esc(s.name)}</h1><span>Bilan de l'élève · ${date}${bilanLib}</span></div>${s.excl ? `<div class="bmuted" style="margin:-6px 0 10px">ℹ️ Cet élève n'est pas compté dans les moyennes de la classe.</div>` : ""}${hero}
     <div class="bgrid2">${pf}${cards.join("")}</div>
     ${counters ? `<div class="bgrid4">${counters}</div>` : ""}
-    ${bilanSansFiche ? "" : fichBlock(sid)}
+    ${bilanSansFiche || !anOn("fiche") ? "" : fichBlock(sid)}
     <div class="bfoot">Notes ramenées sur 10 · vert : acquis (7,5 et plus) · orange : en cours d'acquisition (5 à 7,5) · rouge : à renforcer (moins de 5) · repère noir : moyenne de la classe.<br>🤖 = note automatique calculée à partir des compteurs (relative à la classe).</div></div>`;
 }
 let mdl = null;   // fenêtre flottante de détail (Analyses › élève) : "cnt|mod", "sub|matière|sous-matière" ou "subj|matière"
@@ -1681,7 +1695,7 @@ function mdlHtml(sid) {
   return `<div class="mdlbg" data-mdl=""></div><div class="mdlbox" role="dialog"><div class="row" style="margin-bottom:8px"><h3 class="sp" style="margin:0">${title} <span class="muted">— ${esc(stud(sid).name)}</span></h3><button class="btn sm" data-mdl="" title="Fermer (Échap)">✕ Fermer</button></div>${body || '<p class="muted">Rien à afficher.</p>'}</div>`;
 }
 function studentHtml(sid) {
-  return `<div class="card">${bilanEleve(sid)}</div><div class="card"><div class="row"><h3 class="sp" style="margin:0">Synthèse écrite</h3><button class="btn sm pri" data-act="copySynth">📋 Copier le texte</button></div><textarea id="synthTxt" rows="7" style="width:100%;margin-top:8px;font:inherit;line-height:1.5">${esc(synthTxt(sid))}</textarea><p class="muted" style="margin-top:4px">Texte modifiable avant de le copier (il se recalcule quand tu changes d'élève ou de période).</p>${autoWarn.length ? autoNote() : ""}</div>${mdlHtml(sid)}`;
+  return `<div class="row" style="margin-bottom:8px"><span class="sp"></span><button class="btn ${anCfg ? "on" : ""}" data-act="anCfg" title="Choisir les blocs affichés (écran et impression)">⚙️ Blocs affichés${(S.anHide || []).length ? " (" + (S.anHide || []).length + " masqué" + ((S.anHide || []).length > 1 ? "s" : "") + ")" : ""}</button></div>${anCfg ? anCfgPanel() : ""}<div class="card">${bilanEleve(sid)}</div><div class="card"><div class="row"><h3 class="sp" style="margin:0">Synthèse écrite</h3><button class="btn sm pri" data-act="copySynth">📋 Copier le texte</button></div><textarea id="synthTxt" rows="7" style="width:100%;margin-top:8px;font:inherit;line-height:1.5">${esc(synthTxt(sid))}</textarea><p class="muted" style="margin-top:4px">Texte modifiable avant de le copier (il se recalcule quand tu changes d'élève ou de période).</p>${autoWarn.length ? autoNote() : ""}</div>${mdlHtml(sid)}`;
 }
 let anCat = "notes";   // catégorie affichée dans l'analyse de la classe
 function classCounters(m) {   // tableau d'une catégorie de compteurs : une colonne par ligne (item) + total
@@ -2077,6 +2091,8 @@ const actions = {
   classComps() { classComps = !classComps; delete sorts.class; render(); },
   ficheTable() { ficheTable = !ficheTable; render(); },
   print() { printMode = ""; printTrim = trimKeyView(); withTrim(printTrim, buildSheet); window.print(); },
+  anCfg() { anCfg = !anCfg; render(); },
+  anAll() { S.anHide = []; save(); render(); },
   paToggle() { paOpen = !paOpen; render(); },
   printBilans() {
     if (!S.students.length) return toast("Ajoute d'abord des élèves");
@@ -2160,7 +2176,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-antrim],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
@@ -2190,6 +2206,7 @@ document.addEventListener("click", ev => {
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
   if (d.antrim) { anTrim = d.antrim; return render(); }
+  if (d.anb) { const h = S.anHide || (S.anHide = []), i = h.indexOf(d.anb); if (i < 0) h.push(d.anb); else h.splice(i, 1); save(); return render(); }
   if (d.an) { anSel = d.an; mdl = null; return render(); }
   if (d.edit) { const e = S.evals.find(x => x.id === d.edit); if (e) { draft = { subjectId: e.subjectId, subId: e.subId, compId: e.compId || "", per: e.per || "", label: e.label, date: e.date, max: e.max, maxs: { ...(e.maxs || {}) }, coef: e.coef ?? 1, excl: !!e.excl, grades: { ...e.grades }, editId: e.id, suivi: !!e.suivi, suiviId: e.suivi || "" }; saveDraft(); ntab = "saisie"; render(); } return; }
   if (d.deval) { if (confirm("Supprimer cette évaluation ?")) { S.evals = S.evals.filter(x => x.id !== d.deval); save(); render(); } return; }
