@@ -589,15 +589,18 @@ function go(p) {
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
 /* La rangée de prénoms garde sa position quand on compte (+1 / −1…), et l'élève sélectionné reste toujours visible */
+let derniereRender = "";
 function render() {
-  const sc = $("#selchips"), x = sc ? sc.scrollLeft : null;
-  renderBrut();
+  /* Les barres de boutons défilantes (élèves, périodes…) gardent leur position quand la page est redessinée ; si le bouton choisi est hors champ, on le recentre */
+  const pos = derniereRender === page ? [...document.querySelectorAll("#main .chips")].map(c => c.scrollLeft) : [];
+  renderBrut(); derniereRender = page;
   try { document.documentElement.style.setProperty("--navh", ($("#nav").offsetHeight - 2) + "px"); } catch (e) { }   // hauteur du bandeau : la barre de date du cahier journal se colle juste dessous
-  const n = $("#selchips"); if (!n) return;
-  if (x !== null) n.scrollLeft = x;
-  const on = n.querySelector(".chip.on"); if (!on) return;
-  const r = on.getBoundingClientRect(), c = n.getBoundingClientRect();
-  if (r.left < c.left || r.right > c.right) n.scrollLeft += (r.left + r.width / 2) - (c.left + c.width / 2);
+  document.querySelectorAll("#main .chips").forEach((n, i) => {
+    if (pos[i] !== undefined) n.scrollLeft = pos[i];
+    const on = n.querySelector(".chip.on"); if (!on || n.scrollWidth <= n.clientWidth + 2) return;
+    const r = on.getBoundingClientRect(), c = n.getBoundingClientRect();
+    if (r.left < c.left || r.right > c.right) n.scrollLeft += (r.left + r.width / 2) - (c.left + c.width / 2);
+  });
 }
 function renderBrut() {
   try { if (trimAuto()) setTimeout(() => toast("Nouveau trimestre démarré automatiquement (" + S.trimCur + ") — l'ancien est archivé ✓"), 300); } catch (e) { console.warn(e); }
@@ -1314,7 +1317,7 @@ function viewFiches() {
   const sid = ficheSel;
   const picker = `<div class="row" style="margin-bottom:12px"><button class="btn" data-nav="fiche|-1">◀</button>
     <select data-selfiche class="sp" style="font-size:1.1rem;font-weight:700;padding:10px">${sorted.map(s => `<option value="${s.id}" ${s.id === sid ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button class="btn" data-nav="fiche|1">▶</button></div>`;
-  if (fmode === "read") return head + `<div class="card">${picker}${S.fields.map(f => { const v = infoOf(sid, f.id), vv = v ? (f.type === "tel" ? `<a href="tel:${esc(v.replace(/\s+/g, ""))}">${esc(v)}</a>` : f.type === "email" ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.type === "url" ? `<a href="${esc(fixUrl(v))}" target="_blank" rel="noopener">🔗 Ouvrir le lien</a>` : esc(v)) : '<span class="muted">—</span>'; return `<div id="fr-${f.id}" data-fgo="${f.id}" title="Cliquer pour modifier" style="padding:8px 4px;border-bottom:1px solid var(--bd,#e3e6ee);cursor:pointer"><div class="muted" style="font-size:.85rem">${esc(f.name)}</div><div style="font-weight:600;white-space:pre-wrap">${vv}</div></div>`; }).join("")}</div>`;
+  if (fmode === "read") { const remplis = S.fields.filter(f => String(infoOf(sid, f.id) || "").trim() !== ""); return head + `<div class="card">${picker}${remplis.length ? "" : `<p class="muted">Aucune information renseignée pour cet élève. Clique sur « ✏️ Éditer » pour remplir sa fiche.</p>`}${remplis.map(f => { const v = infoOf(sid, f.id), vv = v ? (f.type === "tel" ? `<a href="tel:${esc(v.replace(/\s+/g, ""))}">${esc(v)}</a>` : f.type === "email" ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.type === "url" ? `<a href="${esc(fixUrl(v))}" target="_blank" rel="noopener">🔗 Ouvrir le lien</a>` : esc(v)) : '<span class="muted">—</span>'; return `<div id="fr-${f.id}" data-fgo="${f.id}" title="Cliquer pour modifier" style="padding:8px 4px;border-bottom:1px solid var(--bd,#e3e6ee);cursor:pointer"><div class="muted" style="font-size:.85rem">${esc(f.name)}</div><div style="font-weight:600;white-space:pre-wrap">${vv}</div></div>`; }).join("")}</div>`; }
   return head + `<div class="card"><div class="row" style="margin-bottom:12px"><button class="btn" data-nav="fiche|-1">◀</button>
     <select data-selfiche class="sp" style="font-size:1.1rem;font-weight:700;padding:10px">${sorted.map(s => `<option value="${s.id}" ${s.id === sid ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><button class="btn" data-nav="fiche|1">▶</button></div>
     ${S.fields.map(f => `<div id="fe-${f.id}" style="margin-bottom:14px"><div class="row" style="margin-bottom:4px"><b class="sp">${esc(f.name)}</b></div>${ficheInput(sid, f)}</div>`).join("")}
