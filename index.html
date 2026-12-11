@@ -1495,6 +1495,26 @@ function notesLines(sid) {
   });
   return h;
 }
+function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
+  const s = stud(sid), pr = s.name.split(" ")[0], A = avg3(sid), parts = [];
+  const lv = (v, mat) => v >= 8 ? "très bon trimestre" : v >= 6.5 ? "bon trimestre" : v >= 5 ? "trimestre moyen" : "trimestre difficile";
+  const f = A.f, m = A.m;
+  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m)} pour ${pr} en mathématiques.`);
+  else if (f !== null) parts.push(`${lv(f)} pour ${pr} en Français.`);
+  else if (m !== null) parts.push(`${lv(m)} pour ${pr} en mathématiques.`);
+  parts[0] = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : "";
+  const U = bilanUnits(sid).sort((a, b) => b.v - a.v), forts = U.filter(x => x.v >= 6).slice(0, 3), faibles = [...U].reverse().filter(x => x.v < 7.5 && !forts.includes(x)).slice(0, 4);
+  if (forts.length) parts.push(`Les domaines dans lesquels ${pr} est le plus en réussite sont : ${forts.map(x => x.n).join(", ")}.`);
+  if (faibles.length) parts.push(`Les domaines dans lesquels ${pr} a plus de difficultés sont : ${faibles.map(x => x.n).join(", ")}.`);
+  let cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
+  if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
+  if (cpt.length) {
+    const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0), det = L.filter(x => x.v > 0).sort((a, b) => b.v - a.v).map(x => `${x.n} (×${x.v})`).join(", ");
+    parts.push("Au niveau du comportement, " + (mine === 0 ? `aucun relevé pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe (${det}).` : mine <= cm * 1.2 ? `le comportement de ${pr} est correct, dans la moyenne de la classe (${det}).` : mine <= cm * 1.5 ? `quelques points de vigilance pour ${pr}, un peu au-dessus de la moyenne de la classe (${det}).` : `le comportement de ${pr} est à surveiller, nettement au-dessus de la moyenne de la classe (${det}).`));
+  }
+  const txt = parts.filter(Boolean).join(" ");
+  return txt || "Pas encore de notes pour cet élève.";
+}
 function synth(sid) {
   const s = stud(sid), items = [], E = allEvals(), first = s.name.split(" ")[0];
   const subs = S.subjects.map(sj => ({ n: sj.name, v: avgOf(sid, e => e.subjectId === sj.id), c: classAvg(e => e.subjectId === sj.id) })).filter(x => x.v !== null);
@@ -1661,7 +1681,7 @@ function mdlHtml(sid) {
   return `<div class="mdlbg" data-mdl=""></div><div class="mdlbox" role="dialog"><div class="row" style="margin-bottom:8px"><h3 class="sp" style="margin:0">${title} <span class="muted">— ${esc(stud(sid).name)}</span></h3><button class="btn sm" data-mdl="" title="Fermer (Échap)">✕ Fermer</button></div>${body || '<p class="muted">Rien à afficher.</p>'}</div>`;
 }
 function studentHtml(sid) {
-  return `<div class="card">${bilanEleve(sid)}</div><div class="card"><h3>Synthèse écrite</h3><ul class="synth">${synth(sid).map(x => `<li>${x}</li>`).join("")}</ul>${autoWarn.length ? autoNote() : ""}</div>${mdlHtml(sid)}`;
+  return `<div class="card">${bilanEleve(sid)}</div><div class="card"><div class="row"><h3 class="sp" style="margin:0">Synthèse écrite</h3><button class="btn sm pri" data-act="copySynth">📋 Copier le texte</button></div><textarea id="synthTxt" rows="7" style="width:100%;margin-top:8px;font:inherit;line-height:1.5">${esc(synthTxt(sid))}</textarea><p class="muted" style="margin-top:4px">Texte modifiable avant de le copier (il se recalcule quand tu changes d'élève ou de période).</p>${autoWarn.length ? autoNote() : ""}</div>${mdlHtml(sid)}`;
 }
 let anCat = "notes";   // catégorie affichée dans l'analyse de la classe
 function classCounters(m) {   // tableau d'une catégorie de compteurs : une colonne par ligne (item) + total
@@ -2112,6 +2132,7 @@ const actions = {
   },
   json() { download("classe-ce1-" + today() + ".json", JSON.stringify(S, null, 2)); },
   import() { $("#imp").click(); },
+  copySynth() { const t = $("#synthTxt"); if (!t) return; (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast("Texte copié ✓"), () => { t.select(); document.execCommand("copy"); toast("Texte copié ✓"); }); },
   copySql() { (navigator.clipboard ? navigator.clipboard.writeText(SQL) : Promise.reject()).then(() => toast("Script copié ✓"), () => { const p = document.querySelector("pre.sql"); const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Sélectionné : copie avec Ctrl+C"); }); },
   async cfgSave() {
     cfg = { url: $("#c-url").value.trim(), key: $("#c-key").value.trim(), code: $("#c-code").value.trim(), rev: cfg.code === $("#c-code").value.trim() ? cfg.rev : 0, remember: cfg.remember };
