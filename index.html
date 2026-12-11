@@ -844,11 +844,37 @@ function suiviClass(g) {
 }
 const dlt = d => d === null || d === undefined ? '<span class="muted">–</span>' : Math.abs(d) < 0.25 ? '<b style="color:#667">＝ stable</b>' : d > 0 ? `<b style="color:#1d7a50">▲ +${fmt(d)}</b>` : `<b style="color:#b02a2a">▼ −${fmt(-d)}</b>`;
 const periodsLabel = g => g.ps.length > 1 ? `${g.ps[0]}–${g.ps[g.ps.length - 1]}` : g.ps[0];
+/* ---------- « Travaillé sur la période » : texte à copier-coller ---------- */
+let trP = null, trSj = "all", trEn = true, trEv = false;
+const allPers = () => { const k = new Set(); S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => periodsOf(c).forEach(p => k.add(p))))); return [...k].sort(); };
+function travText() {
+  const keys = allPers(); if (!trP) trP = [keys.includes(curPer()) ? curPer() : (pfPer !== "all" ? pfPer : keys[keys.length - 1] || curPer())];
+  const sel = trP.filter(p => keys.includes(p)).sort(), out = [];
+  S.subjects.filter(sj => trSj === "all" || sj.id === trSj).forEach(sj => {
+    const lines = [];
+    sj.subs.forEach(sb => {
+      const names = (sb.comps || []).filter(c => sel.some(p => { const x = perState(c, p).st; return x === "ab" || x === "ev" || (trEn && x === "en"); })).map(c => baseName(c) + (trEv && sel.some(p => perState(c, p).st === "ev") ? " (évaluée)" : ""));
+      if (names.length) lines.push("- " + sb.name + " : " + [...new Set(names)].join(" ; "));
+    });
+    if (lines.length) out.push(sj.name + "\n" + lines.join("\n"));
+  });
+  return out.join("\n\n");
+}
+function progTrav() {
+  const keys = allPers(); if (!trP) travText();
+  const txt = travText(), lh = txt ? txt.split("\n").length : 1;
+  const chips = keys.length ? keys.map(k => `<button class="chip ${trP.includes(k) ? "on" : ""}" data-ptr="${k}">${trP.includes(k) ? "✓ " : ""}${k}</button>`).join("") : `<span class="muted">Aucune période renseignée dans les compétences (champ « P1, P2… » dans ✏️ Modifier).</span>`;
+  return `<div class="card"><h2 style="margin:0 0 6px">📝 Travaillé sur la période</h2><p class="muted" style="margin:0 0 8px">Liste, par matière, les sous-matières et compétences abordées ou évaluées sur la ou les périodes choisies (coche plusieurs périodes pour faire un trimestre).</p>
+    <div class="chips" style="margin-bottom:8px"><span class="muted" style="align-self:center">Période(s) :</span>${chips}</div>
+    <div class="row" style="margin-bottom:8px;gap:12px"><label>Matière : <select data-pf="trsj"><option value="all">Toutes</option>${S.subjects.map(x => `<option value="${x.id}" ${x.id === trSj ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+      <label><input type="checkbox" data-ptrc="en" ${trEn ? "checked" : ""}> inclure « en cours »</label><label><input type="checkbox" data-ptrc="ev" ${trEv ? "checked" : ""}> préciser « évaluée »</label><span class="sp"></span><button class="btn pri" data-act="copyTrav">📋 Copier le texte</button></div>
+    <textarea id="travTxt" rows="${Math.min(30, lh + 2)}" style="width:100%;font:inherit;line-height:1.5">${esc(txt || "Rien d'abordé sur cette sélection.")}</textarea></div>`;
+}
 function viewProg() {
   if (!pfInit) { pfInit = true; goPerDefault(); }
-  const tabs = `<div class="chips">${[["edit", "✏️ Modifier"], ["mat", "📚 Par matière"], ["per", "🗓️ Par période"]].map(([k, l]) => `<button class="chip ${ptab === k ? "on" : ""}" data-ptab="${k}">${l}</button>`).join("")}</div>`;
+  const tabs = `<div class="chips">${[["edit", "✏️ Modifier"], ["mat", "📚 Par matière"], ["per", "🗓️ Par période"], ["trav", "📝 Travaillé sur la période"]].map(([k, l]) => `<button class="chip ${ptab === k ? "on" : ""}" data-ptab="${k}">${l}</button>`).join("")}</div>`;
   const cp = curPer(), note = ptab === "per" ? `<div class="muted" style="margin:2px 0 6px">📍 Période du moment : <b>${cp}</b>${pfPer !== "all" && pfPer !== cp ? " — aucune compétence prévue en " + cp + ", affichage de " + pfPer : ""}</div>` : "";
-  return tabs + note + (ptab === "edit" ? progEdit() : ptab === "mat" ? progViewCard(progMatiere()) : progViewCard(progPeriode()));
+  return tabs + note + (ptab === "edit" ? progEdit() : ptab === "trav" ? progTrav() : ptab === "mat" ? progViewCard(progMatiere()) : progViewCard(progPeriode()));
 }
 function progEdit() {
   const note = `<div class="card muted">Les matières, sous-matières et compétences sont les mêmes que dans <b>📕 Notes</b> et ⚙️ Paramètres : ce que tu ajoutes ici s'y retrouve tout de suite (et inversement). Une compétence passe en <b style="color:#b02a2a">rouge</b> quand elle est abordée, en <b style="color:#1d7a50">vert</b> quand elle est évaluée — automatiquement si une note lui est rattachée.</div>`;
@@ -2063,7 +2089,7 @@ function evalFromDraft() {
   return { id: draft.editId || uid(), date: draft.date || today(), subjectId: draft.subjectId, subId: draft.subId, compId: draft.compId || "", per: draft.per || "", label: (draft.label || "").trim(), max: +draft.max || 10, maxs: (() => { const o = {}; Object.keys(draft.maxs || {}).forEach(k => { const v = +draft.maxs[k]; if (v > 0 && v !== (+draft.max || 10) && typeof draft.grades[k] === "number") o[k] = v; }); return Object.keys(o).length ? o : undefined; })(), coef: (() => { const c = parseFloat(String(draft.coef ?? 1).replace(",", ".")); return Number.isFinite(c) && c >= 0 ? c : 1; })(), excl: !!draft.excl, grades };
 }
 const actions = {
-  printProg() { if (ptab === "edit") return toast("Choisis « Par matière » ou « Par période »"); printMode = "prog"; buildSheet(); window.print(); },
+  printProg() { if (ptab === "edit" || ptab === "trav") return toast("Choisis « Par matière » ou « Par période »"); printMode = "prog"; buildSheet(); window.print(); },
   printJournalDay() { if (!jviews(jdate).length) return toast("Rien à imprimer pour cette journée"); jprintDays = [jdate]; printMode = "journal"; buildSheet(); window.print(); },
   printJournalWeek() { jprintDays = jWeek(); if (!jprintDays.length) return toast("Aucune journée remplie cette semaine"); printMode = "journal"; buildSheet(); window.print(); },
   copyDay() { /* remplacé par data-jcopy */ },
@@ -2091,6 +2117,7 @@ const actions = {
   classComps() { classComps = !classComps; delete sorts.class; render(); },
   ficheTable() { ficheTable = !ficheTable; render(); },
   print() { printMode = ""; printTrim = trimKeyView(); withTrim(printTrim, buildSheet); window.print(); },
+  copyTrav() { const t = $("#travTxt"); if (!t) return; (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast("Texte copié ✓"), () => { t.select(); document.execCommand("copy"); toast("Texte copié ✓"); }); },
   anCfg() { anCfg = !anCfg; render(); },
   anAll() { S.anHide = []; save(); render(); },
   paToggle() { paOpen = !paOpen; render(); },
@@ -2176,7 +2203,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-antrim],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
@@ -2223,6 +2250,7 @@ document.addEventListener("click", ev => {
   if (d.addcp) { const [a, b] = d.addcp.split("|"), sb = subOf(subj(a), b), i = $("#add-cp-" + b), v = i.value.trim(); if (!v) return; (sb.comps = sb.comps || []).push({ id: uid(), name: v }); save(); return render(); }
   if (d.dcp) { const [a, b, c] = d.dcp.split("|"); if (!confirm("Supprimer cette compétence ? Les évaluations gardent leur intitulé.")) return; const sb = subOf(subj(a), b); sb.comps = sb.comps.filter(x => x.id !== c); S.evals.forEach(e => { if (e.compId === c) e.compId = ""; }); save(); return render(); }
   if (d.addsb) { const i = $("#add-sb-" + d.addsb), v = i.value.trim(); if (!v) return; subj(d.addsb).subs.push({ id: uid(), name: v }); save(); return render(); }
+  if (d.ptr) { trP = trP || []; const i = trP.indexOf(d.ptr); if (i < 0) trP.push(d.ptr); else if (trP.length > 1) trP.splice(i, 1); return render(); }
   if (d.ptab) { ptab = d.ptab; return render(); }
   if (d.tdim || d.tdadd || d.tdfold || d.tddel || d.tdmv || d.tdtop || d.tdnewbtn || d.tdchk || d.tdx || d.tdclear || d.tdsd || d.tdst || d.tdall || d.tdmiss) {
     const T = S.todo, B = id => T.find(x => x.id === id);
@@ -2420,7 +2448,8 @@ document.addEventListener("change", ev => {
   if (d.cpt !== undefined) { S.cptItems = S.cptItems || ["", ""]; S.cptItems[+d.cpt] = t.value; save(); return; }
   if (t.hasAttribute && t.hasAttribute("data-gdid")) { S.gdriveId = t.value.trim(); save(); if (S.gdriveId) gdLoad().catch(() => { }); return; }
   if (d.trd !== undefined) { S.trimCfg = S.trimCfg || { d: ["", "", ""] }; S.trimCfg.d[+d.trd] = t.value; save(); const r = trimAuto(); render(); if (r) toast("Trimestre changé automatiquement : " + S.trimCur + " (l'ancien est archivé) ✓"); return; }
-  if (d.pf) { if (d.pf === "subj") { pfSubj = t.value; pfSb = "all"; } else if (d.pf === "sb") pfSb = t.value; else if (d.pf === "st") pfSt = t.value; else pfPer = t.value; return render(); }
+  if (d.ptrc) { if (d.ptrc === "en") trEn = t.checked; else trEv = t.checked; return render(); }
+  if (d.pf) { if (d.pf === "trsj") trSj = t.value; else if (d.pf === "subj") { pfSubj = t.value; pfSb = "all"; } else if (d.pf === "sb") pfSb = t.value; else if (d.pf === "st") pfSt = t.value; else pfPer = t.value; return render(); }
   if (d.selfiche !== undefined) { ficheSel = t.value; return render(); }
   if (d.fi) { const [s, f] = d.fi.split("|"); ((S.info = S.info || {})[s] = S.info[s] || {})[f] = t.value; save(); if (t.type === "tel" || t.type === "email" || t.type === "url") render(); return; }
   if (d.birth) { const st = stud(d.birth); if (st) { st.birth = t.value || undefined; save(); render(); } return; }
