@@ -1499,18 +1499,18 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   const s = stud(sid), pr = s.name.split(" ")[0], A = avg3(sid), parts = [];
   const lv = (v, mat) => v >= 8 ? "très bon trimestre" : v >= 6.5 ? "bon trimestre" : v >= 5 ? "trimestre moyen" : "trimestre difficile";
   const f = A.f, m = A.m;
-  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m)} pour ${pr} en mathématiques.`);
+  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m)} en mathématiques.`);
   else if (f !== null) parts.push(`${lv(f)} pour ${pr} en Français.`);
   else if (m !== null) parts.push(`${lv(m)} pour ${pr} en mathématiques.`);
   parts[0] = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : "";
   const U = bilanUnits(sid).sort((a, b) => b.v - a.v), forts = U.filter(x => x.v >= 6).slice(0, 3), faibles = [...U].reverse().filter(x => x.v < 7.5 && !forts.includes(x)).slice(0, 4);
   if (forts.length) parts.push(`Les domaines dans lesquels ${pr} est le plus en réussite sont : ${forts.map(x => x.n).join(", ")}.`);
-  if (faibles.length) parts.push(`Les domaines dans lesquels ${pr} a plus de difficultés sont : ${faibles.map(x => x.n).join(", ")}.`);
+  if (faibles.length) parts.push(`Les domaines les plus difficiles sont : ${faibles.map(x => x.n).join(", ")}.`);
   let cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
   if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
   if (cpt.length) {
-    const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0), det = L.filter(x => x.v > 0).sort((a, b) => b.v - a.v).map(x => `${x.n} (×${x.v})`).join(", ");
-    parts.push("Au niveau du comportement, " + (mine === 0 ? `aucun relevé pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe (${det}).` : mine <= cm * 1.2 ? `le comportement de ${pr} est correct, dans la moyenne de la classe (${det}).` : mine <= cm * 1.5 ? `quelques points de vigilance pour ${pr}, un peu au-dessus de la moyenne de la classe (${det}).` : `le comportement de ${pr} est à surveiller, nettement au-dessus de la moyenne de la classe (${det}).`));
+    const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
+    parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * 1.2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * 1.5 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller, nettement au-dessus de la moyenne de la classe.`);
   }
   const txt = parts.filter(Boolean).join(" ");
   return txt || "Pas encore de notes pour cet élève.";
