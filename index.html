@@ -800,8 +800,8 @@ function jabOf(c, p) {   // « abordée » automatique : un bloc du cahier journ
 }
 function perState(c, p) {
   const first = keysOf(c)[0], ev = compEvals(c).filter(e => (e.per || first) === p);
-  const mev = !!((c.evP || {})[p] || (p === first && c.ev)), mab0 = !!((c.abP || {})[p] || (p === first && c.ab)), men = !!(c.enP || {})[p], aut = jabOf(c, p);
-  return { st: (ev.length || mev) ? "ev" : mab0 ? "ab" : men ? "en" : aut ? "ab" : "no", auto: ev.length > 0, n: ev.length, last: ev.map(e => e.date).sort().pop() || "" };
+  const mev = !!((c.evP || {})[p] || (p === first && c.ev)), mab0 = !!((c.abP || {})[p] || (p === first && c.ab)), men = !!(c.enP || {})[p], aut = jabOf(c, p) && !(c.noJ || {})[p];
+  return { st: (ev.length || mev) ? "ev" : mab0 ? "ab" : (men || aut) ? "en" : "no", auto: ev.length > 0, n: ev.length, last: ev.map(e => e.date).sort().pop() || "" };
 }
 function compStatus(c, p) {
   if (p) return perState(c, p);
@@ -889,7 +889,7 @@ function progEdit() {
           ${op ? cs.map((c, k) => { const s = compStatus(c); return `<div class="pcomp ${s.st}" id="pe-${c.id}"><span class="pmv">${mvBtns("cp", sj.id + "|" + sb.id + "|" + c.id, k, cs.length)}</span>
             <input type="text" class="sp pnm" value="${esc(c.name)}" data-pn="cp|${sj.id}|${sb.id}|${c.id}">
             <input type="text" class="pper" value="${esc(c.per || "")}" placeholder="P1" title="Période(s) : P1, P2, P3… (champ libre)" data-pper="${c.id}">
-<span class="pbts">${keysOf(c).map(p => { const x = perState(c, p); return `<span class="pgrp ${x.st}">${p === "—" ? "" : `<b>${p}</b>`}<button class="chip ${x.st === "en" ? "on" : ""}" style="padding:4px 9px" data-pen="${c.id}|${p}" title="Compétence en cours d'apprentissage">En cours</button><button class="chip ${x.st === "ab" || x.st === "ev" ? "on" : ""}" style="padding:4px 9px" data-pab="${c.id}|${p}" title="Compétence abordée">Abordé</button><button class="chip ${x.st === "ev" ? "on" : ""}" style="padding:4px 9px" data-pev="${c.id}|${p}" title="${x.auto ? "Évaluée automatiquement : une note est rattachée (période " + p + ")" : "Marquer comme évaluée"}">${x.auto ? "Évalué ⚙" : "Évalué"}</button></span>`; }).join("")}</span>
+<span class="pbts">${keysOf(c).map(p => { const x = perState(c, p); return `<span class="pgrp ${x.st}">${p === "—" ? "" : `<b>${p}</b>`}<button class="chip ${x.st === "en" ? "on" : ""}" style="padding:4px 9px" data-pen="${c.id}|${p}" title="${x.st === "en" && !(c.enP || {})[p] ? "En cours automatiquement : un bloc du cahier journal lui est rattaché. Clique pour désactiver." : "Compétence en cours d'apprentissage"}">${x.st === "en" && !(c.enP || {})[p] ? "En cours ⚙" : "En cours"}</button><button class="chip ${x.st === "ab" || x.st === "ev" ? "on" : ""}" style="padding:4px 9px" data-pab="${c.id}|${p}" title="Compétence abordée">Abordé</button><button class="chip ${x.st === "ev" ? "on" : ""}" style="padding:4px 9px" data-pev="${c.id}|${p}" title="${x.auto ? "Évaluée automatiquement : une note est rattachée (période " + p + ")" : "Marquer comme évaluée"}">${x.auto ? "Évalué ⚙" : "Évalué"}</button></span>`; }).join("")}</span>
             <button class="chip ${c.url ? "on" : ""}" style="padding:4px 9px" data-plink="${c.id}" title="${c.url ? esc(c.url) : "Ajouter un lien vers une ressource"}">🔗${c.url ? "" : " Lien"}</button>${c.url ? `<a class="plk" href="${esc(c.url)}" target="_blank" rel="noopener" title="Ouvrir le lien">↗</a>` : ""}<button class="btn sm dan" data-pdel="cp|${sj.id}|${sb.id}|${c.id}">✕</button></div>`; }).join("") + `<div class="row" style="margin:6px 0 0 8px"><input type="text" id="add-p-cp-${sb.id}" placeholder="Nouvelle compétence" class="sp"><button class="btn sm pri" data-padd="cp|${sj.id}|${sb.id}">+ Compétence</button></div>` : ""}</div>`;
       }).join("") + `<div class="row" style="margin-top:8px"><input type="text" id="add-p-sb-${sj.id}" placeholder="Nouvelle sous-matière" class="sp"><button class="btn sm" data-padd="sb|${sj.id}">+ Sous-matière</button></div>` : ""}</div>`;
   }).join("");
@@ -2357,13 +2357,14 @@ document.addEventListener("click", ev => {
   if (d.pen) { const [cid, p] = d.pen.split("|"), c = findComp(cid); if (!c) return; c.abP = c.abP || {}; c.enP = c.enP || {}; const x = perState(c, p);
     if (x.st === "ev") return toast(x.auto ? "Déjà évaluée (une note lui est rattachée)" : "Retire d'abord « Évalué »");
     const first = keysOf(c)[0]; if (c.ab) { c.abP[first] = 1; delete c.ab; }
-    if (c.enP[p]) delete c.enP[p]; else { c.enP[p] = 1; c.abP[p] = 0; } save(); return render(); }
+    if (x.st === "en") { delete c.enP[p]; if (jabOf(c, p)) { c.noJ = c.noJ || {}; c.noJ[p] = 1; } }   // désactive aussi le « en cours » automatique venu du cahier journal
+    else { c.enP[p] = 1; c.abP[p] = 0; if (c.noJ) delete c.noJ[p]; } save(); return render(); }
   if (d.pab || d.pev) {
     const [cid, p] = (d.pab || d.pev).split("|"), c = findComp(cid); if (!c) return;
     const first = keysOf(c)[0]; c.abP = c.abP || {}; c.evP = c.evP || {};
     if (c.ab) { c.abP[first] = 1; delete c.ab; } if (c.ev) { c.evP[first] = 1; delete c.ev; }
     const x = perState(c, p);
-    if (d.pab) { if (jabOf(c, p) && !c.abP[p] && !(c.enP || {})[p]) return toast("Abordée automatiquement : un bloc du cahier journal lui est rattaché"); if (x.st === "ev") return toast(x.auto ? "Déjà évaluée (une note lui est rattachée)" : "Retire d'abord « Évalué »"); c.abP[p] = c.abP[p] ? 0 : 1; if (c.abP[p] && c.enP) delete c.enP[p]; }
+    if (d.pab) { if (c.noJ) delete c.noJ[p]; if (x.st === "ev") return toast(x.auto ? "Déjà évaluée (une note lui est rattachée)" : "Retire d'abord « Évalué »"); c.abP[p] = c.abP[p] ? 0 : 1; if (c.abP[p] && c.enP) delete c.enP[p]; }
     else { if (x.auto) return toast("Évaluée automatiquement : une note est rattachée à cette compétence"); c.evP[p] = c.evP[p] ? 0 : 1; if (c.evP[p]) { c.abP[p] = 1; if (c.enP) delete c.enP[p]; } }
     save(); return render();
   }
