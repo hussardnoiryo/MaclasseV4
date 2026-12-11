@@ -3581,8 +3581,19 @@ window.allerAuNom = async (nom, jr) => {   // depuis le cahier journal : ouvre l
   /* Les blocs (cahier, images…) se dimensionnent après coup : on revise la cible jusqu'à ce que la mise en page soit stable, sauf si on fait défiler soi-même */
   let main = false; const stop = () => { main = true; };
   ["wheel", "touchstart", "keydown"].forEach(k => addEventListener(k, stop, { once: true, passive: true }));
-  const vise = (doux) => { const el = trouve(); if (!el || main) return; const y = Math.max(0, Math.round(scrollY + el.getBoundingClientRect().top - 10)); if (Math.abs(y - scrollY) < 3) return; if (doux) allerA(y); else scrollTo(0, y); };
-  vise(true); [350, 800, 1500, 2600].forEach(t => setTimeout(() => vise(false), t));
+  const cible = () => { const el = trouve(); return el ? Math.max(0, Math.round(scrollY + el.getBoundingClientRect().top - 10)) : null; };
+  const y0 = cible(); if (y0 === null) return false;
+  gardeId++;   // annule la « remise en place » programmée par le dernier réaffichage de la page : c'est elle qui ramenait la page vers le cahier (allers-retours)
+  allerA(y0);
+  /* On ne touche plus à la page tant que le défilement est en cours (sinon : sauts, allers-retours). Quand il est arrêté, on ne corrige que si la cible a vraiment bougé (image chargée…) */
+  let dern = scrollY, calme = 0, fait = 0; const t0 = Date.now();
+  const iv = setInterval(() => {
+    if (main || Date.now() - t0 > 4000) return clearInterval(iv);
+    if (Math.abs(scrollY - dern) > 1) { dern = scrollY; calme = 0; return; }
+    if (++calme < 2) return;                       // arrêté depuis ~300 ms
+    const y = cible(); if (y === null) return clearInterval(iv);
+    if (Math.abs(y - scrollY) > 24 && fait < 3) { fait++; gardeId++; calme = 0; dern = scrollY; scrollTo({ top: y, behavior: "auto" }); } else if (calme >= 4) clearInterval(iv);
+  }, 150);
   return true;
 };
 window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
