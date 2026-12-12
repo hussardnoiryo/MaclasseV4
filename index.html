@@ -1538,6 +1538,9 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
     const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
     parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * 1.2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * 1.5 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
   }
+  const T = modTotals(sid), fort = mod => { const mine = T[mod].reduce((x, i) => x + i.v, 0), cm = T[mod].reduce((x, i) => x + (i.c || 0), 0); return mine >= 10 && mine >= cm * 2; };   // très au-dessus de la classe (au moins ×2 et 10 relevés)
+  const fs = fort("sons"), fe = fort("ecriture");
+  if (fs || fe) parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${fs && fe ? "confusions de sons et d'écriture" : fs ? "confusions de sons" : "erreurs d'écriture"} (omissions de lettres ou de mots...) qui font penser à un besoin d'orthophonie.`);
   const txt = parts.filter(Boolean).join("\n");
   return txt || "Pas encore de notes pour cet élève.";
 }
