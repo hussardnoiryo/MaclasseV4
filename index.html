@@ -1538,11 +1538,11 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   const U = bilanUnits(sid).sort((a, b) => b.v - a.v), forts = U.filter(x => x.v >= Y.fo).slice(0, 3), faibles = [...U].reverse().filter(x => x.v < Y.fa && !forts.includes(x)).slice(0, 4);
   if (forts.length) parts.push(`Les domaines dans lesquels ${pr} est le plus en réussite sont : ${forts.map(x => x.n).join(", ")}.`);
   if (faibles.length) parts.push(`Les domaines les plus difficiles sont : ${faibles.map(x => x.n).join(", ")}.`);
-  let cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
+  let behav = "", cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
   if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
   if (cpt.length) {
     const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
-    parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
+    behav = (mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
   }
   const [OS, OE] = orthoInfo(sid), fs = OS.fort, fe = OE.fort;
   if (Y.ortho && (Y.oMode === "both" ? fs && fe : fs || fe)) {
@@ -1550,6 +1550,7 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
     const ps = fs ? `confusions de sons${ls.length ? " (" + ls.join(", ") + ")" : ""}` : "", pe = fe ? `erreurs en encodage${le.length ? " (" + le.join(", ") + ")" : ""}` : "";
     parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${ps && pe ? ps + " et des " + pe : ps || pe} qui font penser à un besoin d'orthophonie.`);
   }
+  parts.push(behav);   // le comportement ferme la synthèse
   const txt = parts.filter(Boolean).join("\n");
   return txt || "Pas encore de notes pour cet élève.";
 }
