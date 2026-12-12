@@ -1521,26 +1521,28 @@ function notesLines(sid) {
   });
   return h;
 }
+const SYN0 = { tb: 8, b: 6.5, m: 5, fo: 6, fa: 7.5, c1: 0.6, c2: 1.2, c3: 1.5, ortho: true, oX: 2, oMin: 10 };   // seuils par défaut de la synthèse écrite
+const syn = () => ({ ...SYN0, ...(S.synCfg || {}) });
 function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   const s = stud(sid), pr = s.name.split(" ")[0], A = avg3(sid), parts = [];
-  const lv = (v, mat) => v >= 8 ? "très bon trimestre" : v >= 6.5 ? "bon trimestre" : v >= 5 ? "trimestre moyen" : "trimestre difficile";
+  const Y = syn(), lv = v => v >= Y.tb ? "très bon trimestre" : v >= Y.b ? "bon trimestre" : v >= Y.m ? "trimestre moyen" : "trimestre difficile";
   const f = A.f, m = A.m;
   if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m).replace(" trimestre", "")} en mathématiques.`);
   else if (f !== null) parts.push(`${lv(f)} pour ${pr} en Français.`);
   else if (m !== null) parts.push(`${lv(m)} pour ${pr} en mathématiques.`);
   parts[0] = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : "";
-  const U = bilanUnits(sid).sort((a, b) => b.v - a.v), forts = U.filter(x => x.v >= 6).slice(0, 3), faibles = [...U].reverse().filter(x => x.v < 7.5 && !forts.includes(x)).slice(0, 4);
+  const U = bilanUnits(sid).sort((a, b) => b.v - a.v), forts = U.filter(x => x.v >= Y.fo).slice(0, 3), faibles = [...U].reverse().filter(x => x.v < Y.fa && !forts.includes(x)).slice(0, 4);
   if (forts.length) parts.push(`Les domaines dans lesquels ${pr} est le plus en réussite sont : ${forts.map(x => x.n).join(", ")}.`);
   if (faibles.length) parts.push(`Les domaines les plus difficiles sont : ${faibles.map(x => x.n).join(", ")}.`);
   let cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
   if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
   if (cpt.length) {
     const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
-    parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * 0.6 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * 1.2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * 1.5 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
+    parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
   }
-  const T = modTotals(sid), fort = mod => { const mine = T[mod].reduce((x, i) => x + i.v, 0), cm = T[mod].reduce((x, i) => x + (i.c || 0), 0); return mine >= 10 && mine >= cm * 2; };   // très au-dessus de la classe (au moins ×2 et 10 relevés)
+  const T = modTotals(sid), fort = mod => { const mine = T[mod].reduce((x, i) => x + i.v, 0), cm = T[mod].reduce((x, i) => x + (i.c || 0), 0); return mine >= Y.oMin && mine >= cm * Y.oX; };   // très au-dessus de la classe (au moins ×2 et 10 relevés)
   const fs = fort("sons"), fe = fort("ecriture");
-  if (fs || fe) parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${fs && fe ? "confusions de sons et d'écriture" : fs ? "confusions de sons" : "erreurs d'écriture"} (omissions de lettres ou de mots...) qui font penser à un besoin d'orthophonie.`);
+  if (Y.ortho && (fs || fe)) parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${fs && fe ? "confusions de sons et d'écriture" : fs ? "confusions de sons" : "erreurs d'écriture"} (omissions de lettres ou de mots...) qui font penser à un besoin d'orthophonie.`);
   const txt = parts.filter(Boolean).join("\n");
   return txt || "Pas encore de notes pour cet élève.";
 }
@@ -1840,6 +1842,15 @@ function viewSettings() {
       <p class="muted">Un bloc en plus, au-dessus de « Vie de classe », qui reprend seulement 1 ou 2 compteurs de ton choix. Le bloc « Vie de classe » ne change pas.</p>
       ${[0, 1].map(i => `<label>Compteur ${i + 1}<br><select data-cpt="${i}" style="width:100%"><option value="">— aucun —</option>${((S.items && S.items.vie) || []).map(it => `<option value="${esc(it.id)}" ${(S.cptItems || [])[i] === it.id ? "selected" : ""}>${esc(it.name)}</option>`).join("")}</select></label>`).join("")}
     </div>
+    <div class="card"><h2>📝 Seuils de la « Synthèse écrite »</h2>
+      <p class="muted">Règle ici quand le texte de l'analyse élève dit « très bon », « moyen », « à surveiller »… Les notes sont sur 10. Le texte reste modifiable avant de le copier.</p>
+      ${(() => { const Y = syn(), n = (k, l, st) => `<label style="display:inline-block;margin:4px 14px 4px 0">${l}<br><input type="number" data-syn="${k}" value="${Y[k]}" step="${st}" min="0" style="width:90px"></label>`;
+        return `<div><b>Niveau du trimestre (moyenne /10)</b><br>${n("tb", "« très bon » à partir de", 0.5)}${n("b", "« bon » à partir de", 0.5)}${n("m", "« moyen » à partir de (en dessous : « difficile »)", 0.5)}</div>
+        <div style="margin-top:8px"><b>Domaines</b><br>${n("fo", "« plus en réussite » : note d'au moins", 0.5)}${n("fa", "« plus difficiles » : note inférieure à", 0.5)}</div>
+        <div style="margin-top:8px"><b>Comportement</b> <span class="muted">(relevés de l'élève ÷ moyenne de la classe)</span><br>${n("c1", "« très satisfaisant » jusqu'à ×", 0.1)}${n("c2", "« correct » jusqu'à ×", 0.1)}${n("c3", "« vigilance » jusqu'à × (au-delà : « à surveiller »)", 0.1)}</div>
+        <div style="margin-top:8px"><b>Phrase « orthophonie »</b> (compteurs Sons / Écriture)<br><label style="display:inline-block;margin:4px 14px 4px 0"><input type="checkbox" data-syn="ortho" ${Y.ortho ? "checked" : ""}> Ajouter cette phrase</label>${n("oX", "si au moins × la moyenne de la classe", 0.5)}${n("oMin", "et au moins … relevés", 1)}</div>`; })()}
+      <p style="margin-top:8px"><button class="btn sm" data-act="synReset">↩︎ Valeurs par défaut</button></p>
+    </div>
     <div class="card"><h2>☁️ Google Drive</h2>
       <p class="muted">Permet d'envoyer un fichier de ton appareil vers ton Drive (dossier « Ma classe ») depuis la page E.N.I, avec le lien de partage mis automatiquement dans le bloc. Aucun mot de passe n'est enregistré : l'app demande l'autorisation à chaque session.</p>
       <label>ID client Google<br><input type="text" data-gdid value="${esc(S.gdriveId || "")}" placeholder="1234-abcd.apps.googleusercontent.com" style="width:100%"></label>
@@ -2121,6 +2132,7 @@ const actions = {
   ficheTable() { ficheTable = !ficheTable; render(); },
   print() { printMode = ""; printTrim = trimKeyView(); withTrim(printTrim, buildSheet); window.print(); },
   copyTrav() { const t = $("#travTxt"); if (!t) return; (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast("Texte copié ✓"), () => { t.select(); document.execCommand("copy"); toast("Texte copié ✓"); }); },
+  synReset() { delete S.synCfg; save(); render(); toast("Seuils remis par défaut"); },
   anCfg() { anCfg = !anCfg; render(); },
   anAll() { S.anHide = []; save(); render(); },
   paToggle() { paOpen = !paOpen; render(); },
@@ -2449,6 +2461,7 @@ document.addEventListener("change", ev => {
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
   if (d.vieon !== undefined) { S.vieOff = (S.vieOff || []).filter(x => x !== d.vieon); if (!t.checked) S.vieOff.push(d.vieon); save(); return; }
+  if (d.syn) { const v = t.type === "checkbox" ? t.checked : parseFloat(String(t.value).replace(",", ".")); if (typeof v === "number" && !(v >= 0)) return; S.synCfg = S.synCfg || {}; S.synCfg[d.syn] = v; save(); return; }
   if (d.cpt !== undefined) { S.cptItems = S.cptItems || ["", ""]; S.cptItems[+d.cpt] = t.value; save(); return; }
   if (t.hasAttribute && t.hasAttribute("data-gdid")) { S.gdriveId = t.value.trim(); save(); if (S.gdriveId) gdLoad().catch(() => { }); return; }
   if (d.trd !== undefined) { S.trimCfg = S.trimCfg || { d: ["", "", ""] }; S.trimCfg.d[+d.trd] = t.value; save(); const r = trimAuto(); render(); if (r) toast("Trimestre changé automatiquement : " + S.trimCur + " (l'ancien est archivé) ✓"); return; }
