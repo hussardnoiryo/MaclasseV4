@@ -1527,17 +1527,18 @@ function orthoInfo(sid) {   // pour chaque module : relevés de l'élève, moyen
   const Y = syn(), T = modTotals(sid);
   return ["sons", "ecriture"].map(mod => { const k = mod === "sons" ? "s" : "e", mine = T[mod].reduce((x, i) => x + i.v, 0), cm = T[mod].reduce((x, i) => x + (i.c || 0), 0), X = Y[k + "X"], mn = Y[k + "Min"]; return { mod, mine, cm, X, mn, fort: mine >= mn && mine >= cm * X }; });
 }
+const lcw = n => /^\p{Lu}\p{Ll}/u.test(n) ? n[0].toLowerCase() + n.slice(1) : n;   // minuscule en milieu de phrase (sauf sigles : EMC…)
 function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   const s = stud(sid), pr = s.name.split(" ")[0], A = avg3(sid), parts = [];
   const Y = syn(), lv = v => v >= Y.tb ? "très bon trimestre" : v >= Y.b ? "bon trimestre" : v >= Y.m ? "trimestre moyen" : "trimestre difficile";
   const f = A.f, m = A.m;
-  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en Français, et ${lv(m).replace(" trimestre", "")} en mathématiques.`);
-  else if (f !== null) parts.push(`${lv(f)} pour ${pr} en Français.`);
+  if (f !== null && m !== null) parts.push(`${lv(f)} pour ${pr} en français, et ${lv(m).replace(" trimestre", "")} en mathématiques.`);
+  else if (f !== null) parts.push(`${lv(f)} pour ${pr} en français.`);
   else if (m !== null) parts.push(`${lv(m)} pour ${pr} en mathématiques.`);
   parts[0] = parts[0] ? parts[0][0].toUpperCase() + parts[0].slice(1) : "";
   const U = bilanUnits(sid).sort((a, b) => b.v - a.v), forts = U.filter(x => x.v >= Y.fo).slice(0, 3), faibles = [...U].reverse().filter(x => x.v < Y.fa && !forts.includes(x)).slice(0, 4);
-  if (forts.length) parts.push(`Les domaines dans lesquels ${pr} est le plus en réussite sont : ${forts.map(x => x.n).join(", ")}.`);
-  if (faibles.length) parts.push(`Les domaines les plus difficiles sont : ${faibles.map(x => x.n).join(", ")}.`);
+  if (forts.length) parts.push(`Les domaines dans lesquels ${pr} est le plus en réussite sont : ${forts.map(x => lcw(x.n)).join(", ")}.`);
+  if (faibles.length) parts.push(`Les domaines les plus difficiles sont : ${faibles.map(x => lcw(x.n)).join(", ")}.`);
   let behav = "", cpt = (S.cptItems || []).map(id => (S.items.vie || []).find(it => it.id === id)).filter(Boolean);
   if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
   if (cpt.length) {
@@ -1546,7 +1547,7 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   }
   const [OS, OE] = orthoInfo(sid), fs = OS.fort, fe = OE.fort;
   if (Y.ortho && (Y.oMode === "both" ? fs && fe : fs || fe)) {
-    const top = (mod, n) => [...modTotals(sid)[mod]].filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, n).map(x => x.name), ls = top("sons", 2), le = top("ecriture", 3);
+    const top = (mod, n) => [...modTotals(sid)[mod]].filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, n).map(x => lcw(x.name)), ls = top("sons", 2), le = top("ecriture", 3);
     const ps = fs ? `confusions de sons${ls.length ? " (" + ls.join(", ") + ")" : ""}` : "", pe = fe ? `erreurs en encodage${le.length ? " (" + le.join(", ") + ")" : ""}` : "";
     parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${ps && pe ? ps + " et des " + pe : ps || pe} qui font penser à un besoin d'orthophonie.`);
   }
