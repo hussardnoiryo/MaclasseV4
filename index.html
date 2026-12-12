@@ -1542,7 +1542,7 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   if (!cpt.length) cpt = (S.items.vie || []).filter(vieOn);
   if (cpt.length) {
     const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
-    behav = (mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
+    behav = (mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance.` : `Le comportement de ${pr} est à surveiller :`);
   }
   const [OS, OE] = orthoInfo(sid), fs = OS.fort, fe = OE.fort;
   if (Y.ortho && (Y.oMode === "both" ? fs && fe : fs || fe)) {
