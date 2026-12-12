@@ -1545,7 +1545,11 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
     parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
   }
   const [OS, OE] = orthoInfo(sid), fs = OS.fort, fe = OE.fort;
-  if (Y.ortho && (Y.oMode === "both" ? fs && fe : fs || fe)) parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${fs && fe ? "confusions de sons et d'écriture" : fs ? "confusions de sons" : "erreurs d'écriture"} (omissions de lettres ou de mots...) qui font penser à un besoin d'orthophonie.`);
+  if (Y.ortho && (Y.oMode === "both" ? fs && fe : fs || fe)) {
+    const top = (mod, n) => [...modTotals(sid)[mod]].filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, n).map(x => x.name), ls = top("sons", 2), le = top("ecriture", 3);
+    const ps = fs ? `confusions de sons${ls.length ? " (" + ls.join(", ") + ")" : ""}` : "", pe = fe ? `erreurs en encodage${le.length ? " (" + le.join(", ") + ")" : ""}` : "";
+    parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${ps && pe ? ps + " et des " + pe : ps || pe} qui font penser à un besoin d'orthophonie.`);
+  }
   const txt = parts.filter(Boolean).join("\n");
   return txt || "Pas encore de notes pour cet élève.";
 }
