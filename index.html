@@ -1521,8 +1521,12 @@ function notesLines(sid) {
   });
   return h;
 }
-const SYN0 = { tb: 8, b: 6.5, m: 5, fo: 6, fa: 7.5, c1: 0.6, c2: 1.2, c3: 1.5, ortho: true, oX: 2, oMin: 10 };   // seuils par défaut de la synthèse écrite
-const syn = () => ({ ...SYN0, ...(S.synCfg || {}) });
+const SYN0 = { tb: 8, b: 6.5, m: 5, fo: 6, fa: 7.5, c1: 0.6, c2: 1.2, c3: 1.5, ortho: true, sX: 2, sMin: 10, eX: 2, eMin: 10, oMode: "any" };   // seuils par défaut de la synthèse écrite
+const syn = () => { const c = S.synCfg || {}, o = { ...SYN0, ...c }; if (c.oX !== undefined) { if (c.sX === undefined) o.sX = c.oX; if (c.eX === undefined) o.eX = c.oX; } if (c.oMin !== undefined) { if (c.sMin === undefined) o.sMin = c.oMin; if (c.eMin === undefined) o.eMin = c.oMin; } return o; };   // (oX / oMin : anciens réglages uniques)
+function orthoInfo(sid) {   // pour chaque module : relevés de l'élève, moyenne de la classe, et dépassement du seuil
+  const Y = syn(), T = modTotals(sid);
+  return ["sons", "ecriture"].map(mod => { const k = mod === "sons" ? "s" : "e", mine = T[mod].reduce((x, i) => x + i.v, 0), cm = T[mod].reduce((x, i) => x + (i.c || 0), 0), X = Y[k + "X"], mn = Y[k + "Min"]; return { mod, mine, cm, X, mn, fort: mine >= mn && mine >= cm * X }; });
+}
 function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
   const s = stud(sid), pr = s.name.split(" ")[0], A = avg3(sid), parts = [];
   const Y = syn(), lv = v => v >= Y.tb ? "très bon trimestre" : v >= Y.b ? "bon trimestre" : v >= Y.m ? "trimestre moyen" : "trimestre difficile";
@@ -1540,9 +1544,8 @@ function synthTxt(sid) {   // texte prêt à copier-coller (appréciation)
     const L = cpt.map(it => ({ n: it.name, v: tot(sid, "vie", it.id), c: mean(counted().map(x => tot(x.id, "vie", it.id))) || 0 })), mine = L.reduce((a, x) => a + x.v, 0), cm = L.reduce((a, x) => a + x.c, 0);
     parts.push(mine === 0 ? `Aucun relevé de comportement pour ${pr} : comportement très satisfaisant.` : mine <= cm * Y.c1 ? `Le comportement de ${pr} est très satisfaisant, bien en dessous de la moyenne de la classe.` : mine <= cm * Y.c2 ? `Le comportement de ${pr} est correct, dans la moyenne de la classe.` : mine <= cm * Y.c3 ? `Le comportement de ${pr} demande de la vigilance, un peu au-dessus de la moyenne de la classe.` : `Le comportement de ${pr} est à surveiller :`);
   }
-  const T = modTotals(sid), fort = mod => { const mine = T[mod].reduce((x, i) => x + i.v, 0), cm = T[mod].reduce((x, i) => x + (i.c || 0), 0); return mine >= Y.oMin && mine >= cm * Y.oX; };   // très au-dessus de la classe (au moins ×2 et 10 relevés)
-  const fs = fort("sons"), fe = fort("ecriture");
-  if (Y.ortho && (fs || fe)) parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${fs && fe ? "confusions de sons et d'écriture" : fs ? "confusions de sons" : "erreurs d'écriture"} (omissions de lettres ou de mots...) qui font penser à un besoin d'orthophonie.`);
+  const [OS, OE] = orthoInfo(sid), fs = OS.fort, fe = OE.fort;
+  if (Y.ortho && (Y.oMode === "both" ? fs && fe : fs || fe)) parts.push(`Il est toutefois à noter que ${pr} fait de très nombreuses ${fs && fe ? "confusions de sons et d'écriture" : fs ? "confusions de sons" : "erreurs d'écriture"} (omissions de lettres ou de mots...) qui font penser à un besoin d'orthophonie.`);
   const txt = parts.filter(Boolean).join("\n");
   return txt || "Pas encore de notes pour cet élève.";
 }
@@ -1726,7 +1729,7 @@ function mdlHtml(sid) {
   return `<div class="mdlbg" data-mdl=""></div><div class="mdlbox" role="dialog"><div class="row" style="margin-bottom:8px"><h3 class="sp" style="margin:0">${title} <span class="muted">— ${esc(stud(sid).name)}</span></h3><button class="btn sm" data-mdl="" title="Fermer (Échap)">✕ Fermer</button></div>${body || '<p class="muted">Rien à afficher.</p>'}</div>`;
 }
 function studentHtml(sid) {
-  return `<div class="row" style="margin-bottom:8px"><span class="sp"></span><button class="btn ${anCfg ? "on" : ""}" data-act="anCfg" title="Choisir les blocs affichés (écran et impression)">⚙️ Blocs affichés${(S.anHide || []).length ? " (" + (S.anHide || []).length + " masqué" + ((S.anHide || []).length > 1 ? "s" : "") + ")" : ""}</button></div>${anCfg ? anCfgPanel() : ""}<div class="card">${bilanEleve(sid)}</div><div class="card"><div class="row"><h3 class="sp" style="margin:0">Synthèse écrite</h3><button class="btn sm pri" data-act="copySynth">📋 Copier le texte</button></div><textarea id="synthTxt" rows="7" style="width:100%;margin-top:8px;font:inherit;line-height:1.5">${esc(synthTxt(sid))}</textarea><p class="muted" style="margin-top:4px">Texte modifiable avant de le copier (il se recalcule quand tu changes d'élève ou de période).</p>${autoWarn.length ? autoNote() : ""}</div>${mdlHtml(sid)}`;
+  return `<div class="row" style="margin-bottom:8px"><span class="sp"></span><button class="btn ${anCfg ? "on" : ""}" data-act="anCfg" title="Choisir les blocs affichés (écran et impression)">⚙️ Blocs affichés${(S.anHide || []).length ? " (" + (S.anHide || []).length + " masqué" + ((S.anHide || []).length > 1 ? "s" : "") + ")" : ""}</button></div>${anCfg ? anCfgPanel() : ""}<div class="card">${bilanEleve(sid)}</div><div class="card"><div class="row"><h3 class="sp" style="margin:0">Synthèse écrite</h3><button class="btn sm pri" data-act="copySynth">📋 Copier le texte</button></div><textarea id="synthTxt" rows="7" style="width:100%;margin-top:8px;font:inherit;line-height:1.5">${esc(synthTxt(sid))}</textarea><p class="muted" style="margin-top:4px">${orthoInfo(sid).map(o => `${o.mod === "sons" ? "🔊 Sons" : "✍️ Écriture"} : ${o.mine} relevé${o.mine > 1 ? "s" : ""} (moyenne de la classe : ${fmt(o.cm)}${o.cm ? ", soit ×" + fmt(o.mine / o.cm) : ""}) ${o.fort ? "→ seuil atteint" : "→ sous le seuil"}`).join(" · ")}</p><p class="muted" style="margin-top:4px">Texte modifiable avant de le copier (il se recalcule quand tu changes d'élève ou de période).</p>${autoWarn.length ? autoNote() : ""}</div>${mdlHtml(sid)}`;
 }
 let anCat = "notes";   // catégorie affichée dans l'analyse de la classe
 function classCounters(m) {   // tableau d'une catégorie de compteurs : une colonne par ligne (item) + total
@@ -1848,7 +1851,9 @@ function viewSettings() {
         return `<div><b>Niveau du trimestre (moyenne /10)</b><br>${n("tb", "« très bon » à partir de", 0.5)}${n("b", "« bon » à partir de", 0.5)}${n("m", "« moyen » à partir de (en dessous : « difficile »)", 0.5)}</div>
         <div style="margin-top:8px"><b>Domaines</b><br>${n("fo", "« plus en réussite » : note d'au moins", 0.5)}${n("fa", "« plus difficiles » : note inférieure à", 0.5)}</div>
         <div style="margin-top:8px"><b>Comportement</b> <span class="muted">(relevés de l'élève ÷ moyenne de la classe)</span><br>${n("c1", "« très satisfaisant » jusqu'à ×", 0.1)}${n("c2", "« correct » jusqu'à ×", 0.1)}${n("c3", "« vigilance » jusqu'à × (au-delà : « à surveiller »)", 0.1)}</div>
-        <div style="margin-top:8px"><b>Phrase « orthophonie »</b> (compteurs Sons / Écriture)<br><label style="display:inline-block;margin:4px 14px 4px 0"><input type="checkbox" data-syn="ortho" ${Y.ortho ? "checked" : ""}> Ajouter cette phrase</label>${n("oX", "si au moins × la moyenne de la classe", 0.5)}${n("oMin", "et au moins … relevés", 1)}</div>`; })()}
+        <div style="margin-top:8px"><b>Phrase « orthophonie »</b> <span class="muted">(chaque module est comparé à la moyenne de la classe <u>pour ce module</u> : relevés Sons de l'élève ÷ moyenne Sons de la classe, idem pour Écriture)</span><br><label style="display:inline-block;margin:4px 14px 4px 0"><input type="checkbox" data-syn="ortho" ${Y.ortho ? "checked" : ""}> Ajouter cette phrase</label>
+          <label style="display:inline-block;margin:4px 14px 4px 0">Quand<br><select data-syn="oMode"><option value="any" ${Y.oMode !== "both" ? "selected" : ""}>Sons OU Écriture dépasse son seuil</option><option value="both" ${Y.oMode === "both" ? "selected" : ""}>Sons ET Écriture dépassent leur seuil</option></select></label><br>
+          <b>🔊 Sons</b> : ${n("sX", "au moins × la moyenne de la classe", 0.5)}${n("sMin", "et au moins … relevés", 1)}<br><b>✍️ Écriture</b> : ${n("eX", "au moins × la moyenne de la classe", 0.5)}${n("eMin", "et au moins … relevés", 1)}</div>`; })()}
       <p style="margin-top:8px"><button class="btn sm" data-act="synReset">↩︎ Valeurs par défaut</button></p>
     </div>
     <div class="card"><h2>☁️ Google Drive</h2>
@@ -2461,6 +2466,7 @@ document.addEventListener("change", ev => {
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
   if (d.vieon !== undefined) { S.vieOff = (S.vieOff || []).filter(x => x !== d.vieon); if (!t.checked) S.vieOff.push(d.vieon); save(); return; }
+  if (d.syn === "oMode") { S.synCfg = S.synCfg || {}; S.synCfg.oMode = t.value; save(); return; }
   if (d.syn) { const v = t.type === "checkbox" ? t.checked : parseFloat(String(t.value).replace(",", ".")); if (typeof v === "number" && !(v >= 0)) return; S.synCfg = S.synCfg || {}; S.synCfg[d.syn] = v; save(); return; }
   if (d.cpt !== undefined) { S.cptItems = S.cptItems || ["", ""]; S.cptItems[+d.cpt] = t.value; save(); return; }
   if (t.hasAttribute && t.hasAttribute("data-gdid")) { S.gdriveId = t.value.trim(); save(); if (S.gdriveId) gdLoad().catch(() => { }); return; }
