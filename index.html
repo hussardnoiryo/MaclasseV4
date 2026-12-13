@@ -1405,19 +1405,25 @@ function notesSaisie() {
 }
 function updDraftMean() { const el = $("#dmean"); if (!el) return; const m = mean(Object.entries(draft.grades).map(([k, v]) => on10(v, mxOf(draft, k)))); el.textContent = m === null ? "" : "Moyenne : " + fmt(m) + " / 10"; }
 const badges = e => (e.excl ? ' <span class="auto" style="background:#fde8e8;color:#b42318">⛔ hors moyenne</span>' : "") + ((e.coef ?? 1) !== 1 ? ` <span class="auto">× ${String(e.coef).replace(".", ",")}</span>` : "");
-let hsec = "saisies", aview = "";   // section affichée dans Notes › Évaluations ; note automatique ouverte dans la fenêtre « Voir les notes »
+let hsec = "saisies", aview = "", histT = "";   // histT : trimestre filtré dans Notes › Évaluations ("" = tous)
+   // section affichée dans Notes › Évaluations ; note automatique ouverte dans la fenêtre « Voir les notes »
 function notesHisto() {
   const secs = `<div class="chips" style="margin-top:8px">${[["saisies", "✍️ Notes saisies"], ["auto", "🤖 Notes automatiques"]].map(([k, l]) => `<button class="chip ${hsec === k ? "on" : ""}" data-hsec="${k}">${l}</button>`).join("")}</div>`;
   return secs + (hsec === "auto" ? notesAuto() : notesSaisies());
 }
 function notesSaisies() {
   const hsj = subj(histF); if (!hsj || !hsj.subs.some(b => b.id === histSb)) histSb = "";
-  const list = S.evals.filter(e => (!histF || e.subjectId === histF) && (!histSb || e.subId === histSb)).sort((a, b) => b.date.localeCompare(a.date));
+  const tOn = trimOn(); if (!tOn) histT = "";
+  const base = S.evals.filter(e => (!histF || e.subjectId === histF) && (!histSb || e.subId === histSb)).sort((a, b) => b.date.localeCompare(a.date)), list = tOn && histT ? base.filter(e => TRK[trimIdx(e.date)] === histT) : base;
+  const tD = trimDates(), tLab = k => k === 0 ? (tD[1] ? "jusqu'au " + frDate(dAdd(tD[1], -1)) : "") : k === 1 ? (tD[1] ? "du " + frDate(tD[1]) + (tD[2] ? " au " + frDate(dAdd(tD[2], -1)) : "") : "") : (tD[2] ? "à partir du " + frDate(tD[2]) : "");
+  const tChips = tOn ? `<div class="chips" style="margin-top:8px">${[["", "Tous"], ...TRK.map((k, i) => [k, "Trimestre " + (i + 1)])].map(([k, l]) => `<button class="chip ${histT === k ? "on" : ""}" data-ht="${k}">${l}${k ? ` <small>(${base.filter(e => TRK[trimIdx(e.date)] === k).length})</small>` : ""}</button>`).join("")}</div>` : "";
   const f = `<div class="card row" style="flex-wrap:wrap;gap:10px"><label>Matière : <select data-hf><option value="">Toutes</option>${S.subjects.map(s => `<option value="${s.id}" ${s.id === histF ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label><label>Sous-matière : <select data-hsb ${hsj && hsj.subs.length ? "" : "disabled"}><option value="">${hsj ? (hsj.subs.length ? "Toutes" : "aucune") : "(choisis une matière)"}</option>${hsj ? hsj.subs.map(b => `<option value="${b.id}" ${b.id === histSb ? "selected" : ""}>${esc(b.name)}</option>`).join("") : ""}</select></label></div>`;
-  if (!list.length) return f + `<div class="card muted">Aucune évaluation pour le moment.</div>`;
-  return f + list.map(e => {
-    const sj = subj(e.subjectId), sb = subOf(sj, e.subId), m = mean(counted().map(s => on10(e.grades[s.id], mxOf(e, s.id))));
-    return `<div class="card"><div class="row"><div class="sp"><b>${esc(e.label || "(sans intitulé)")}</b>${e.auto ? '<span class="auto">🤖 automatique</span>' : ""}${badges(e)}<br><span class="muted">${esc(sj ? sj.name : "?")}${sb ? " › " + esc(sb.name) : ""}${compOf(sb, e.compId) ? " › " + esc(compOf(sb, e.compId).name) : ""} · ${frDate(e.date)} · /${e.max}</span></div>${pill(m)}
+  if (!list.length) return f + tChips + `<div class="card muted">Aucune évaluation ${tOn && histT ? "sur ce trimestre" : "pour le moment"}.</div>`;
+  let lastT = -1;
+  return f + tChips + list.map(e => {
+    const sj = subj(e.subjectId), sb = subOf(sj, e.subId), m = mean(counted().map(s => on10(e.grades[s.id], mxOf(e, s.id)))), ti = tOn ? trimIdx(e.date) : -1;
+    let head = ""; if (tOn && ti !== lastT) { lastT = ti; head = `<h3 style="margin:16px 4px 4px;padding-top:6px;border-top:2px solid var(--line,#d9dbe8)">📅 Trimestre ${ti + 1} <span class="muted" style="font-weight:400;font-size:.85em">${tLab(ti)} · ${list.filter(x => trimIdx(x.date) === ti).length} évaluation${list.filter(x => trimIdx(x.date) === ti).length > 1 ? "s" : ""}${TRK[ti] === (S.trimCur || "T1") ? " · en cours" : ""}</span></h3>`; }
+    return head + `<div class="card"><div class="row"><div class="sp"><b>${esc(e.label || "(sans intitulé)")}</b>${e.auto ? '<span class="auto">🤖 automatique</span>' : ""}${badges(e)}<br><span class="muted">${esc(sj ? sj.name : "?")}${sb ? " › " + esc(sb.name) : ""}${compOf(sb, e.compId) ? " › " + esc(compOf(sb, e.compId).name) : ""} · ${frDate(e.date)} · /${e.max}</span></div>${pill(m)}
       ${e.auto ? "" : `<button class="btn sm" data-eexcl="${e.id}" title="Compter ou non cette évaluation dans la moyenne">${e.excl ? "Compter" : "Exclure"}</button><button class="btn sm" data-edit="${e.id}">Modifier</button><button class="btn sm dan" data-deval="${e.id}">Supprimer</button>`}</div></div>`;
   }).join("");
 }
@@ -2239,7 +2245,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-antrim],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
@@ -2269,6 +2275,7 @@ document.addEventListener("click", ev => {
   if (d.unab !== undefined) { unab = d.unab === "1"; return render(); }
   if (d.ancat) { anCat = d.ancat; return render(); }
   if (d.antrim) { anTrim = d.antrim; return render(); }
+  if (d.ht !== undefined) { histT = d.ht; return render(); }
   if (d.anb) { const h = S.anHide || (S.anHide = []), i = h.indexOf(d.anb); if (i < 0) h.push(d.anb); else h.splice(i, 1); save(); return render(); }
   if (d.an) { anSel = d.an; mdl = null; return render(); }
   if (d.edit) { const e = S.evals.find(x => x.id === d.edit); if (e) { draft = { subjectId: e.subjectId, subId: e.subId, compId: e.compId || "", per: e.per || "", label: e.label, date: e.date, max: e.max, maxs: { ...(e.maxs || {}) }, coef: e.coef ?? 1, excl: !!e.excl, grades: { ...e.grades }, editId: e.id, suivi: !!e.suivi, suiviId: e.suivi || "" }; saveDraft(); ntab = "saisie"; render(); } return; }
