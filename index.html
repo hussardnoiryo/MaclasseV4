@@ -585,7 +585,7 @@ let lastPage = "";
 function go(p) {
   mdl = null;
   if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
-  if (p === "journal") jmode = "read"; if (p === "an") anTrim = "cur"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
+  if (p === "journal") { jmode = "read"; try { jdate = JR.defJour(); } catch (_) {} } if (p === "an") anTrim = "cur"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
 /* La rangée de prénoms garde sa position quand on compte (+1 / −1…), et l'élève sélectionné reste toujours visible */
@@ -629,7 +629,12 @@ function renderBrut() {
 let jrAg = { sig: "", url: "" };
 /* Choix du jour préparé / affiché depuis le bandeau de la page Journée */
 function jrChoisir(v) { const f = $("#jrframe"); try { if (v && f && f.contentWindow.choisirJour) return f.contentWindow.choisirJour(v).then(ok => { if (!ok && $("#jrd")) $("#jrd").value = f.contentWindow.jourCourant(); }); } catch (_) {} }
-window.JR = { gd: { id: () => ((S.gdriveId) || "").trim(), ok: gdOk, connect: gdConnect, upload: gdUpload }, sig: () => { const t = JSON.stringify([S.journal, S.jtitles, S.jrec, S.jrecSkip, S.cal, S.jrAgv, S.schoolDays, S.students.map(x => x.birth || ""), today()]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }, nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
+window.JR = { defJour: () => {   // jour proposé à l'ouverture de l'E.N.I : aujourd'hui pendant la classe, sinon le prochain jour de classe
+  const n = new Date(), t = isoD(n); if (S.eniAuto === false) return t;
+  const [h, m] = String(S.eniFin || "16:30").split(":"), fini = n.getHours() * 60 + n.getMinutes() >= (+h || 0) * 60 + (+m || 0), classe = S.schoolDays.includes(n.getDay()) && !isOff(t);
+  if (classe && !fini) return t;
+  const k = window.JR.next(t, 1); return k && k > t ? k : t;
+}, gd: { id: () => ((S.gdriveId) || "").trim(), ok: gdOk, connect: gdConnect, upload: gdUpload }, sig: () => { const t = JSON.stringify([S.journal, S.jtitles, S.jrec, S.jrecSkip, S.cal, S.jrAgv, S.schoolDays, S.students.map(x => x.birth || ""), today()]); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }, nowId: d => jNowId(d), jourAffiche: k => { const i = $("#jrd"); if (i) i.value = k; }, next: (d, k) => { let x = d; for (let i = 0; i < 30; i++) { x = dAdd(x, k); if (S.schoolDays.includes(new Date(x + "T12:00:00").getDay()) && !isOff(x)) return x; } return d; },   // jour de classe suivant (k = 1) ou précédent (k = -1)
   cahierParts: d => {   // même feuille, mais en morceaux (CSS + HTML) pour l'afficher directement dans la page E.N.I, sans cadre intermédiaire
     if (!window.__cjCss) window.__cjCss = ":host{all:initial}\n" + [...document.querySelectorAll("style")].map(x => x.textContent).join("\n").replace(/:root/g, ":host")
       + "\n:host{display:block;width:793.7px;background:#fff;color:#33304a;font-size:16px;line-height:normal}#sheetIn{width:194mm;margin:0 auto;padding:8mm;box-sizing:content-box}.jtab tr.jnow td{background:#fff1a8}.jtab tr.jnow td.jt{background:#ffd43b;-webkit-text-stroke:.5px currentColor}.jtab tr.jnow td:first-child{box-shadow:inset 6px 0 0 #f08c00}";
@@ -1862,6 +1867,11 @@ function viewSettings() {
           <b>🔊 Sons</b> : ${n("sX", "au moins × la moyenne de la classe", 0.5)}${n("sMin", "et au moins … relevés", 1)}<br><b>✍️ Écriture</b> : ${n("eX", "au moins × la moyenne de la classe", 0.5)}${n("eMin", "et au moins … relevés", 1)}</div>`; })()}
       <p style="margin-top:8px"><button class="btn sm" data-act="synReset">↩︎ Valeurs par défaut</button></p>
     </div>
+    <div class="card"><h2>🗓️ E.N.I et cahier journal : jour proposé à l'ouverture</h2>
+      <p class="muted">Après la fin de la classe, et les jours sans classe (mercredi, week-end, vacances), les pages E.N.I et Cahier journal s'ouvrent directement sur le prochain jour de classe.</p>
+      <label><input type="checkbox" data-eni="auto" ${S.eniAuto === false ? "" : "checked"}> Proposer le prochain jour de classe</label><br>
+      <label>Fin de la classe<br><input type="time" data-eni="fin" value="${esc(S.eniFin || "16:30")}"></label>
+    </div>
     <div class="card"><h2>☁️ Google Drive</h2>
       <p class="muted">Permet d'envoyer un fichier de ton appareil vers ton Drive (dossier « Ma classe ») depuis la page E.N.I, avec le lien de partage mis automatiquement dans le bloc. Aucun mot de passe n'est enregistré : l'app demande l'autorisation à chaque session.</p>
       <label>ID client Google<br><input type="text" data-gdid value="${esc(S.gdriveId || "")}" placeholder="1234-abcd.apps.googleusercontent.com" style="width:100%"></label>
@@ -2472,6 +2482,7 @@ document.addEventListener("change", ev => {
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
   if (d.vieon !== undefined) { S.vieOff = (S.vieOff || []).filter(x => x !== d.vieon); if (!t.checked) S.vieOff.push(d.vieon); save(); return; }
+  if (d.eni) { if (d.eni === "auto") S.eniAuto = t.checked; else if (t.value) S.eniFin = t.value; save(); return; }
   if (d.syn === "oMode") { S.synCfg = S.synCfg || {}; S.synCfg.oMode = t.value; save(); return; }
   if (d.syn) { const v = t.type === "checkbox" ? t.checked : parseFloat(String(t.value).replace(",", ".")); if (typeof v === "number" && !(v >= 0)) return; S.synCfg = S.synCfg || {}; S.synCfg[d.syn] = v; save(); return; }
   if (d.cpt !== undefined) { S.cptItems = S.cptItems || ["", ""]; S.cptItems[+d.cpt] = t.value; save(); return; }
@@ -2831,7 +2842,8 @@ const nouvelId = () => Math.random().toString(36).slice(2,10);
 const copie = o => JSON.parse(JSON.stringify(o));
 const sansTraits = d => { (d.blocs || []).forEach(b => { if (b.traits) b.traits = []; }); return d; };   /* les tracés au stylet appartiennent à UNE journée : jamais copiés ailleurs */
 
-let client = null, jour = iso(new Date()), donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = true;
+const jourDefaut = () => { try { const k = parent.JR.defJour(); if (k) return k; } catch (_) {} return iso(new Date()); };
+let client = null, jour = jourDefaut(), donnees = null, choisi = null, edition = false, modifie = false, suitAujourdhui = true;
 
 /* Confirmation intégrée à la page : confirm() est bloqué dans certains aperçus */
 function demander(texte) {
@@ -3695,7 +3707,7 @@ window.allerAuNom = async (nom, jr) => {   // depuis le cahier journal : ouvre l
   }, 150);
   return true;
 };
-window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === iso(new Date()); await ouvrirJour(v); return true; };
+window.choisirJour = async v => { if (!v || v === jour) return true; if (!await abandonner()) return false; suitAujourdhui = v === jourDefaut(); await ouvrirJour(v); return true; };
 async function activerEdition() {
   /* On repère le bloc au centre de l'écran pour le retrouver au même endroit une fois les boutons « Nouveau bloc » insérés */
   let ref = null, off = 0; { const m = innerHeight / 2; let bd = 1e9; for (const el of blocsAffiches()) { const r = el.getBoundingClientRect(), d = m >= r.top && m <= r.bottom ? 0 : Math.min(Math.abs(r.top - m), Math.abs(r.bottom - m)); if (d < bd) { bd = d; ref = el.dataset.id; off = r.top; } } }
@@ -3726,7 +3738,7 @@ $("#fermer").onclick = async () => {
   if (!await abandonner()) return;
   edition = false; document.body.classList.remove("edition");
   $("#panneau").hidden = true; $("#ouvrir").hidden = false; majGomme();
-  suitAujourdhui = jour === iso(new Date()); ouvrirJour(jour);
+  suitAujourdhui = jour === jourDefaut(); ouvrirJour(jour);
 };
 async function sauver(cle, message) {
   if (!donnees) return;
@@ -3856,7 +3868,7 @@ window.addEventListener("resize", () => donnees && caler());
 document.fonts?.ready.then(() => donnees && caler());
 document.fonts?.addEventListener("loadingdone", () => donnees && caler());
 /* En lecture : recharge au retour sur la page et passe au jour suivant après minuit */
-const actualiser = () => { if (!dessine && !edition && suitAujourdhui && !document.hidden) ouvrirJour(iso(new Date())); };
+const actualiser = () => { if (!dessine && !edition && suitAujourdhui && !document.hidden) ouvrirJour(jourDefaut()); };
 document.addEventListener("visibilitychange", actualiser);
 setInterval(actualiser, 5 * 60 * 1000);
 /* Modification faite sur un autre appareil : la page affichée suit (vérifiée toutes les 10 s, jamais pendant l'édition ni l'écriture) */
