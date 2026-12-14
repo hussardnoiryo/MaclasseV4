@@ -662,14 +662,14 @@ function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe"
 let unab = false, unabM = "all", unabP = "";   // fenêtre ⚠️ : filtre (all = toute la période, no, en, nev) et période choisie ("" = celle du moment)
 /* Deux boutons de statut : le 1er fait défiler non abordée (blanc) → en cours (orange) → abordée (vert) ; le 2e : non évaluée (blanc) ↔ évaluée (vert) */
 function stBtns(c, p) {
-  const x = perState(c, p), ev = x.st === "ev", m = ev ? "ab" : x.st;
-  return `<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><button style="background:none;border:0;padding:4px 4px;font:inherit;font-size:.95rem;color:#6b6b85;cursor:pointer" data-pcyc="${c.id}|${p}" title="Toucher pour changer : non abordée → en cours → abordée">${{ no: "⚪ non abordée", en: "🟠 en cours", ab: "🟢 abordée" }[m]}</button><button class="chip" style="padding:3px 10px;${ev ? "background:#2f9e44;border-color:#2f9e44;color:#fff;font-weight:700" : ""}" data-pev="${c.id}|${p}" title="Toucher pour marquer évaluée / non évaluée">${ev ? "✓ " : ""}Évaluée</button></span>`;
+  const x = perState(c, p), ev = x.st === "ev", m = x.base;
+  return `<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><button style="background:none;border:0;padding:4px 4px;font:inherit;font-size:.95rem;color:#6b6b85;cursor:pointer" data-pcyc="${c.id}|${p}" title="Toucher pour changer : non abordée → en cours → abordée (sur une compétence évaluée : retour à « en cours »)">${{ no: "⚪ non abordée", en: "🟠 en cours", ab: "🟢 abordée" }[m]}</button><button class="chip" style="padding:3px 10px;${ev ? "background:#2f9e44;border-color:#2f9e44;color:#fff;font-weight:700" : ""}" data-pev="${c.id}|${p}" title="Toucher pour marquer évaluée / non évaluée">${ev ? "✓ " : ""}Évaluée</button></span>`;
 }
 function unabHtml() {   // fenêtre flottante : compétences de la période du moment pas encore abordées
   const keys = new Set(); S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => periodsOf(c).forEach(q => keys.add(q)))));
   let p = curPer(); while (!keys.has(p) && +p.slice(1) > 1) p = "P" + (+p.slice(1) - 1);
   if (unabP && keys.has(unabP)) p = unabP;
-  const L = []; S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { if (keysOf(c).includes(p) && (unabM === "all" || (unabM === "nev" ? perState(c, p).st !== "ev" : perState(c, p).st === unabM))) L.push({ sj, sb, c }); })));
+  const L = []; S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { if (keysOf(c).includes(p) && (unabM === "all" || (unabM === "nev" ? perState(c, p).st !== "ev" : perState(c, p).base === unabM))) L.push({ sj, sb, c }); })));
   const by = {}; L.forEach(x => (by[x.sj.name + " › " + x.sb.name] = by[x.sj.name + " › " + x.sb.name] || []).push(x.c));
   const body = L.length ? Object.entries(by).map(([k, cs]) => `<h4 style="margin:10px 0 4px">${esc(k)}</h4>${cs.map(c => `<div class="row" style="padding:3px 0;border-bottom:1px solid #eee"><span class="sp">${esc(c.name)}${lk(c)}</span>${stBtns(c, p)}</div>`).join("")}`).join("") : `<p class="muted">${unabM === "all" ? "Aucune compétence pour cette période." : unabM === "no" ? "Tout est abordé pour cette période 🎉" : unabM === "nev" ? "Toutes les compétences de la période ont été évaluées 🎉" : "Aucune compétence en cours."}</p>`;
   return `<div class="mdlbg" data-unab="0"></div><div class="mdlbox" role="dialog"><div class="row" style="margin-bottom:6px"><h3 class="sp" style="margin:0">🗓️ Période ${p.slice(1)} <span class="muted">(${L.length})</span></h3><button class="btn sm" data-unab="0">✕</button></div><div class="chips" style="margin-bottom:6px">${[...keys].filter(k => k !== "—").sort().map(k => `<button class="chip ${k === p ? "on" : ""}" data-unabp="${k}">${k}</button>`).join("")}</div><div class="chips" style="margin-bottom:6px">${[["all", "Toutes"], ["no", "Non abordées"], ["en", "En cours"], ["nev", "Non évaluées"]].map(([k, l]) => `<button class="chip ${unabM === k ? "on" : ""}" data-unabm="${k}">${l}</button>`).join("")}</div>${body}</div>`;
@@ -812,7 +812,9 @@ function jabOf(c, p) {   // « abordée » automatique : un bloc du cahier journ
 function perState(c, p) {
   const first = keysOf(c)[0], ev = compEvals(c).filter(e => (e.per || first) === p);
   const mev = !!((c.evP || {})[p] || (p === first && c.ev)), mab0 = !!((c.abP || {})[p] || (p === first && c.ab)), men = !!(c.enP || {})[p], aut = jabOf(c, p) && !(c.noJ || {})[p];
-  return { st: (ev.length || mev) ? "ev" : mab0 ? "ab" : (men || aut) ? "en" : "no", auto: ev.length > 0, n: ev.length, last: ev.map(e => e.date).sort().pop() || "" };
+  const aev = ev.length > ((c.reopen || {})[p] || 0);   // une compétence « rouverte » ne redevient évaluée que si une nouvelle note arrive
+  const base = mab0 ? "ab" : (men || aut) ? "en" : "no";   // « abordée / en cours » : indépendant de « évaluée »
+  return { st: (aev || mev) ? "ev" : base, base, auto: aev, n: ev.length, last: ev.map(e => e.date).sort().pop() || "" };
 }
 function compStatus(c, p) {
   if (p) return perState(c, p);
@@ -920,7 +922,7 @@ function progPeriode() {
   const map = {}; S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { const ps = periodsOf(c); (ps.length ? ps : ["—"]).forEach(p => ((map[p] = map[p] || []).push({ sj, sb, c }))); })));
   const keys = Object.keys(map).sort((a, b) => a === "—" ? 1 : b === "—" ? -1 : a.localeCompare(b));
   const shown = pfPer === "all" ? keys : keys.filter(k => k === pfPer);
-  const stOk = (c, k) => { const t = compStatus(c, k).st; return pfSt === "all" || (pfSt === "no" ? t === "no" : pfSt === "en" ? t === "en" : pfSt === "noen" ? (t === "no" || t === "en") : (t === "ab" || t === "en")); };
+  const stOk = (c, k) => { const t = compStatus(c, k).base; return pfSt === "all" || (pfSt === "no" ? t === "no" : pfSt === "en" ? t === "en" : pfSt === "noen" ? (t === "no" || t === "en") : (t === "ab" || t === "en")); };
   const body = shown.map(k => { const all = map[k], items = all.filter(x => stOk(x.c, k)), bySj = {}; if (!items.length) return pfSt === "all" ? "" : `<section class="psec"><h2>${k === "—" ? "Sans période" : "Période " + k.slice(1)}</h2><p class="muted">Rien à afficher pour ce filtre 🎉</p></section>`; items.forEach(x => ((bySj[x.sj.id + "|" + x.sb.id] = bySj[x.sj.id + "|" + x.sb.id] || { sj: x.sj, sb: x.sb, cs: [] }).cs.push(x.c)));
     const ev = items.filter(x => compStatus(x.c, k).st === "ev").length;
     return `<section class="psec"><h2>${k === "—" ? "Sans période" : "Période " + k.slice(1)}</h2><div class="muted" style="margin-bottom:6px">${items.length} compétence${items.length > 1 ? "s" : ""}${pfSt === "all" ? "" : ` sur ${all.length}`} · ${items.filter(x => compStatus(x.c, k).st !== "no").length} abordées · ${ev} évaluées</div>
@@ -2413,9 +2415,9 @@ document.addEventListener("click", ev => {
   if (d.pcyc) {
     const [cid, p] = d.pcyc.split("|"), c = findComp(cid); if (!c) return;
     c.abP = c.abP || {}; c.enP = c.enP || {}; const first = keysOf(c)[0]; if (c.ab) { c.abP[first] = 1; delete c.ab; }
-    const x = perState(c, p); if (x.st === "ev") return toast(x.auto ? "Évaluée : une note est rattachée à cette compétence" : "Retire d'abord « Évaluée »");
-    if (x.st === "no") { c.enP[p] = 1; c.abP[p] = 0; if (c.noJ) delete c.noJ[p]; }
-    else if (x.st === "en") { delete c.enP[p]; c.abP[p] = 1; if (c.noJ) delete c.noJ[p]; }
+    const x = perState(c, p);
+    if (x.base === "no") { c.enP[p] = 1; c.abP[p] = 0; if (c.noJ) delete c.noJ[p]; }
+    else if (x.base === "en") { delete c.enP[p]; c.abP[p] = 1; if (c.noJ) delete c.noJ[p]; }
     else { c.abP[p] = 0; delete c.enP[p]; if (jabOf(c, p)) { c.noJ = c.noJ || {}; c.noJ[p] = 1; } }
     save(); return render();
   }
@@ -2425,7 +2427,7 @@ document.addEventListener("click", ev => {
     if (c.ab) { c.abP[first] = 1; delete c.ab; } if (c.ev) { c.evP[first] = 1; delete c.ev; }
     const x = perState(c, p);
     if (d.pab) { if (c.noJ) delete c.noJ[p]; if (x.st === "ev") return toast(x.auto ? "Déjà évaluée (une note lui est rattachée)" : "Retire d'abord « Évalué »"); c.abP[p] = c.abP[p] ? 0 : 1; if (c.abP[p] && c.enP) delete c.enP[p]; }
-    else { if (x.auto) return toast("Évaluée automatiquement : une note est rattachée à cette compétence"); c.evP[p] = c.evP[p] ? 0 : 1; if (c.evP[p]) { c.abP[p] = 1; if (c.enP) delete c.enP[p]; } }
+    else { if (x.auto) { c.reopen = c.reopen || {}; c.reopen[p] = x.n; c.evP[p] = 0; } else { c.evP[p] = c.evP[p] ? 0 : 1; if (c.evP[p] && c.reopen) delete c.reopen[p]; } }   // « évaluée » ne change plus « abordée / en cours »
     save(); return render();
   }
   if (d.pmv) { const [kind, ...r] = d.pmv.split("|"), k = +r.pop(); let arr, id;
