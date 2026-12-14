@@ -659,8 +659,12 @@ function jrAller(nom, day) {   // cahier journal → page E.N.I du même jour, a
 }
 const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><select id="jrother" class="btn sm" title="Ouvre une autre page de l'appli dans un nouvel onglet (compteurs, appel…) sans quitter la Journée" aria-label="Ouvrir une autre page dans un nouvel onglet"><option value="">↗ Autre page…</option>${PAGES.filter(x => x[0] !== "jour").map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="@liens">🔗 Mes liens</option></select><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
-let unab = false, unabM = "all", unabP = "";   // fenêtre ⚠️ : filtre (all = toute la période, no, en, nev) et période choisie ("" = celle du moment)
+let unab = false, unabM = "all", unabP = "", unabS = "";   // fenêtre ⚠️ : filtre (all = toute la période, no, en, nev) et période choisie ("" = celle du moment)
 /* Deux boutons de statut : le 1er fait défiler non abordée (blanc) → en cours (orange) → abordée (vert) ; le 2e : non évaluée (blanc) ↔ évaluée (vert) */
+function keepScroll() {   // après un changement de statut : la page et la fenêtre flottante gardent leur position de défilement
+  const y = window.scrollY, mb = document.querySelector(".mdlbox"), mt = mb ? mb.scrollTop : 0;
+  render(); window.scrollTo({ top: y, behavior: "instant" }); const nb = document.querySelector(".mdlbox"); if (nb && mb) nb.scrollTop = mt;
+}
 function stBtns(c, p) {
   const x = perState(c, p), ev = x.st === "ev", m = x.base;
   return `<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><button style="background:none;border:0;padding:4px 4px;font:inherit;font-size:.95rem;color:#6b6b85;cursor:pointer" data-pcyc="${c.id}|${p}" title="Toucher pour changer : non abordée → en cours → abordée (sur une compétence évaluée : retour à « en cours »)">${{ no: "⚪ non abordée", en: "🟠 en cours", ab: "🟢 abordée" }[m]}</button><button class="chip" style="padding:3px 10px;${ev ? "background:#2f9e44;border-color:#2f9e44;color:#fff;font-weight:700" : ""}" data-pev="${c.id}|${p}" title="Toucher pour marquer évaluée / non évaluée">${ev ? "✓ " : ""}Évaluée</button></span>`;
@@ -669,10 +673,10 @@ function unabHtml() {   // fenêtre flottante : compétences de la période du m
   const keys = new Set(); S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => periodsOf(c).forEach(q => keys.add(q)))));
   let p = curPer(); while (!keys.has(p) && +p.slice(1) > 1) p = "P" + (+p.slice(1) - 1);
   if (unabP && keys.has(unabP)) p = unabP;
-  const L = []; S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { if (keysOf(c).includes(p) && (unabM === "all" || (unabM === "nev" ? perState(c, p).st !== "ev" : perState(c, p).base === unabM))) L.push({ sj, sb, c }); })));
+  const L = []; S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { if ((!unabS || sj.id === unabS) && keysOf(c).includes(p) && (unabM === "all" || (unabM === "nev" ? perState(c, p).st !== "ev" : perState(c, p).base === unabM))) L.push({ sj, sb, c }); })));
   const by = {}; L.forEach(x => (by[x.sj.name + " › " + x.sb.name] = by[x.sj.name + " › " + x.sb.name] || []).push(x.c));
   const body = L.length ? Object.entries(by).map(([k, cs]) => `<h4 style="margin:10px 0 4px">${esc(k)}</h4>${cs.map(c => `<div class="row" style="padding:3px 0;border-bottom:1px solid #eee"><span class="sp">${esc(c.name)}${lk(c)}</span>${stBtns(c, p)}</div>`).join("")}`).join("") : `<p class="muted">${unabM === "all" ? "Aucune compétence pour cette période." : unabM === "no" ? "Tout est abordé pour cette période 🎉" : unabM === "nev" ? "Toutes les compétences de la période ont été évaluées 🎉" : "Aucune compétence en cours."}</p>`;
-  return `<div class="mdlbg" data-unab="0"></div><div class="mdlbox" role="dialog"><div class="row" style="margin-bottom:6px"><h3 class="sp" style="margin:0">🗓️ Période ${p.slice(1)} <span class="muted">(${L.length})</span></h3><button class="btn sm" data-unab="0">✕</button></div><div class="chips" style="margin-bottom:6px">${[...keys].filter(k => k !== "—").sort().map(k => `<button class="chip ${k === p ? "on" : ""}" data-unabp="${k}">${k}</button>`).join("")}</div><div class="chips" style="margin-bottom:6px">${[["all", "Toutes"], ["no", "Non abordées"], ["en", "En cours"], ["nev", "Non évaluées"]].map(([k, l]) => `<button class="chip ${unabM === k ? "on" : ""}" data-unabm="${k}">${l}</button>`).join("")}</div>${body}</div>`;
+  return `<div class="mdlbg" data-unab="0"></div><div class="mdlbox" role="dialog"><div class="row" style="margin-bottom:6px"><h3 class="sp" style="margin:0">🗓️ Période ${p.slice(1)} <span class="muted">(${L.length})</span></h3><button class="btn sm" data-unab="0">✕</button></div><div class="chips" style="margin-bottom:6px">${[...keys].filter(k => k !== "—").sort().map(k => `<button class="chip ${k === p ? "on" : ""}" data-unabp="${k}">${k}</button>`).join("")}</div><div style="margin-bottom:6px"><select data-unabs aria-label="Matière" style="max-width:100%"><option value="">Toutes les matières</option>${S.subjects.map(x => `<option value="${x.id}" ${x.id === unabS ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div><div class="chips" style="margin-bottom:6px">${[["all", "Toutes"], ["no", "Non abordées"], ["en", "En cours"], ["nev", "Non évaluées"]].map(([k, l]) => `<button class="chip ${unabM === k ? "on" : ""}" data-unabm="${k}">${l}</button>`).join("")}</div>${body}</div>`;
 }
 function fab3Paint() { const b = $("#fab3"); if (b) b.style.display = window.scrollY > 250 ? "block" : "none"; const f2 = $("#fab2"); b.style.bottom = f2 && f2.style.display !== "none" ? "calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 112px)" : ""; }   // sur toutes les pages ; au-dessus du bouton Lire/Éditer quand il est là
 window.addEventListener("scroll", fab3Paint, { passive: true });
@@ -919,7 +923,7 @@ function progMatiere() {
   return { title: "Progression par matière", filter: `<label>Matière : <select data-pf="subj"><option value="all">Toutes (une page par matière)</option>${S.subjects.map(s => `<option value="${s.id}" ${s.id === pfSubj ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>${cur && cur.subs.length > 1 ? ` <label>Sous-matière : <select data-pf="sb"><option value="all">Toutes</option>${cur.subs.map(b => `<option value="${b.id}" ${b.id === pfSb ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>` : ""}`, body: body || '<p class="muted">Aucune matière.</p>' };
 }
 function progPeriode() {
-  const map = {}; S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { const ps = periodsOf(c); (ps.length ? ps : ["—"]).forEach(p => ((map[p] = map[p] || []).push({ sj, sb, c }))); })));
+  const map = {}; S.subjects.filter(sj => pfSubj === "all" || sj.id === pfSubj).forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => { const ps = periodsOf(c); (ps.length ? ps : ["—"]).forEach(p => ((map[p] = map[p] || []).push({ sj, sb, c }))); })));
   const keys = Object.keys(map).sort((a, b) => a === "—" ? 1 : b === "—" ? -1 : a.localeCompare(b));
   const shown = pfPer === "all" ? keys : keys.filter(k => k === pfPer);
   const stOk = (c, k) => { const t = compStatus(c, k).base; return pfSt === "all" || (pfSt === "no" ? t === "no" : pfSt === "en" ? t === "en" : pfSt === "noen" ? (t === "no" || t === "en") : (t === "ab" || t === "en")); };
@@ -927,7 +931,7 @@ function progPeriode() {
     const ev = items.filter(x => compStatus(x.c, k).st === "ev").length;
     return `<section class="psec"><h2>${k === "—" ? "Sans période" : "Période " + k.slice(1)}</h2><div class="muted" style="margin-bottom:6px">${items.length} compétence${items.length > 1 ? "s" : ""}${pfSt === "all" ? "" : ` sur ${all.length}`} · ${items.filter(x => compStatus(x.c, k).st !== "no").length} abordées · ${ev} évaluées</div>
       ${Object.values(bySj).map(g => `<h3 ${goAt(g.sj.id, g.sb.id)}>${esc(g.sj.name)} <span style="color:#777;font-weight:500">› ${esc(g.sb.name)}</span></h3><table class="ptab"><tbody>${g.cs.map(c => `<tr class="r-${compStatus(c, k).st}" ${goAt(g.sj.id, g.sb.id, c.id)}><td>${esc(c.name)}${lk(c)}</td><td style="width:${progPrint ? "11em" : "13.5em"}">${progPrint ? stPill(compStatus(c, k)) : stBtns(c, k)}</td></tr>`).join("")}</tbody></table>`).join("")}</section>`; }).join("");
-  return { title: "Progression par période", filter: `<label>Afficher : <select data-pf="st"><option value="all" ${pfSt === "all" ? "selected" : ""}>Toutes les compétences</option><option value="no" ${pfSt === "no" ? "selected" : ""}>Non abordées seulement</option><option value="en" ${pfSt === "en" ? "selected" : ""}>En cours seulement</option><option value="noen" ${pfSt === "noen" ? "selected" : ""}>Non abordées + en cours</option><option value="ab" ${pfSt === "ab" ? "selected" : ""}>Reste à évaluer (abordées, pas encore évaluées)</option></select></label> <label>Période : <select data-pf="per"><option value="all">Toutes (une page par période)</option>${keys.map(k => `<option value="${k}" ${k === pfPer ? "selected" : ""}>${k === "—" ? "Sans période" : "Période " + k.slice(1)}</option>`).join("")}</select></label>`, body: body || '<p class="muted">Aucune compétence.</p>' };
+  return { title: "Progression par période", filter: `<label>Afficher : <select data-pf="st"><option value="all" ${pfSt === "all" ? "selected" : ""}>Toutes les compétences</option><option value="no" ${pfSt === "no" ? "selected" : ""}>Non abordées seulement</option><option value="en" ${pfSt === "en" ? "selected" : ""}>En cours seulement</option><option value="noen" ${pfSt === "noen" ? "selected" : ""}>Non abordées + en cours</option><option value="ab" ${pfSt === "ab" ? "selected" : ""}>Reste à évaluer (abordées, pas encore évaluées)</option></select></label> <label>Période : <select data-pf="per"><option value="all">Toutes (une page par période)</option>${keys.map(k => `<option value="${k}" ${k === pfPer ? "selected" : ""}>${k === "—" ? "Sans période" : "Période " + k.slice(1)}</option>`).join("")}</select></label> <label>Matière : <select data-pf="subj"><option value="all">Toutes</option>${S.subjects.map(x => `<option value="${x.id}" ${x.id === pfSubj ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>`, body: body || '<p class="muted">Aucune compétence.</p>' };
 }
 function progViewCard(v) {
   return `<div class="card"><div class="row" style="margin-bottom:10px">${v.filter}<span class="sp"></span><span class="muted">${v.nolegend ? "" : legend}</span><button class="btn pri" data-act="printProg">🖨️ Imprimer</button></div>${v.body}</div>`;
@@ -2419,7 +2423,7 @@ document.addEventListener("click", ev => {
     if (x.base === "no") { c.enP[p] = 1; c.abP[p] = 0; if (c.noJ) delete c.noJ[p]; }
     else if (x.base === "en") { delete c.enP[p]; c.abP[p] = 1; if (c.noJ) delete c.noJ[p]; }
     else { c.abP[p] = 0; delete c.enP[p]; if (jabOf(c, p)) { c.noJ = c.noJ || {}; c.noJ[p] = 1; } }
-    save(); return render();
+    save(); return keepScroll();
   }
   if (d.pab || d.pev) {
     const [cid, p] = (d.pab || d.pev).split("|"), c = findComp(cid); if (!c) return;
@@ -2428,7 +2432,7 @@ document.addEventListener("click", ev => {
     const x = perState(c, p);
     if (d.pab) { if (c.noJ) delete c.noJ[p]; if (x.st === "ev") return toast(x.auto ? "Déjà évaluée (une note lui est rattachée)" : "Retire d'abord « Évalué »"); c.abP[p] = c.abP[p] ? 0 : 1; if (c.abP[p] && c.enP) delete c.enP[p]; }
     else { if (x.auto) { c.reopen = c.reopen || {}; c.reopen[p] = x.n; c.evP[p] = 0; } else { c.evP[p] = c.evP[p] ? 0 : 1; if (c.evP[p] && c.reopen) delete c.reopen[p]; } }   // « évaluée » ne change plus « abordée / en cours »
-    save(); return render();
+    save(); return keepScroll();
   }
   if (d.pmv) { const [kind, ...r] = d.pmv.split("|"), k = +r.pop(); let arr, id;
     if (kind === "sj") { arr = S.subjects; id = r[0]; } else if (kind === "sb") { arr = subj(r[0]).subs; id = r[1]; } else { arr = subOf(subj(r[0]), r[1]).comps; id = r[2]; }
@@ -2515,6 +2519,7 @@ document.addEventListener("change", ev => {
   if (t.hasAttribute && t.hasAttribute("data-gdid")) { S.gdriveId = t.value.trim(); save(); if (S.gdriveId) gdLoad().catch(() => { }); return; }
   if (d.trd !== undefined) { S.trimCfg = S.trimCfg || { d: ["", "", ""] }; S.trimCfg.d[+d.trd] = t.value; save(); const r = trimAuto(); render(); if (r) toast("Trimestre changé automatiquement : " + S.trimCur + " (l'ancien est archivé) ✓"); return; }
   if (d.ptrc) { if (d.ptrc === "en") trEn = t.checked; else trEv = t.checked; return render(); }
+  if (d.unabs !== undefined) { unabS = t.value; return render(); }
   if (d.pf) { if (d.pf === "trsj") trSj = t.value; else if (d.pf === "subj") { pfSubj = t.value; pfSb = "all"; } else if (d.pf === "sb") pfSb = t.value; else if (d.pf === "st") pfSt = t.value; else pfPer = t.value; return render(); }
   if (d.selfiche !== undefined) { ficheSel = t.value; return render(); }
   if (d.fi) { const [s, f] = d.fi.split("|"); ((S.info = S.info || {})[s] = S.info[s] || {})[f] = t.value; save(); if (t.type === "tel" || t.type === "email" || t.type === "url") render(); return; }
