@@ -3460,7 +3460,10 @@ function reglagesSup(b) {
   curs("Position horizontale (%)", "px", -20, 100); curs("Position verticale (%)", "py", -20, 150); curs("Largeur (% du bloc de dessous)", "largeur", 10, 100);
   if (["image", "agenda", "cahier", "pdf", "liens"].includes(b.type)) champ("Fond du bloc", "fond", "liste", [["", "Aucun (transparent)"], ["blanc", "Blanc"], ["seyes", "Lignes Seyès"]]);
   champ("Couleur du fond", "fondcoul", "liste", [["", "Transparent"], ["#fff8dc", "Crème"], ["#fff3a8", "Jaune pâle"], ["#ffd9e6", "Rose pâle"], ["#d9f5dd", "Vert pâle"], ["#d6ecff", "Bleu pâle"], ["#e6e6e6", "Gris clair"], ["#ffffff", "Blanc"]]);
-  const r = document.createElement("div"); r.className = "rang"; const x = document.createElement("button"); x.textContent = "Supprimer"; x.onclick = () => supprimer(b.id); r.append(x); $("#champs").append(r);
+  const r = document.createElement("div"); r.className = "rang";
+  const dup = document.createElement("button"); dup.textContent = "Dupliquer"; dup.title = "Copie ce bloc, sur le même bloc de dessous, légèrement décalée";
+  dup.onclick = () => { const c = { ...copie(b), id: nouvelId() }; c.px = Math.min(100, (b.px ?? 0) + 4); c.py = Math.min(150, (b.py ?? 0) + 4); donnees.blocs.splice(donnees.blocs.indexOf(b) + 1, 0, c); choisi = c.id; maj(); };
+  const x = document.createElement("button"); x.textContent = "Supprimer"; x.onclick = () => supprimer(b.id); r.append(dup, x); $("#champs").append(r);
 }
 /* ---------- Éditeur ---------- */
 async function supprimer(id) {
@@ -3680,6 +3683,7 @@ function reglages() {
   bouton("Droite →", () => horizontal(1), k === rang.length - 1);
   bouton("À côté du précédent", () => placer(b.id, rangees()[n-1].at(-1).id, "droite"), k > 0 || n === 0);
   bouton("Dupliquer", () => { const l = rangees(), c = { ...copie(b), id: nouvelId() }; l.splice(n + 1, 0, [c]); c.largeur = rang.length > 1 ? 100 : c.largeur; ranger(l); choisi = c.id; maj(); });
+  if (donnees.blocs.some(x => x.sur === b.id)) bouton("Dupliquer avec les blocs superposés", () => { const l = rangees(), c = { ...copie(b), id: nouvelId() }, dessus = donnees.blocs.filter(x => x.sur === b.id).map(x => ({ ...copie(x), id: nouvelId(), sur: c.id })); l.splice(n + 1, 0, [c]); c.largeur = rang.length > 1 ? 100 : c.largeur; ranger(l); donnees.blocs.push(...dessus); choisi = c.id; maj(); });
   bouton("Supprimer", () => supprimer(b.id));
   $("#champs").append(r);
   if (!donnees.blocs.some(x => x.sur === b.id)) {   // superposer ce bloc sur un autre (illustrer un texte, par exemple)
