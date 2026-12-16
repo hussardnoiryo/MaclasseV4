@@ -155,6 +155,7 @@ textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-f
 :root{--cursive:"Snell Roundhand","Segoe Script","Bradley Hand","Apple Chancery","Brush Script MT","Lucida Handwriting",cursive}.jbig{text-align:center;font-family:var(--cursive);font-size:2rem;font-weight:700;color:#2a45b0;line-height:1.25;margin:6px 8px 10px}#sheetIn .jh1{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:14px;white-space:nowrap;overflow:hidden}#sheetIn .jtt{font-family:var(--cursive);font-size:26px;line-height:1.1;font-weight:700;color:#2a45b0;overflow:hidden;text-overflow:ellipsis}#sheetIn .jbig{text-align:center;font-family:var(--cursive);font-size:26px;font-weight:700;color:#2a45b0;margin:4px 0 12px}
 .plk{text-decoration:none;font-weight:700;color:#3b5bdb}.pbts{display:flex;gap:6px;flex-wrap:wrap}.pgrp{display:inline-flex;gap:4px;align-items:center;padding:2px 5px;border-radius:9px;border:1px solid #e1e5ee;background:#fff}.pgrp.ab{background:#fde8e8;border-color:#e9a3a3}.pgrp.ev{background:#e3f5ec;border-color:#8cc9a8}.pgrp.en{background:#fff4e0;border-color:#f0b95e}.pgrp b{font-size:.8rem}
 .pcomp .pnm{min-width:11em;flex:1 1 11em}.pper{width:4.8em;text-align:center}
+.ftm{border-left:5px solid var(--ac);background:#fafbff;border-radius:10px;margin:8px 0;padding:6px 10px}.ftmh,.ftsh{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 2px;font-size:1.05rem}.ftmh b{color:var(--ac)}.ftsh{font-size:1rem}.ftb{padding:0 0 6px 6px}.fts{margin:2px 0}.ftrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 4px;border-top:1px solid #e8eaf3}.ftrow.ed{display:block}.ftn{flex:1 1 14em}.ftls{display:flex;flex-wrap:wrap;gap:6px}.ftl{display:inline-block;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#2b3a8f;text-decoration:none;font-weight:600;font-size:.92rem}.ftl:hover{background:#dfe6ff}.ftc{display:inline-flex;gap:4px}.ftlr{margin:4px 0 0 14px}.ftrow .row,.ftsh,.ftmh{flex-wrap:nowrap}.ftm input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
 .pst{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}.pno{background:#eef0f5;color:#666}.pab{background:#fde4e4;color:#b02a2a}.pev{background:#dff3e8;color:#1d7a50}.pen{background:#fff0d6;color:#b36200}
 .psec{margin-bottom:18px}.psec h2{border-bottom:2px solid #3b5bdb;padding-bottom:3px;margin-bottom:4px}.psec h3{margin:12px 0 4px;color:#2a45b0}
 .ptab{font-size:.9rem}.ptab th,.ptab td{text-align:left;padding:5px 8px}.ptab td:first-child,.ptab th:first-child{position:static;background:none}.ptab tr.r-ab td:first-child{color:#b02a2a;font-weight:600}.ptab tr.r-en td:first-child{color:#b36200;font-weight:600}.ptab tr.r-ev td:first-child{color:#1d7a50;font-weight:600}
@@ -567,7 +568,7 @@ function classNotesTable(print) {
 }
 
 /* ===================== Interface ===================== */
-const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ E.N.I"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["set", "⚙️ Paramètres"]];
+const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ E.N.I"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["set", "⚙️ Paramètres"], ["fth", "🗂️ Ficheothèque"]];
 let page = "home";   // l'appli s'ouvre (et se rouvre après un rafraîchissement) sur l'index
 { const m = (location.hash.match(/[#&]p=(\w+)/) || [])[1]; if (m && PAGES.some(x => x[0] === m)) page = m; }   // « …#p=sons » ouvre directement cette page (utilisé par « Ouvrir dans un autre onglet » de la Journée)
 let sel = {};            // élève sélectionné par module
@@ -579,7 +580,7 @@ const saveDraft = () => { try { localStorage.setItem("classe-ce1-v2-draft", JSON
 let anSel = "class";
 
 function viewHome() {
-  return `<div class="card"><h2 style="margin:0 0 10px">Où veux-tu aller ?</h2><div class="idx">${PAGES.map(([k, l]) => { const i = l.indexOf(" "); return `<button data-go="${k}" class="${k === lastPage ? "on" : ""}"><b>${l.slice(0, i)}</b>${l.slice(i + 1)}</button>`; }).join("")}<a class="ext" href="https://hussardnoiryo.github.io/appclassev15/" target="_blank" rel="noopener" title="Ouvre ta bibliothèque de liens dans un nouvel onglet"><b>🔗</b>Mes liens</a></div></div>`;
+  return `<div class="card"><h2 style="margin:0 0 10px">Où veux-tu aller ?</h2><div class="idx">${PAGES.filter(x => x[0] !== "fth").map(([k, l]) => { const i = l.indexOf(" "); return `<button data-go="${k}" class="${k === lastPage ? "on" : ""}"><b>${l.slice(0, i)}</b>${l.slice(i + 1)}</button>`; }).join("")}<a class="ext" href="https://hussardnoiryo.github.io/appclassev15/" target="_blank" rel="noopener" title="Ouvre ton applicothèque (bibliothèque de liens vers des applis) dans un nouvel onglet"><b>📚</b>Applicothèque</a><button data-go="fth" class="${lastPage === "fth" ? "on" : ""}" title="Tes fiches et exercices classés par compétence"><b>🗂️</b>Ficheothèque</button></div></div>`;
 }
 let lastPage = "";
 function go(p) {
@@ -614,6 +615,7 @@ function renderBrut() {
   else if (["vie", "matos", "sons", "ecriture"].includes(page)) m.innerHTML = viewCounters(page);
   else if (page === "notes") m.innerHTML = viewNotes();
   else if (page === "an") m.innerHTML = viewAnalyses();
+  else if (page === "fth") m.innerHTML = viewFth();
   else if (page === "fiches") m.innerHTML = viewFiches();
   else if (page === "prog") m.innerHTML = viewProg();
   else if (page === "jour") { if (!$("#jrframe")) { m.innerHTML = viewJour(); jourMount(); } }   // l'éditeur reste en place si l'appli se rafraîchit (synchro)
@@ -657,7 +659,7 @@ function jrAller(nom, day) {   // cahier journal → page E.N.I du même jour, a
     else if (++n > 50) { clearInterval(t); toast("La page E.N.I n'est pas prête, réessaie"); }
   }, 150);
 }
-const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><select id="jrother" class="btn sm" title="Ouvre une autre page de l'appli dans un nouvel onglet (compteurs, appel…) sans quitter la Journée" aria-label="Ouvrir une autre page dans un nouvel onglet"><option value="">↗ Autre page…</option>${PAGES.filter(x => x[0] !== "jour").map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="@liens">🔗 Mes liens</option></select><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
+const viewJour = () => `<div id="jrwrap"><div id="jrbar"><button class="btn sm" id="jrx" data-jrfs="1" title="Plein écran (vidéoprojecteur / TNI)">⛶ Plein écran</button><select id="jrother" class="btn sm" title="Ouvre une autre page de l'appli dans un nouvel onglet (compteurs, appel…) sans quitter la Journée" aria-label="Ouvrir une autre page dans un nouvel onglet"><option value="">↗ Autre page…</option>${PAGES.filter(x => x[0] !== "jour").map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}<option value="@liens">📚 Applicothèque</option></select><span class="jrday"><button class="btn sm" data-jrj="-1" title="Jour de classe précédent" aria-label="Jour précédent">◀</button><input type="date" id="jrd" title="Choisir le jour à préparer ou à afficher" aria-label="Jour affiché"><button class="btn sm" data-jrj="1" title="Jour de classe suivant" aria-label="Jour suivant">▶</button></span></div><iframe id="jrframe" title="Journée" allow="fullscreen"></iframe></div>`;
 function jourMount() { const t = document.getElementById("jr-src"); $("#jrframe").srcdoc = t.textContent.replace(/<\\\/script/g, "</script"); }
 let unab = false, unabM = "all", unabP = "", unabS = "";   // fenêtre ⚠️ : filtre (all = toute la période, no, en, nev) et période choisie ("" = celle du moment)
 /* Deux boutons de statut : le 1er fait défiler non abordée (blanc) → en cours (orange) → abordée (vert) ; le 2e : non évaluée (blanc) ↔ évaluée (vert) */
@@ -684,7 +686,8 @@ window.addEventListener("scroll", fab3Paint, { passive: true });
 (function () { const vv = window.visualViewport; if (!vv) return; const kb = () => { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", (h > 80 ? h : 0) + "px"); };
   vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); kb(); })();
 function tdGrow(e) { e.style.height = "auto"; e.style.height = e.scrollHeight + 2 + "px"; }
-document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-apq]")) { apQ = e.target.value; const q = apQ.trim().toLowerCase(); document.querySelectorAll(".aprow").forEach(r => { r.style.display = !q || r.dataset.apnm.includes(q) ? "" : "none"; }); } });
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-ftq]")) { ftQ = e.target.value; const l = document.getElementById("ftlist"); if (l) l.innerHTML = ftList(); return; }
+  if (e.target.matches && e.target.matches("[data-apq]")) { apQ = e.target.value; const q = apQ.trim().toLowerCase(); document.querySelectorAll(".aprow").forEach(r => { r.style.display = !q || r.dataset.apnm.includes(q) ? "" : "none"; }); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("textarea.tdta")) { e.preventDefault(); e.target.blur(); } });
 
 /* ---------- Compteurs ---------- */
@@ -861,6 +864,70 @@ function suiviClass(g) {
 }
 const dlt = d => d === null || d === undefined ? '<span class="muted">–</span>' : Math.abs(d) < 0.25 ? '<b style="color:#667">＝ stable</b>' : d > 0 ? `<b style="color:#1d7a50">▲ +${fmt(d)}</b>` : `<b style="color:#b02a2a">▼ −${fmt(-d)}</b>`;
 const periodsLabel = g => g.ps.length > 1 ? `${g.ps[0]}–${g.ps[g.ps.length - 1]}` : g.ps[0];
+/* ===== 🗂️ Ficheothèque : matières › sous-matières › compétences, avec des liens (fiches, exercices…) attachés aux compétences ===== */
+let ftEdit = false, ftQ = "", ftOpen = new Set();
+const FT = () => (S.fth && Array.isArray(S.fth.mats)) ? S.fth : (S.fth = { mats: [] });
+const ftCols = ["#2f7d6d", "#3b5bdb", "#c2410c", "#9333ea", "#be185d", "#0e7490", "#65a30d", "#b45309"];
+function ftUrl(u) { u = String(u || "").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes(".")) return ""; return x.href; } catch { return ""; } }
+const ftHost = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+function ftFind(k) {   // "m:id" · "s:mid:sid" · "c:mid:sid:cid" · "l:mid:sid:cid:lid"
+  const [t, a, b, c, d] = k.split(":"), m = FT().mats.find(x => x.id === a); if (!m || t === "m") return { m, list: FT().mats, o: m };
+  const s = (m.subs || []).find(x => x.id === b); if (!s || t === "s") return { m, s, list: m.subs, o: s };
+  const cp = (s.comps || []).find(x => x.id === c); if (!cp || t === "c") return { m, s, cp, list: s.comps, o: cp };
+  return { m, s, cp, list: cp.links, o: (cp.links || []).find(x => x.id === d) };
+}
+function ftLinkHtml(l) { return `<a class="ftl" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ftHost(l.url))}">🔗 ${esc(l.title || ftHost(l.url))}</a>`; }
+function ftCtl(k, first, last) { return `<span class="ftc"><button class="btn sm" data-ft="up" data-a="${k}" ${first ? "disabled" : ""} title="Monter">↑</button><button class="btn sm" data-ft="dn" data-a="${k}" ${last ? "disabled" : ""} title="Descendre">↓</button><button class="btn sm" data-ft="del" data-a="${k}" title="Supprimer">🗑</button></span>`; }
+function ftList() {
+  const q = ftQ.trim().toLowerCase(), mats = FT().mats;
+  if (!mats.length) return `<p class="muted">Aucune matière pour l'instant.${ftEdit ? "" : " Touche « ✏️ Modifier » pour créer tes matières, sous-matières et compétences."}</p>`;
+  const hit = (cp) => !q || cp.name.toLowerCase().includes(q) || (cp.links || []).some(l => (l.title || "").toLowerCase().includes(q));
+  return mats.map((m, mi) => {
+    const col = /^#[0-9a-f]{6}$/i.test(m.color || "") ? m.color : ftCols[mi % ftCols.length], key = "m:" + m.id;
+    const subs = (m.subs || []).map((s, si) => {
+      const comps = (s.comps || []).filter(hit); if (q && !comps.length) return "";
+      const sk = "s:" + m.id + ":" + s.id, open = ftEdit || q || ftOpen.has(sk);
+      const rows = (ftEdit ? (s.comps || []) : comps).map((cp, ci, arr) => {
+        const ck = "c:" + m.id + ":" + s.id + ":" + cp.id;
+        if (!ftEdit) return `<div class="ftrow"><span class="ftn">${esc(cp.name)}</span><span class="ftls">${(cp.links || []).map(ftLinkHtml).join("") || ""}</span></div>`;
+        return `<div class="ftrow ed"><div class="row"><input class="sp" data-ftn="${ck}" data-f="name" value="${esc(cp.name)}" placeholder="Compétence">${ftCtl(ck, ci === 0, ci === arr.length - 1)}</div>
+          ${(cp.links || []).map((l, li, la) => { const lk = "l" + ck.slice(1) + ":" + l.id; return `<div class="row ftlr"><input data-ftn="${lk}" data-f="title" value="${esc(l.title || "")}" placeholder="Titre du lien" style="width:34%"><input class="sp" data-ftn="${lk}" data-f="url" value="${esc(l.url || "")}" placeholder="https://…" inputmode="url">${ftCtl(lk, li === 0, li === la.length - 1)}</div>`; }).join("")}
+          <button class="btn sm" data-ft="addl" data-a="${ck}">＋ Lien</button></div>`;
+      }).join("");
+      return `<div class="fts"><div class="ftsh" ${ftEdit ? "" : `data-ft="tg" data-a="${sk}"`}>${ftEdit ? `<input class="sp" data-ftn="${sk}" data-f="name" value="${esc(s.name)}" placeholder="Sous-matière">${ftCtl(sk, si === 0, si === m.subs.length - 1)}` : `<span class="chev">${open ? "▾" : "▸"}</span><b>${esc(s.name)}</b> <span class="muted">(${(s.comps || []).length})</span>`}</div>
+        ${open ? `<div class="ftb">${rows || `<p class="muted">Aucune compétence.</p>`}${ftEdit ? `<button class="btn sm" data-ft="addc" data-a="${sk}">＋ Compétence</button>` : ""}</div>` : ""}</div>`;
+    }).join("");
+    if (q && !subs) return "";
+    const open = ftEdit || q || ftOpen.has(key);
+    return `<div class="ftm" style="--ac:${col}"><div class="ftmh" ${ftEdit ? "" : `data-ft="tg" data-a="${key}"`}>${ftEdit ? `<input type="color" data-ftn="${key}" data-f="color" value="${col}" title="Couleur"><input class="sp" data-ftn="${key}" data-f="name" value="${esc(m.name)}" placeholder="Matière">${ftCtl(key, mi === 0, mi === mats.length - 1)}` : `<span class="chev">${open ? "▾" : "▸"}</span><b>${esc(m.name)}</b>`}</div>
+      ${open ? `<div class="ftb">${subs || `<p class="muted">Aucune sous-matière.</p>`}${ftEdit ? `<button class="btn sm" data-ft="adds" data-a="${key}">＋ Sous-matière</button>` : ""}</div>` : ""}</div>`;
+  }).join("");
+}
+function viewFth() {
+  return `<div class="card"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">🗂️ Ficheothèque</h2><button class="btn ${ftEdit ? "pri" : ""}" data-ft="mode">${ftEdit ? "👁️ Lire" : "✏️ Modifier"}</button></div>
+    <p class="muted" style="margin:6px 0 8px">Tes fiches et exercices, classés par matière, sous-matière et compétence. Touche un lien pour l'ouvrir dans un nouvel onglet.</p>
+    ${ftEdit ? `<div style="margin-bottom:8px"><button class="btn pri" data-ft="addm">＋ Matière</button></div>` : `<input type="search" id="ftq" data-ftq placeholder="🔎 Chercher une compétence ou un lien…" value="${esc(ftQ)}" style="width:100%;margin-bottom:8px">`}
+    <div id="ftlist">${ftList()}</div></div>`;
+}
+function ftAct(d) {
+  const a = d.a, F = FT(), id = () => Math.random().toString(36).slice(2, 10);
+  switch (d.ft) {
+    case "mode": ftEdit = !ftEdit; break;
+    case "tg": ftOpen.has(a) ? ftOpen.delete(a) : ftOpen.add(a); break;
+    case "addm": F.mats.push({ id: id(), name: "Nouvelle matière", color: ftCols[F.mats.length % ftCols.length], subs: [] }); break;
+    case "adds": { const f = ftFind(a); (f.m.subs = f.m.subs || []).push({ id: id(), name: "Nouvelle sous-matière", comps: [] }); break; }
+    case "addc": { const f = ftFind(a); (f.s.comps = f.s.comps || []).push({ id: id(), name: "Nouvelle compétence", links: [] }); break; }
+    case "addl": { const f = ftFind(a); (f.cp.links = f.cp.links || []).push({ id: id(), title: "", url: "" }); break; }
+    case "up": case "dn": { const f = ftFind(a), i = f.list.indexOf(f.o), j = i + (d.ft === "up" ? -1 : 1); if (i < 0 || j < 0 || j >= f.list.length) return; [f.list[i], f.list[j]] = [f.list[j], f.list[i]]; break; }
+    case "del": { const f = ftFind(a), n = a[0] === "l" ? "ce lien" : "« " + (f.o.name || "") + " » et tout ce qu'il contient"; if (!confirm("Supprimer " + n + " ?")) return; f.list.splice(f.list.indexOf(f.o), 1); break; }
+  }
+  save(); render();
+}
+function ftChange(t) {
+  const f = ftFind(t.dataset.ftn); if (!f.o) return; const k = t.dataset.f; let v = t.value;
+  if (k === "url") { const u = ftUrl(v); if (v.trim() && !u) { toast("Adresse invalide"); return; } v = u; t.value = u; if (u && !f.o.title) { f.o.title = ftHost(u); const ti = [...document.querySelectorAll("[data-ftn]")].find(x => x.dataset.ftn === t.dataset.ftn && x.dataset.f === "title"); if (ti) ti.value = f.o.title; } }   // pas de rendu ici : il pourrait avaler le clic suivant
+  f.o[k] = v; save();
+}
 /* ---------- « Travaillé sur la période » : texte à copier-coller ---------- */
 let trP = null, trSj = "all", trEn = true, trEv = false;
 const allPers = () => { const k = new Set(); S.subjects.forEach(sj => sj.subs.forEach(sb => (sb.comps || []).forEach(c => periodsOf(c).forEach(p => k.add(p))))); return [...k].sort(); };
@@ -2258,7 +2325,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-antrim],[data-pcyc],[data-unabp],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-ft],[data-pcyc],[data-unabp],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
@@ -2290,6 +2357,7 @@ document.addEventListener("click", ev => {
   if (d.ancat) { anCat = d.ancat; return render(); }
   if (d.antrim) { anTrim = d.antrim; return render(); }
   if (d.ht !== undefined) { histT = d.ht; return render(); }
+  if (d.ft) return ftAct(d);
   if (d.anb) { const h = S.anHide || (S.anHide = []), i = h.indexOf(d.anb); if (i < 0) h.push(d.anb); else h.splice(i, 1); save(); return render(); }
   if (d.an) { anSel = d.an; mdl = null; return render(); }
   if (d.edit) { const e = S.evals.find(x => x.id === d.edit); if (e) { draft = { subjectId: e.subjectId, subId: e.subId, compId: e.compId || "", per: e.per || "", label: e.label, date: e.date, max: e.max, maxs: { ...(e.maxs || {}) }, coef: e.coef ?? 1, excl: !!e.excl, grades: { ...e.grades }, editId: e.id, suivi: !!e.suivi, suiviId: e.suivi || "" }; saveDraft(); ntab = "saisie"; render(); } return; }
@@ -2512,6 +2580,7 @@ document.addEventListener("change", ev => {
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
   if (d.vieon !== undefined) { S.vieOff = (S.vieOff || []).filter(x => x !== d.vieon); if (!t.checked) S.vieOff.push(d.vieon); save(); return; }
+  if (d.ftn) return ftChange(t);
   if (d.eni) { if (d.eni === "auto") S.eniAuto = t.checked; else if (t.value) S.eniFin = t.value; save(); return; }
   if (d.syn === "oMode") { S.synCfg = S.synCfg || {}; S.synCfg.oMode = t.value; save(); return; }
   if (d.syn) { const v = t.type === "checkbox" ? t.checked : parseFloat(String(t.value).replace(",", ".")); if (typeof v === "number" && !(v >= 0)) return; S.synCfg = S.synCfg || {}; S.synCfg[d.syn] = v; save(); return; }
