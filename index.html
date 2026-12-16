@@ -586,6 +586,7 @@ let lastPage = "";
 function go(p) {
   mdl = null;
   if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
+  if (p === "fth") { ftOpen = new Set(); ftQ = ""; ftEdit = false; }   // la ficheothèque s'ouvre toujours entièrement repliée
   if (p === "journal") { jmode = "read"; try { jdate = JR.defJour(); } catch (_) {} } if (p === "an") anTrim = "cur"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
@@ -913,7 +914,7 @@ function ftAct(d) {
   const a = d.a, F = FT(), id = () => Math.random().toString(36).slice(2, 10);
   switch (d.ft) {
     case "mode": ftEdit = !ftEdit; break;
-    case "tg": ftOpen.has(a) ? ftOpen.delete(a) : ftOpen.add(a); break;
+    case "tg": { const was = ftOpen.has(a), p = a.split(":"); ftOpen = new Set(); if (!was) { ftOpen.add("m:" + p[1]); ftOpen.add(a); } break; }   // accordéon : un seul chemin déplié à la fois (la matière du clic reste ouverte)
     case "addm": F.mats.push({ id: id(), name: "Nouvelle matière", color: ftCols[F.mats.length % ftCols.length], subs: [] }); break;
     case "adds": { const f = ftFind(a); (f.m.subs = f.m.subs || []).push({ id: id(), name: "Nouvelle sous-matière", comps: [] }); break; }
     case "addc": { const f = ftFind(a); (f.s.comps = f.s.comps || []).push({ id: id(), name: "Nouvelle compétence", links: [] }); break; }
