@@ -156,7 +156,10 @@ textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-f
 .plk{text-decoration:none;font-weight:700;color:#3b5bdb}.pbts{display:flex;gap:6px;flex-wrap:wrap}.pgrp{display:inline-flex;gap:4px;align-items:center;padding:2px 5px;border-radius:9px;border:1px solid #e1e5ee;background:#fff}.pgrp.ab{background:#fde8e8;border-color:#e9a3a3}.pgrp.ev{background:#e3f5ec;border-color:#8cc9a8}.pgrp.en{background:#fff4e0;border-color:#f0b95e}.pgrp b{font-size:.8rem}
 .pcomp .pnm{min-width:11em;flex:1 1 11em}.pper{width:4.8em;text-align:center}
 .ftm{border-left:5px solid var(--ac);background:#fafbff;border-radius:10px;margin:8px 0;padding:6px 10px}.ftmh,.ftsh{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 2px;font-size:1.05rem}.ftmh b{color:var(--ac)}.ftsh{font-size:1rem}.ftb{padding:0 0 6px 6px}.fts{margin:2px 0}.ftrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 4px;border-top:1px solid #e8eaf3}.ftrow.ed{display:block}.ftn{flex:1 1 14em}.ftls{display:flex;flex-wrap:wrap;gap:6px}.ftl{display:inline-block;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#2b3a8f;text-decoration:none;font-weight:600;font-size:.92rem}.ftl:hover{background:#dfe6ff}.ftc{display:inline-flex;gap:4px}.ftlr{margin:4px 0 0 14px}.ftrow .row,.ftsh,.ftmh{flex-wrap:nowrap}.ftm input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
-#pdbar{position:relative;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:8px;border-radius:12px;box-shadow:0 2px 10px #0002;margin-bottom:8px}#pdup{position:fixed;right:14px;top:45%;z-index:61;width:56px;height:56px;border-radius:50%;font-size:1.5rem;box-shadow:0 6px 20px #0006}#pdtools{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:#fffffff2;padding:8px 10px;border-radius:18px;box-shadow:0 6px 24px #0005;border:1px solid #d9dbe8;backdrop-filter:blur(6px)}#pdtools.min{padding:4px 8px;border-radius:999px}.pdgrip{cursor:grab;font-size:1.4rem;color:#8a8fa8;padding:0 6px;touch-action:none;user-select:none}.pdgrip:active{cursor:grabbing}#pdbar .pdt{min-width:44px;min-height:44px;font-size:1.1rem}.pdsep{width:1px;height:30px;background:#d9dbe8;margin:0 4px}#pdtools.v{flex-direction:column;flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - 16px);padding:8px 6px;gap:5px}#pdtools.v>*{flex:none}#pdtools.v .pdsep{display:none}#pdtools.v .pdc{width:28px;height:28px}.pdc{width:34px;height:34px;border-radius:50%;border:2px solid #cfd3e3;cursor:pointer;padding:0}.pdc.on{outline:3px solid #6d5dfc;outline-offset:2px}#pdcc{width:38px;height:34px;padding:0;border:0;background:none}.pdd{display:inline-block;border-radius:50%;background:currentColor}#pdinfo{margin:4px 2px 8px}#pdpages{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:130px}.pdpg{position:relative;background:#fff;box-shadow:0 2px 12px #0003;max-width:none}.pdcv,.pdink{position:absolute;left:0;top:0;width:100%;height:100%}.pdink{touch-action:pan-x pan-y;cursor:crosshair}
+#pdbar{position:relative;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:8px;border-radius:12px;box-shadow:0 2px 10px #0002;margin-bottom:8px}#pdzoom{position:fixed;left:14px;top:38%;z-index:61;display:flex;flex-direction:column;gap:6px;opacity:.78}#pdzoom .btn{width:56px;height:52px;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}#pdzoom small{text-align:center;font-weight:700;background:#fffd;border-radius:8px;padding:2px}
+#pdside{position:fixed;top:64px;bottom:12px;left:90px;width:190px;z-index:62;background:#fffffff5;border-radius:16px;box-shadow:0 8px 30px #0006;border:1px solid #d9dbe8;display:none;flex-direction:column;overflow:hidden}#pdside .pdsh{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-weight:700;border-bottom:1px solid #e3e5f0}#pdside .pdsl{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.pdth{cursor:pointer;text-align:center;border:3px solid transparent;border-radius:8px;padding:2px;background:#f3f4fa}.pdth.cur{border-color:#3b5bdb}.pdth canvas{display:block;max-width:150px;background:#fff;box-shadow:0 1px 5px #0003}.pdth span{font-size:.8rem;font-weight:700}
+#pdup{position:fixed;right:14px;top:45%;z-index:61;width:56px;height:56px;border-radius:50%;font-size:1.5rem;box-shadow:0 6px 20px #0006}#pdtools{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:#fffffff2;padding:8px 10px;border-radius:18px;box-shadow:0 6px 24px #0005;border:1px solid #d9dbe8;backdrop-filter:blur(6px)}#pdtools.min{padding:4px 8px;border-radius:999px}.pdgrip{cursor:grab;font-size:1.4rem;color:#8a8fa8;padding:0 6px;touch-action:none;user-select:none}.pdgrip:active{cursor:grabbing}#pdbar .pdt{min-width:44px;min-height:44px;font-size:1.1rem}.pdsep{width:1px;height:30px;background:#d9dbe8;margin:0 4px}#pdtools.v{flex-direction:column;flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - 16px);padding:8px 6px;gap:5px}#pdtools.v>*{flex:none}#pdtools.v .pdsep{display:none}#pdtools.v .pdc{width:28px;height:28px}.pdc{width:34px;height:34px;border-radius:50%;border:2px solid #cfd3e3;cursor:pointer;padding:0}.pdc.on{outline:3px solid #6d5dfc;outline-offset:2px}#pdcc{width:38px;height:34px;padding:0;border:0;background:none}.pdd{display:inline-block;border-radius:50%;background:currentColor}#pdinfo{margin:4px 2px 8px}#pdpages{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:130px}.pdpg{position:relative;background:#fff;box-shadow:0 2px 12px #0003;max-width:none}.pdcv,.pdink{position:absolute;left:0;top:0;width:100%;height:100%}.pdink{touch-action:pan-x pan-y;cursor:crosshair}
 .pst{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}.pno{background:#eef0f5;color:#666}.pab{background:#fde4e4;color:#b02a2a}.pev{background:#dff3e8;color:#1d7a50}.pen{background:#fff0d6;color:#b36200}
 .psec{margin-bottom:18px}.psec h2{border-bottom:2px solid #3b5bdb;padding-bottom:3px;margin-bottom:4px}.psec h3{margin:12px 0 4px;color:#2a45b0}
 .ptab{font-size:.9rem}.ptab th,.ptab td{text-align:left;padding:5px 8px}.ptab td:first-child,.ptab th:first-child{position:static;background:none}.ptab tr.r-ab td:first-child{color:#b02a2a;font-weight:600}.ptab tr.r-en td:first-child{color:#b36200;font-weight:600}.ptab tr.r-ev td:first-child{color:#1d7a50;font-weight:600}
@@ -884,7 +887,7 @@ function viewPdf() { return `<div id="pdhost"></div>`; }
 function pdMount() {
   if (!PD.root) {
     PD.root = document.createElement("div"); PD.root.id = "pdroot";
-    PD.root.innerHTML = `<div id="pdbar"></div><div id="pdinfo" class="muted"></div><div id="pdpages"></div><div id="pdtools"></div><button id="pdup" class="btn pri" data-pd="up" title="Remonter en haut de la page (menu Ouvrir)" style="display:none">⬆️</button>`;
+    PD.root.innerHTML = `<div id="pdbar"></div><div id="pdinfo" class="muted"></div><div id="pdpages"></div><div id="pdtools"></div><div id="pdzoom"></div><div id="pdside"></div><button id="pdup" class="btn pri" data-pd="up" title="Remonter en haut de la page (menu Ouvrir)" style="display:none">⬆️</button>`;
     try { PD.pos = JSON.parse(localStorage.getItem("classe-pdf-pos")) || null; PD.min = localStorage.getItem("classe-pdf-min") === "1"; } catch (_) {}
     PD.root.addEventListener("click", pdClick); PD.root.addEventListener("change", pdChange);
     PD.root.addEventListener("pointerdown", e => {   // déplacer la fenêtre d'outils en tirant sur ⠿
@@ -904,7 +907,7 @@ function pdMount() {
 function pdBar() {
   $("#pdbar").innerHTML = `<button class="btn pri" data-pd="open">📂 Ouvrir</button><input type="file" id="pdfile" accept="application/pdf,.pdf" hidden>
     <select id="pdrec" title="PDF ouverts récemment sur cet appareil"><option value="">🕘 Récents…</option></select>
-    <span class="pdsep"></span><button class="btn pdt" data-pd="zo" title="Dézoomer">−</button><button class="btn pdt" data-pd="fit" title="Ajuster à la largeur">↔</button><button class="btn pdt" data-pd="zi" title="Zoomer">＋</button>
+    <button class="btn pdt" data-pd="th" title="Vignettes des pages">🗂️ Pages</button>
     <span class="pdsep"></span>${PD.doc ? `<button class="btn pdt" data-pd="close" title="Fermer le PDF en cours">✖️ Fermer</button>` : ""}<button class="btn pdt" data-pd="full" title="Plein écran">${document.fullscreenElement ? "🗗 Quitter le plein écran" : "⛶ Plein écran"}</button>
     <span class="pdsep"></span>${PD.fh ? `<button class="btn pri" data-pd="wr" title="Réécrit le fichier d'origine avec tes annotations incorporées (définitif)">💾 Enregistrer dans le fichier</button>` : ""}<button class="btn pdt" data-pd="exp" title="Télécharger une copie du PDF avec tes annotations (l'original n'est pas touché)">⬇️ Copie annotée</button>
     <button class="btn pdt" data-pd="purge" title="Supprimer toutes les annotations (cet appareil + Supabase), par exemple en fin d'année">🧹 Fin d'année</button>`;
@@ -912,6 +915,7 @@ function pdBar() {
 }
 function pdTools() {
   const el = $("#pdtools"); if (!el) return; el.style.display = PD.doc ? "" : "none";
+  const z = $("#pdzoom"); if (z) { z.style.display = PD.doc ? "" : "none"; z.innerHTML = `<button class="btn pdt" data-pd="zi" title="Zoomer">＋</button><small>${PD.disp && PD.pages[0] ? Math.round(PD.disp / PD.pages[0].w * 100) + " %" : ""}</small><button class="btn pdt" data-pd="zo" title="Dézoomer">−</button><button class="btn pdt" data-pd="fit" title="Ajuster à la largeur">↔</button><button class="btn pdt" data-pd="th" title="Vignettes des pages">🗂️</button>`; }
   const T = (k, ic, l) => `<button class="btn pdt ${PD.tool === k ? "pri" : ""}" data-pd="tool" data-v="${k}" title="${l}">${ic}</button>`;
   el.className = PD.min ? "min" : "";
   el.innerHTML = PD.min ? `<span class="pdgrip" title="Déplacer">⠿</span><button class="btn pdt pri" data-pd="tmin" title="Rouvrir les outils">✏️</button>` :
@@ -927,6 +931,8 @@ function pdTools() {
 function pdPlace() {
   const el = $("#pdtools"); if (!el) return;
   el.classList.toggle("v", !!(PD.pos && PD.pos.v));
+  { const zl = $("#pdzoom"), up = $("#pdup"), sd = $("#pdside"), w = (PD.pos && PD.pos.v) ? el.offsetWidth + 14 : 0, L = PD.pos && PD.pos.v === "l", R = PD.pos && PD.pos.v === "r";
+    if (zl) zl.style.left = (L ? w + 8 : 14) + "px"; if (up) up.style.right = (R ? w + 8 : 14) + "px"; if (sd) sd.style.left = (L ? w + 80 : 90) + "px"; }
   if (PD.pos && PD.pos.v) { el.style.transform = "none"; el.style.bottom = "auto"; el.style.top = "8px"; el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, PD.pos.y)) + "px"; if (PD.pos.v === "l") { el.style.left = "6px"; el.style.right = "auto"; } else { el.style.left = "auto"; el.style.right = "6px"; } }
   else if (PD.pos) { el.style.right = "auto"; el.style.left = Math.max(0, Math.min(innerWidth - 60, PD.pos.x)) + "px"; el.style.top = Math.max(0, Math.min(innerHeight - 60, PD.pos.y)) + "px"; el.style.bottom = "auto"; el.style.transform = "none"; }
   else { el.style.right = "auto"; el.style.left = "50%"; el.style.top = "auto"; el.style.bottom = "14px"; el.style.transform = "translateX(-50%)"; }
@@ -951,6 +957,8 @@ async function pdClick(e) {
     if (window.showOpenFilePicker) { try { const [h] = await showOpenFilePicker({ types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] }); const f = await h.getFile(); pdOpen(await f.arrayBuffer(), f.name, h); } catch (_) { /* annulé */ } }
     else $("#pdfile").click();
   }
+  else if (a === "th") pdThumbs(!PD.th);
+  else if (a === "goto") { const pg = PD.pages[+v]; if (pg) { scrollTo({ top: pg.el.getBoundingClientRect().top + scrollY - 12, behavior: "smooth" }); pdThumbs(false); } }
   else if (a === "full") { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (_) { toast("Plein écran impossible ici"); } }
   else if (a === "close") pdClose();
   else if (a === "up") scrollTo({ top: 0, behavior: "smooth" });
@@ -973,7 +981,7 @@ const pdTouch = () => PD.pages.forEach(p => p.ink && (p.ink.style.touchAction = 
 function pdCurrentPage() { let best = 0, bd = 1e9; PD.pages.forEach((p, i) => { const r = p.el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < bd) { bd = d; best = i; } }); return best; }
 async function pdOpen(buf, name, fh) {
   try {
-    PD.fh = fh || null;
+    PD.fh = fh || null; pdThumbs(false);
     PD.busy = "Ouverture du PDF…"; pdInfo();
     if (!window.pdfjsLib) { await pdLoadJs(PD_LIB.pdf); let w = PD_LIB.worker; try { const t = await (await fetch(w)).text(); w = URL.createObjectURL(new Blob([t], { type: "text/javascript" })); } catch (_) {}   /* le worker est chargé depuis un autre site : on le recopie en local pour éviter le mode « fake worker » (lent) */ pdfjsLib.GlobalWorkerOptions.workerSrc = w; }
     const bytes = new Uint8Array(buf.slice(0)); PD.id = await pdHash(buf); PD.name = name.replace(/\.pdf$/i, "");
@@ -996,7 +1004,7 @@ async function pdOpen(buf, name, fh) {
 function pdFit() { const W = Math.min(PD.root.clientWidth || innerWidth - 24, 1500); pdSetDisp(Math.max(280, W - 8)); }
 function pdZoom(f) { PD.userZoom = true; const y = scrollY, h = document.documentElement.scrollHeight; pdSetDisp(Math.max(200, Math.min(4000, PD.disp * f))); scrollTo(0, y * document.documentElement.scrollHeight / h); }
 function pdSetDisp(w) {
-  PD.disp = w; PD.pages.forEach(p => { p.el.style.width = w + "px"; p.el.style.height = Math.round(w * p.h / p.w) + "px"; p.done = false; });
+  PD.disp = w; { const z = $("#pdzoom small"); if (z && PD.pages[0]) z.textContent = Math.round(w / PD.pages[0].w * 100) + " %"; } PD.pages.forEach(p => { p.el.style.width = w + "px"; p.el.style.height = Math.round(w * p.h / p.w) + "px"; p.done = false; });
   clearTimeout(PD.zT); PD.zT = setTimeout(() => PD.pages.forEach(p => { if (p.vis) pdRender(p); }), 120);
 }
 async function pdRender(p) {
@@ -1094,10 +1102,23 @@ async function pdExport() {
     PD.busy = ""; pdInfo(); toast("PDF annoté téléchargé ✓");
   } catch (e) { PD.busy = ""; pdInfo(); toast("Export impossible : " + (e.message || e)); }
 }
+function pdThumbs(on) {
+  PD.th = !!on && !!PD.doc; const sd = $("#pdside"); if (!sd) return;
+  if (PD.thIO) { PD.thIO.disconnect(); PD.thIO = null; }
+  if (!PD.th) { sd.style.display = "none"; sd.innerHTML = ""; return; }
+  sd.style.display = "flex"; const cur = pdCurrentPage();
+  sd.innerHTML = `<div class="pdsh"><span>Pages (${PD.pages.length})</span><button class="btn pdt" data-pd="th" aria-label="Fermer">✖️</button></div><div class="pdsl"></div>`;
+  const l = sd.querySelector(".pdsl");
+  PD.pages.forEach(p => { const d = document.createElement("div"); d.className = "pdth" + (p.i === cur ? " cur" : ""); d.dataset.pd = "goto"; d.dataset.v = p.i; const c = document.createElement("canvas"); c.width = 150; c.height = Math.round(150 * p.h / p.w); d.append(c); d.insertAdjacentHTML("beforeend", `<span>${p.i + 1}</span>`); d._pg = p; l.append(d); });
+  PD.thIO = new IntersectionObserver(es => es.forEach(async en => { const d = en.target, p = d._pg; if (!en.isIntersecting || d._done) return; d._done = true; PD.thIO && PD.thIO.unobserve(d);
+    try { const c = d.querySelector("canvas"), sc = 300 / p.w, cv = document.createElement("canvas"); cv.width = Math.round(p.w * sc); cv.height = Math.round(p.h * sc); await p.pg.render({ canvasContext: cv.getContext("2d"), viewport: p.pg.getViewport({ scale: sc }) }).promise; c.width = cv.width; c.height = cv.height; c.style.width = "150px"; c.getContext("2d").drawImage(cv, 0, 0); } catch (_) { d._done = false; } }), { root: l, rootMargin: "300px" });
+  l.querySelectorAll(".pdth").forEach(d => PD.thIO.observe(d));
+  const c = l.querySelector(".cur"); if (c) c.scrollIntoView({ block: "center" });
+}
 async function pdClose() {
   if (!PD.doc) return; clearTimeout(PD.saveT); try { await pdSave(); } catch (_) {}
   try { PD.doc.destroy(); } catch (_) {} if (PD.io) PD.io.disconnect();
-  PD.doc = null; PD.id = null; PD.fh = null; PD.pages = []; PD.undo = []; PD.redo = []; PD.bytes = null; PD.status = "";
+  pdThumbs(false); PD.doc = null; PD.id = null; PD.fh = null; PD.pages = []; PD.undo = []; PD.redo = []; PD.bytes = null; PD.status = "";
   const h = $("#pdpages"); if (h) h.innerHTML = ""; scrollTo(0, 0); pdBar(); pdInfo();
 }
 async function pdWrite() {
