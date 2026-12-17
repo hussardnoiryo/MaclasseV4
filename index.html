@@ -156,6 +156,7 @@ textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-f
 .plk{text-decoration:none;font-weight:700;color:#3b5bdb}.pbts{display:flex;gap:6px;flex-wrap:wrap}.pgrp{display:inline-flex;gap:4px;align-items:center;padding:2px 5px;border-radius:9px;border:1px solid #e1e5ee;background:#fff}.pgrp.ab{background:#fde8e8;border-color:#e9a3a3}.pgrp.ev{background:#e3f5ec;border-color:#8cc9a8}.pgrp.en{background:#fff4e0;border-color:#f0b95e}.pgrp b{font-size:.8rem}
 .pcomp .pnm{min-width:11em;flex:1 1 11em}.pper{width:4.8em;text-align:center}
 .ftm{border-left:5px solid var(--ac);background:#fafbff;border-radius:10px;margin:8px 0;padding:6px 10px}.ftmh,.ftsh{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 2px;font-size:1.05rem}.ftmh b{color:var(--ac)}.ftsh{font-size:1rem}.ftb{padding:0 0 6px 6px}.fts{margin:2px 0}.ftrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 4px;border-top:1px solid #e8eaf3}.ftrow.ed{display:block}.ftn{flex:1 1 14em}.ftls{display:flex;flex-wrap:wrap;gap:6px}.ftl{display:inline-block;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#2b3a8f;text-decoration:none;font-weight:600;font-size:.92rem}.ftl:hover{background:#dfe6ff}.ftc{display:inline-flex;gap:4px}.ftlr{margin:4px 0 0 14px}.ftrow .row,.ftsh,.ftmh{flex-wrap:nowrap}.ftm input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
+#pdbar{position:sticky;top:0;z-index:30;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:8px;border-radius:12px;box-shadow:0 2px 10px #0002;margin-bottom:8px}#pdtools{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:#fffffff2;padding:8px 10px;border-radius:18px;box-shadow:0 6px 24px #0005;border:1px solid #d9dbe8;backdrop-filter:blur(6px)}#pdtools.min{padding:4px 8px;border-radius:999px}.pdgrip{cursor:grab;font-size:1.4rem;color:#8a8fa8;padding:0 6px;touch-action:none;user-select:none}.pdgrip:active{cursor:grabbing}#pdbar .pdt{min-width:44px;min-height:44px;font-size:1.1rem}.pdsep{width:1px;height:30px;background:#d9dbe8;margin:0 4px}.pdc{width:34px;height:34px;border-radius:50%;border:2px solid #cfd3e3;cursor:pointer;padding:0}.pdc.on{outline:3px solid #6d5dfc;outline-offset:2px}#pdcc{width:38px;height:34px;padding:0;border:0;background:none}.pdd{display:inline-block;border-radius:50%;background:currentColor}#pdinfo{margin:4px 2px 8px}#pdpages{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:130px}.pdpg{position:relative;background:#fff;box-shadow:0 2px 12px #0003;max-width:none}.pdcv,.pdink{position:absolute;left:0;top:0;width:100%;height:100%}.pdink{touch-action:pan-x pan-y;cursor:crosshair}
 .pst{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}.pno{background:#eef0f5;color:#666}.pab{background:#fde4e4;color:#b02a2a}.pev{background:#dff3e8;color:#1d7a50}.pen{background:#fff0d6;color:#b36200}
 .psec{margin-bottom:18px}.psec h2{border-bottom:2px solid #3b5bdb;padding-bottom:3px;margin-bottom:4px}.psec h3{margin:12px 0 4px;color:#2a45b0}
 .ptab{font-size:.9rem}.ptab th,.ptab td{text-align:left;padding:5px 8px}.ptab td:first-child,.ptab th:first-child{position:static;background:none}.ptab tr.r-ab td:first-child{color:#b02a2a;font-weight:600}.ptab tr.r-en td:first-child{color:#b36200;font-weight:600}.ptab tr.r-ev td:first-child{color:#1d7a50;font-weight:600}
@@ -568,7 +569,7 @@ function classNotesTable(print) {
 }
 
 /* ===================== Interface ===================== */
-const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ E.N.I"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["set", "⚙️ Paramètres"], ["fth", "🗂️ Ficheothèque"]];
+const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ E.N.I"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["pdf", "📄 PDF au tableau"], ["set", "⚙️ Paramètres"], ["fth", "🗂️ Ficheothèque"]];
 let page = "home";   // l'appli s'ouvre (et se rouvre après un rafraîchissement) sur l'index
 { const m = (location.hash.match(/[#&]p=(\w+)/) || [])[1]; if (m && PAGES.some(x => x[0] === m)) page = m; }   // « …#p=sons » ouvre directement cette page (utilisé par « Ouvrir dans un autre onglet » de la Journée)
 let sel = {};            // élève sélectionné par module
@@ -617,6 +618,7 @@ function renderBrut() {
   else if (page === "notes") m.innerHTML = viewNotes();
   else if (page === "an") m.innerHTML = viewAnalyses();
   else if (page === "fth") m.innerHTML = viewFth();
+  else if (page === "pdf") { if (!$("#pdroot")) { m.innerHTML = viewPdf(); pdMount(); } }   // le PDF ouvert reste en place si l'appli se rafraîchit (synchro)
   else if (page === "fiches") m.innerHTML = viewFiches();
   else if (page === "prog") m.innerHTML = viewProg();
   else if (page === "jour") { if (!$("#jrframe")) { m.innerHTML = viewJour(); jourMount(); } }   // l'éditeur reste en place si l'appli se rafraîchit (synchro)
@@ -865,6 +867,288 @@ function suiviClass(g) {
 }
 const dlt = d => d === null || d === undefined ? '<span class="muted">–</span>' : Math.abs(d) < 0.25 ? '<b style="color:#667">＝ stable</b>' : d > 0 ? `<b style="color:#1d7a50">▲ +${fmt(d)}</b>` : `<b style="color:#b02a2a">▼ −${fmt(-d)}</b>`;
 const periodsLabel = g => g.ps.length > 1 ? `${g.ps[0]}–${g.ps[g.ps.length - 1]}` : g.ps[0];
+/* ===== 📄 PDF au tableau : annoter un PDF (stylos, fluos, gomme), annotations enregistrées et retrouvées sur tous les appareils ===== */
+const PD = { doc: null, id: "", name: "", pages: [], disp: 0, tool: "pen", color: "#1d4ed8", size: 1, finger: false, show: true, undo: [], redo: [], ts: 0, status: "", root: null, io: null, saveT: 0, busy: "" };
+const PD_COLS = ["#111827", "#dc2626", "#1d4ed8", "#15803d", "#facc15", "#ea580c", "#9333ea", "#db2777", "#ffffff"];
+const PD_W = { pen: [1.2, 2.6, 5.5], hi: [9, 15, 24], er: [8, 16, 30] };   // épaisseurs en points PDF (petit / moyen / grand)
+const PD_LIB = { pdf: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", worker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js", lib: "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" };
+const pdLoadJs = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("Impossible de charger " + src.split("/").slice(-1)[0] + " (connexion ?)")); document.head.append(s); });
+/* --- petit stockage local (IndexedDB) : PDF récents + annotations --- */
+const pdDb = () => new Promise((ok, ko) => { const r = indexedDB.open("classe-pdf", 1); r.onupgradeneeded = () => { r.result.createObjectStore("docs", { keyPath: "id" }); r.result.createObjectStore("ann", { keyPath: "id" }); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+async function pdIdb(store, mode, fn) { const db = await pdDb(); return new Promise((ok, ko) => { const t = db.transaction(store, mode), st = t.objectStore(store), q = fn(st); t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); }); }
+const pdB64 = async (txt) => { if (!window.CompressionStream) return "r:" + txt; const cs = new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip")), b = new Uint8Array(await new Response(cs).arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return "z:" + btoa(s); };
+const pdUnb64 = async (str) => { if (!str) return null; if (str.startsWith("r:")) return str.slice(2); const bin = atob(str.slice(2)), b = Uint8Array.from(bin, c => c.charCodeAt(0)); return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); };
+const pdHash = async (buf) => { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", buf)); return [...h].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); };
+
+function viewPdf() { return `<div id="pdhost"></div>`; }
+function pdMount() {
+  if (!PD.root) {
+    PD.root = document.createElement("div"); PD.root.id = "pdroot";
+    PD.root.innerHTML = `<div id="pdbar"></div><div id="pdinfo" class="muted"></div><div id="pdpages"></div><div id="pdtools"></div>`;
+    try { PD.pos = JSON.parse(localStorage.getItem("classe-pdf-pos")) || null; PD.min = localStorage.getItem("classe-pdf-min") === "1"; } catch (_) {}
+    PD.root.addEventListener("click", pdClick); PD.root.addEventListener("change", pdChange);
+    PD.root.addEventListener("pointerdown", e => {   // déplacer la fenêtre d'outils en tirant sur ⠿
+      const g = e.target.closest(".pdgrip"); if (!g) return; e.preventDefault(); const el = $("#pdtools"), r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      const mv = ev => { PD.pos = { x: ev.clientX - dx, y: ev.clientY - dy }; pdPlace(); }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); try { localStorage.setItem("classe-pdf-pos", JSON.stringify(PD.pos)); } catch (_) {} };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    });
+    document.addEventListener("keydown", e => { if (page === "pdf" && (e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); pdUndo(e.shiftKey); } });
+    document.addEventListener("wheel", e => { if (page === "pdf" && e.ctrlKey && PD.doc) { e.preventDefault(); pdZoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
+    window.addEventListener("resize", () => { if (page === "pdf" && PD.doc) { if (!PD.userZoom) pdFit(); pdPlace(); } });
+    pdRecents();
+  }
+  const m = $("#main"); m.innerHTML = ""; m.append(PD.root); pdBar(); pdInfo();
+}
+function pdBar() {
+  $("#pdbar").innerHTML = `<button class="btn pri" data-pd="open">📂 Ouvrir</button><input type="file" id="pdfile" accept="application/pdf,.pdf" hidden>
+    <select id="pdrec" title="PDF ouverts récemment sur cet appareil"><option value="">🕘 Récents…</option></select>
+    <span class="pdsep"></span><button class="btn pdt" data-pd="zo" title="Dézoomer">−</button><button class="btn pdt" data-pd="fit" title="Ajuster à la largeur">↔</button><button class="btn pdt" data-pd="zi" title="Zoomer">＋</button>
+    <span class="pdsep"></span>${PD.fh ? `<button class="btn pri" data-pd="wr" title="Réécrit le fichier d'origine avec tes annotations incorporées (définitif)">💾 Enregistrer dans le fichier</button>` : ""}<button class="btn pdt" data-pd="exp" title="Télécharger une copie du PDF avec tes annotations (l'original n'est pas touché)">⬇️ Copie annotée</button>
+    <button class="btn pdt" data-pd="purge" title="Supprimer toutes les annotations (cet appareil + Supabase), par exemple en fin d'année">🧹 Fin d'année</button>`;
+  pdTools(); pdRecents();
+}
+function pdTools() {
+  const el = $("#pdtools"); if (!el) return; el.style.display = PD.doc ? "" : "none";
+  const T = (k, ic, l) => `<button class="btn pdt ${PD.tool === k ? "pri" : ""}" data-pd="tool" data-v="${k}" title="${l}">${ic}</button>`;
+  el.className = PD.min ? "min" : "";
+  el.innerHTML = PD.min ? `<span class="pdgrip" title="Déplacer">⠿</span><button class="btn pdt pri" data-pd="tmin" title="Rouvrir les outils">✏️</button>` :
+    `<span class="pdgrip" title="Glisse pour déplacer cette fenêtre">⠿</span>${T("pen", "✏️", "Stylo")}${T("hi", "🖍️", "Fluo")}${T("er", "🧽", "Gomme (efface un trait entier)")}
+    <span class="pdsep"></span>${PD_COLS.map(c => `<button class="pdc ${PD.color === c ? "on" : ""}" data-pd="col" data-v="${c}" style="background:${c}" aria-label="Couleur"></button>`).join("")}<input type="color" id="pdcc" value="${PD.color}" title="Autre couleur">
+    <span class="pdsep"></span>${[0, 1, 2].map(i => `<button class="btn pdt ${PD.size === i ? "pri" : ""}" data-pd="size" data-v="${i}" title="Épaisseur"><span class="pdd" style="width:${6 + i * 5}px;height:${6 + i * 5}px"></span></button>`).join("")}
+    <span class="pdsep"></span><button class="btn pdt" data-pd="undo" title="Annuler (Ctrl+Z)">↶</button><button class="btn pdt" data-pd="redo" title="Rétablir">↷</button>
+    <button class="btn pdt ${PD.show ? "" : "pri"}" data-pd="show" title="Afficher / masquer tes annotations (pour distribuer la feuille vierge)">${PD.show ? "👁️" : "🙈"}</button><button class="btn pdt" data-pd="clr" title="Effacer toutes les annotations de la page affichée">🗑️ page</button>
+    <button class="btn pdt ${PD.finger ? "pri" : ""}" data-pd="finger" title="${PD.finger ? "Le doigt écrit aussi" : "Le doigt fait défiler la page, seul le stylet écrit"}">${PD.finger ? "☝️ écrit" : "☝️ défile"}</button>
+    <button class="btn pdt" data-pd="tmin" title="Réduire cette fenêtre">▾</button>`;
+  pdPlace();
+}
+function pdPlace() {
+  const el = $("#pdtools"); if (!el) return;
+  if (PD.pos) { el.style.left = Math.max(0, Math.min(innerWidth - 60, PD.pos.x)) + "px"; el.style.top = Math.max(0, Math.min(innerHeight - 60, PD.pos.y)) + "px"; el.style.bottom = "auto"; el.style.transform = "none"; }
+  else { el.style.left = "50%"; el.style.top = "auto"; el.style.bottom = "14px"; el.style.transform = "translateX(-50%)"; }
+}
+function pdInfo(extra) {
+  const el = $("#pdinfo"); if (!el) return;
+  el.innerHTML = PD.busy ? `⏳ ${esc(PD.busy)}` : PD.doc ? `📄 <b>${esc(PD.name)}</b> · ${PD.pages.length} page${PD.pages.length > 1 ? "s" : ""} · ${esc(PD.status || "")}${extra || ""}` : `Ouvre un PDF (depuis ton dossier, OneDrive, Drive, Nextcloud… via « 📂 Ouvrir ») ou colle son lien. Tes annotations sont enregistrées automatiquement et retrouvées sur tous tes appareils.
+    <span class="row" style="margin-top:8px;gap:6px"><input id="pdurl" placeholder="🔗 Lien direct vers un PDF (si le site l'autorise)" style="flex:1;min-width:14em"><button class="btn" data-pd="url">Ouvrir le lien</button></span>`;
+}
+async function pdRecents() {
+  try { const sel = $("#pdrec"); if (!sel) return; const all = await pdIdb("docs", "readonly", s => s.getAll()); all.sort((a, b) => b.ts - a.ts); sel.innerHTML = `<option value="">🕘 Récents…</option>` + all.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join(""); } catch (_) {}
+}
+function pdChange(e) {
+  const t = e.target;
+  if (t.id === "pdfile" && t.files[0]) { const f = t.files[0]; t.value = ""; f.arrayBuffer().then(b => pdOpen(b, f.name)); }
+  else if (t.id === "pdrec" && t.value) { const id = t.value; t.value = ""; pdIdb("docs", "readonly", s => s.get(id)).then(d => d && pdOpen(d.bytes, d.name)); }
+  else if (t.id === "pdcc") { PD.color = t.value; if (PD.tool === "er") PD.tool = "pen"; pdBar(); }
+}
+async function pdClick(e) {
+  const b = e.target.closest("[data-pd]"); if (!b) return; const a = b.dataset.pd, v = b.dataset.v;
+  if (a === "open") {
+    if (window.showOpenFilePicker) { try { const [h] = await showOpenFilePicker({ types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] }); const f = await h.getFile(); pdOpen(await f.arrayBuffer(), f.name, h); } catch (_) { /* annulé */ } }
+    else $("#pdfile").click();
+  }
+  else if (a === "wr") pdWrite();
+  else if (a === "purge") pdPurge();
+  else if (a === "url") { const u = ($("#pdurl").value || "").trim(); if (!u) return; try { PD.busy = "Téléchargement…"; pdInfo(); const r = await fetch(u); if (!r.ok) throw 0; pdOpen(await r.arrayBuffer(), decodeURIComponent(u.split("?")[0].split("/").pop() || "document.pdf")); } catch (_) { PD.busy = ""; pdInfo(); toast("Ce lien ne s'ouvre pas directement (le site l'interdit). Télécharge le PDF puis ouvre-le avec « 📂 Ouvrir »."); } }
+  else if (a === "tool") { PD.tool = v; pdBar(); }
+  else if (a === "col") { PD.color = v; if (PD.tool === "er") PD.tool = "pen"; pdBar(); }
+  else if (a === "size") { PD.size = +v; pdBar(); }
+  else if (a === "undo") pdUndo(false); else if (a === "redo") pdUndo(true);
+  else if (a === "show") { PD.show = !PD.show; PD.pages.forEach(p => p.ink && (p.ink.style.visibility = PD.show ? "visible" : "hidden")); pdBar(); }
+  else if (a === "clr") { const i = pdCurrentPage(), p = PD.pages[i]; if (p && p.strokes.length && confirm("Effacer toutes les annotations de la page " + (i + 1) + " ?")) { pdPush({ pg: i, del: p.strokes.map((s, j) => ({ s, j })) }); p.strokes = []; pdRedraw(p); pdSaveSoon(); } }
+  else if (a === "zi") pdZoom(1.2); else if (a === "zo") pdZoom(1 / 1.2); else if (a === "fit") { PD.userZoom = false; pdFit(); }
+  else if (a === "finger") { PD.finger = !PD.finger; pdTouch(); pdBar(); }
+  else if (a === "exp") pdExport();
+  else if (a === "tmin") { PD.min = !PD.min; try { localStorage.setItem("classe-pdf-min", PD.min ? "1" : "0"); } catch (_) {} pdTools(); }
+  else if (a === "sql") { (navigator.clipboard ? navigator.clipboard.writeText(PD_SQL) : Promise.reject()).then(() => toast("Script copié : colle-le dans Supabase › SQL Editor › Run (une seule fois)"), () => toast("Copie impossible : ouvre ⚙️ Paramètres › Synchronisation")); }
+}
+const pdTouch = () => PD.pages.forEach(p => p.ink && (p.ink.style.touchAction = PD.finger ? "none" : "pan-x pan-y"));
+function pdCurrentPage() { let best = 0, bd = 1e9; PD.pages.forEach((p, i) => { const r = p.el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < bd) { bd = d; best = i; } }); return best; }
+async function pdOpen(buf, name, fh) {
+  try {
+    PD.fh = fh || null;
+    PD.busy = "Ouverture du PDF…"; pdInfo();
+    if (!window.pdfjsLib) { await pdLoadJs(PD_LIB.pdf); let w = PD_LIB.worker; try { const t = await (await fetch(w)).text(); w = URL.createObjectURL(new Blob([t], { type: "text/javascript" })); } catch (_) {}   /* le worker est chargé depuis un autre site : on le recopie en local pour éviter le mode « fake worker » (lent) */ pdfjsLib.GlobalWorkerOptions.workerSrc = w; }
+    const bytes = new Uint8Array(buf.slice(0)); PD.id = await pdHash(buf); PD.name = name.replace(/\.pdf$/i, "");
+    pdIdb("docs", "readwrite", s => s.put({ id: PD.id, name: PD.name, bytes: bytes.buffer.slice(0), ts: Date.now() })).then(async () => { const all = await pdIdb("docs", "readonly", s => s.getAll()); all.sort((a, b) => b.ts - a.ts); for (const d of all.slice(20)) await pdIdb("docs", "readwrite", s => s.delete(d.id)); pdRecents(); }).catch(() => {});
+    PD.bytes = bytes; if (PD.doc) { try { PD.doc.destroy(); } catch (_) {} }
+    PD.doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    PD.undo = []; PD.redo = []; PD.pages = []; PD.ts = 0; PD.userZoom = false;
+    const host = $("#pdpages"); host.innerHTML = ""; if (PD.io) PD.io.disconnect();
+    PD.io = new IntersectionObserver(es => es.forEach(en => { const p = en.target._pg; if (en.isIntersecting) pdRender(p); else pdFree(p); }), { rootMargin: "1200px 0px" });
+    for (let i = 1; i <= PD.doc.numPages; i++) {
+      const pg = await PD.doc.getPage(i), vp = pg.getViewport({ scale: 1 }), el = document.createElement("div"); el.className = "pdpg";
+      const p = { i: i - 1, pg, w: vp.width, h: vp.height, el, strokes: [], cv: document.createElement("canvas"), ink: document.createElement("canvas"), done: false };
+      p.cv.className = "pdcv"; p.ink.className = "pdink"; el.append(p.cv, p.ink); el._pg = p; host.append(el); PD.pages.push(p); pdInk(p);
+    }
+    PD.busy = ""; PD.status = "chargement des annotations…"; pdFit(); pdTouch(); pdBar(); pdInfo();
+    PD.pages.forEach(p => PD.io.observe(p.el));
+    await pdLoadAnn(); pdBar();
+  } catch (e) { PD.busy = ""; PD.doc = null; pdInfo(); toast("Impossible d'ouvrir ce PDF : " + (e.message || e)); }
+}
+function pdFit() { const W = Math.min(PD.root.clientWidth || innerWidth - 24, 1500); pdSetDisp(Math.max(280, W - 8)); }
+function pdZoom(f) { PD.userZoom = true; const y = scrollY, h = document.documentElement.scrollHeight; pdSetDisp(Math.max(200, Math.min(4000, PD.disp * f))); scrollTo(0, y * document.documentElement.scrollHeight / h); }
+function pdSetDisp(w) {
+  PD.disp = w; PD.pages.forEach(p => { p.el.style.width = w + "px"; p.el.style.height = Math.round(w * p.h / p.w) + "px"; p.done = false; });
+  clearTimeout(PD.zT); PD.zT = setTimeout(() => PD.pages.forEach(p => { if (p.vis) pdRender(p); }), 120);
+}
+async function pdRender(p) {
+  p.vis = true; if (!PD.disp) return; const k = PD.disp / p.w, dpr = Math.min(devicePixelRatio || 1, 2), sc = Math.min(k * dpr, 4096 / p.w);
+  const W = Math.round(p.w * sc), H = Math.round(p.h * sc);
+  if (p.done && p.cv.width === W) { pdRedraw(p); return; }
+  p.done = true; p.ink.width = W; p.ink.height = H; pdRedraw(p);
+  try { if (p.task) p.task.cancel(); } catch (_) {}
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  p.task = p.pg.render({ canvasContext: cv.getContext("2d"), viewport: p.pg.getViewport({ scale: sc }) });
+  try { await p.task.promise; p.cv.width = W; p.cv.height = H; p.cv.getContext("2d").drawImage(cv, 0, 0); } catch (_) { p.done = false; }
+}
+function pdFree(p) { p.vis = false; try { if (p.task) p.task.cancel(); } catch (_) {} p.cv.width = 1; p.cv.height = 1; p.ink.width = 1; p.ink.height = 1; p.done = false; }
+/* --- tracés : stockés en points PDF ×10 (entiers), indépendants du zoom --- */
+function pdPath(ctx, pts, k) {
+  const n = pts.length / 2; if (!n) return; ctx.beginPath(); const X = i => pts[2 * i] / 10 * k, Y = i => pts[2 * i + 1] / 10 * k;
+  if (n === 1) { ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0) + 0.01, Y(0)); return; }
+  ctx.moveTo(X(0), Y(0)); for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2); ctx.lineTo(X(n - 1), Y(n - 1));
+}
+function pdDraw(ctx, s, k) { ctx.save(); ctx.lineCap = s.t === "h" ? "butt" : "round"; ctx.lineJoin = "round"; ctx.strokeStyle = s.c; ctx.globalAlpha = s.t === "h" ? 0.35 : 1; ctx.lineWidth = s.w * k; pdPath(ctx, s.p, k); ctx.stroke(); ctx.restore(); }
+function pdRedraw(p, cur) { if (!p.ink.width || p.ink.width < 2) return; const ctx = p.ink.getContext("2d"), k = p.ink.width / p.w; ctx.clearRect(0, 0, p.ink.width, p.ink.height); p.strokes.forEach(s => pdDraw(ctx, s, k)); if (cur) pdDraw(ctx, cur, k); }
+function pdInk(p) {
+  let cur = null, er = null, last = null, pid = null;
+  const pt = e => { const r = p.ink.getBoundingClientRect(), k = p.w / r.width; return [Math.round((e.clientX - r.left) * k * 10), Math.round((e.clientY - r.top) * k * 10)]; };
+  const wOf = (t) => PD_W[t][PD.size];
+  p.ink.addEventListener("pointerdown", e => {
+    if (!PD.doc || pid !== null) return; if (e.pointerType === "touch" && !PD.finger) return; if (e.button > 0 && e.button !== 5 && !(e.buttons & 32)) return;
+    e.preventDefault(); pid = e.pointerId; p.ink.setPointerCapture(pid); if (!PD.show) { PD.show = true; PD.pages.forEach(q => q.ink.style.visibility = "visible"); pdBar(); }
+    const eraser = PD.tool === "er" || e.button === 5 || (e.buttons & 32); const [x, y] = pt(e);
+    if (eraser) { er = []; last = [x, y]; pdErase(p, x, y, er); } else { cur = { t: PD.tool === "hi" ? "h" : "p", c: PD.color, w: wOf(PD.tool === "hi" ? "hi" : "pen"), p: [x, y] }; pdRedraw(p, cur); }
+  });
+  p.ink.addEventListener("pointermove", e => {
+    if (e.pointerId !== pid) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev);
+      if (er) pdErase(p, x, y, er);
+      else if (cur) { const n = cur.p.length; if (Math.abs(x - cur.p[n - 2]) + Math.abs(y - cur.p[n - 1]) >= 6) cur.p.push(x, y); } }
+    if (cur) pdRedraw(p, cur);
+  });
+  const end = e => {
+    if (e.pointerId !== pid) return; pid = null; try { p.ink.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (cur) { p.strokes.push(cur); pdPush({ pg: p.i, add: cur }); cur = null; pdRedraw(p); pdSaveSoon(); }
+    if (er) { if (er.length) { pdPush({ pg: p.i, del: er }); pdSaveSoon(); } er = null; }
+  };
+  p.ink.addEventListener("pointerup", end); p.ink.addEventListener("pointercancel", end);
+  p.ink.addEventListener("contextmenu", e => e.preventDefault());
+}
+function pdErase(p, x, y, out) {
+  const r = PD_W.er[PD.size] * 10, r2 = r * r; let hit = false;
+  for (let j = p.strokes.length - 1; j >= 0; j--) { const s = p.strokes[j], a = s.p; let ok = false;
+    for (let i = 0; i < a.length && !ok; i += 2) { const dx = a[i] - x, dy = a[i + 1] - y; if (dx * dx + dy * dy < r2) ok = true;
+      else if (i >= 2) { const x0 = a[i - 2], y0 = a[i - 1], vx = a[i] - x0, vy = a[i + 1] - y0, L = vx * vx + vy * vy; if (L > 0) { const t = Math.max(0, Math.min(1, ((x - x0) * vx + (y - y0) * vy) / L)), qx = x0 + t * vx - x, qy = y0 + t * vy - y; if (qx * qx + qy * qy < r2) ok = true; } } }
+    if (ok) { p.strokes.splice(j, 1); out.push({ s, j }); hit = true; } }
+  if (hit) pdRedraw(p);
+}
+function pdPush(a) { PD.undo.push(a); PD.redo = []; if (PD.undo.length > 200) PD.undo.shift(); }
+function pdUndo(redo) {
+  const from = redo ? PD.redo : PD.undo, a = from.pop(); if (!a) return; const p = PD.pages[a.pg]; (redo ? PD.undo : PD.redo).push(a);
+  if (a.add) { if (redo) p.strokes.push(a.add); else { const i = p.strokes.indexOf(a.add); if (i >= 0) p.strokes.splice(i, 1); } }
+  else if (a.del) { if (redo) a.del.forEach(d => { const i = p.strokes.indexOf(d.s); if (i >= 0) p.strokes.splice(i, 1); }); else [...a.del].sort((x, y) => x.j - y.j).forEach(d => p.strokes.splice(Math.min(d.j, p.strokes.length), 0, d.s)); }
+  pdRedraw(p); pdSaveSoon();
+}
+/* --- enregistrement : local (IndexedDB) + cloud (Supabase, même code que la synchro de l'appli) --- */
+const pdPack = () => JSON.stringify({ v: 1, ts: PD.ts, n: PD.pages.length, pages: PD.pages.map(p => p.strokes.map(s => ({ t: s.t, c: s.c, w: s.w, p: s.p }))) });
+function pdSaveSoon() { PD.ts = Date.now(); PD.status = "enregistrement…"; pdInfo(); clearTimeout(PD.saveT); PD.saveT = setTimeout(pdSave, 1200); }
+async function pdSave() {
+  const id = PD.id, name = PD.name; if (!id) return; let loc = false, cloud = false, err = "";
+  try { const z = await pdB64(pdPack()); await pdIdb("ann", "readwrite", s => s.put({ id, data: z, ts: PD.ts })); loc = true;
+    if (cloudOn()) { try { await rpc("classe_annot_put", { p_code: cfg.code, p_doc: id, p_name: name, p_data: z }); cloud = true; } catch (e) { err = String(e.message || e); } } } catch (e) { err = String(e.message || e); }
+  PD.status = cloud ? "☁️ annotations enregistrées sur tous tes appareils" : loc ? (cloudOn() ? "💾 enregistré sur cet appareil seulement" : "💾 enregistré sur cet appareil (active la synchro pour les retrouver partout)") : "⚠️ non enregistré";
+  const missing = /classe_annot|does not exist|PGRST202|404/i.test(err);
+  pdInfo(cloudOn() && !cloud && missing ? ` <button class="btn sm" data-pd="sql">⚠️ Mise en place Supabase nécessaire (une fois)</button>` : "");
+}
+async function pdLoadAnn() {
+  const id = PD.id; let best = null;
+  try { const l = await pdIdb("ann", "readonly", s => s.get(id)); if (l) best = l; } catch (_) {}
+  if (cloudOn()) { try { const r = await rpc("classe_annot_get", { p_code: cfg.code, p_doc: id }); if (r && r.data) { const ts = r.ts || (r.updated_at ? Date.parse(r.updated_at) : 0); const dec = await pdUnb64(r.data); const t2 = (JSON.parse(dec).ts) || ts; if (!best || t2 > best.ts) best = { data: r.data, ts: t2 }; } } catch (_) {} }
+  if (id !== PD.id) return;
+  if (best) { try { const o = JSON.parse(await pdUnb64(best.data)); PD.ts = o.ts || 0; PD.pages.forEach((p, i) => { p.strokes = (o.pages[i] || []).map(s => ({ t: s.t, c: s.c, w: s.w, p: s.p })); pdRedraw(p); }); } catch (_) {} }
+  PD.status = cloudOn() ? "☁️ annotations synchronisées" : "💾 annotations sur cet appareil"; pdInfo();
+}
+/* --- export : PDF + annotations (traits vectoriels) --- */
+async function pdBuild() {
+    if (!window.PDFLib) await pdLoadJs(PD_LIB.lib);
+    const { PDFDocument, rgb, LineCapStyle, LineJoinStyle } = PDFLib, doc = await PDFDocument.load(PD.bytes.slice(0), { ignoreEncryption: true }), pages = doc.getPages();
+    PD.pages.forEach((p, i) => { const pg = pages[i]; if (!pg || !p.strokes.length) return; const { width: W, height: H } = pg.getSize(), kx = W / p.w, ky = H / p.h;
+      p.strokes.forEach(s => { const a = s.p, n = a.length / 2; let d = ""; for (let j = 0; j < n; j++) d += (j ? "L" : "M") + (a[2 * j] / 10 * kx).toFixed(2) + " " + (a[2 * j + 1] / 10 * ky).toFixed(2) + " "; if (n === 1) d += "L" + (a[0] / 10 * kx + 0.01).toFixed(2) + " " + (a[1] / 10 * ky).toFixed(2);
+        const h = s.c.replace("#", ""), col = rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255);
+        pg.drawSvgPath(d, { x: 0, y: H, borderColor: col, borderWidth: s.w * kx, borderOpacity: s.t === "h" ? 0.35 : 1, borderLineCap: s.t === "h" ? LineCapStyle.Butt : LineCapStyle.Round }); }); });
+    return await doc.save();
+}
+async function pdExport() {
+  if (!PD.doc) return toast("Ouvre d'abord un PDF");
+  try {
+    PD.busy = "Création du PDF annoté…"; pdInfo(); const out = await pdBuild(), url = URL.createObjectURL(new Blob([out], { type: "application/pdf" })), a = document.createElement("a"); a.href = url; a.download = PD.name + " (annoté).pdf"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 20000);
+    PD.busy = ""; pdInfo(); toast("PDF annoté téléchargé ✓");
+  } catch (e) { PD.busy = ""; pdInfo(); toast("Export impossible : " + (e.message || e)); }
+}
+async function pdWrite() {
+  if (!PD.fh || !PD.doc) return;
+  if (!confirm("Réécrire le fichier d'origine avec tes annotations ?\n\nElles seront incorporées DÉFINITIVEMENT dans le PDF (plus modifiables ni effaçables ensuite).")) return;
+  try {
+    if (PD.fh.requestPermission && (await PD.fh.requestPermission({ mode: "readwrite" })) !== "granted") return toast("Autorisation d'écriture refusée");
+    PD.busy = "Écriture dans le fichier…"; pdInfo(); const out = await pdBuild(), oldId = PD.id, name = PD.fh.name;
+    const w = await PD.fh.createWritable(); await w.write(out); await w.close();
+    try { await pdIdb("ann", "readwrite", s => s.delete(oldId)); } catch (_) {}
+    if (cloudOn()) { try { await rpc("classe_annot_del", { p_code: cfg.code, p_doc: oldId }); } catch (_) {} }
+    const fh = PD.fh; PD.busy = ""; await pdOpen(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength), name, fh); toast("Fichier enregistré ✓ (annotations incorporées)");
+  } catch (e) { PD.busy = ""; pdInfo(); toast("Écriture impossible : " + (e.message || e)); }
+}
+async function pdPurge() {
+  if (!confirm("Supprimer TOUTES les annotations de TOUS les PDF, sur cet appareil et dans Supabase ?\n\nLes fichiers PDF eux-mêmes ne sont pas touchés. Irréversible.")) return;
+  let cloud = "", err = "";
+  try { await pdIdb("ann", "readwrite", s => s.clear()); } catch (_) {}
+  if (cloudOn()) { try { const n = await rpc("classe_annot_purge", { p_code: cfg.code }); cloud = " · " + (typeof n === "number" ? n : "") + " supprimée(s) du cloud"; } catch (e) { err = String(e.message || e); } }
+  PD.pages.forEach(p => { p.strokes = []; pdRedraw(p); }); PD.undo = []; PD.redo = []; PD.ts = 0;
+  const missing = /classe_annot|does not exist|PGRST202|404/i.test(err);
+  PD.status = err ? "⚠️ effacé sur cet appareil seulement" : "🧹 annotations effacées" + cloud; pdInfo(err && missing ? ` <button class="btn sm" data-pd="sql">⚠️ Mets à jour le script Supabase (une fois)</button>` : "");
+}
+const PD_SQL = `-- À coller dans Supabase › SQL Editor › Run (une seule fois) : annotations des PDF
+create table if not exists public.classe_annot (
+  code text not null check (length(code) >= 8),
+  doc text not null,
+  name text,
+  data text not null,
+  updated_at timestamptz not null default now(),
+  primary key (code, doc)
+);
+alter table public.classe_annot enable row level security;
+create or replace function public.classe_annot_get(p_code text, p_doc text) returns jsonb
+language sql security definer set search_path = public as $$
+  select jsonb_build_object('data', data, 'updated_at', updated_at)
+  from public.classe_annot where code = p_code and doc = p_doc and length(p_code) >= 8;
+$$;
+create or replace function public.classe_annot_put(p_code text, p_doc text, p_name text, p_data text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if length(p_code) < 8 then raise exception 'code trop court'; end if;
+  insert into public.classe_annot(code, doc, name, data) values (p_code, p_doc, p_name, p_data)
+  on conflict (code, doc) do update set data = excluded.data, name = excluded.name, updated_at = now();
+end $$;
+revoke all on function public.classe_annot_get(text, text) from public;
+revoke all on function public.classe_annot_put(text, text, text, text) from public;
+grant execute on function public.classe_annot_get(text, text) to anon, authenticated;
+create or replace function public.classe_annot_del(p_code text, p_doc text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.classe_annot where code = p_code and doc = p_doc and length(p_code) >= 8;
+$$;
+create or replace function public.classe_annot_purge(p_code text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if length(p_code) < 8 then raise exception 'code trop court'; end if;
+  delete from public.classe_annot where code = p_code; get diagnostics n = row_count; return n;
+end $$;
+revoke all on function public.classe_annot_del(text, text) from public;
+revoke all on function public.classe_annot_purge(text) from public;
+grant execute on function public.classe_annot_get(text, text) to anon, authenticated;
+grant execute on function public.classe_annot_put(text, text, text, text) to anon, authenticated;
+grant execute on function public.classe_annot_del(text, text) to anon, authenticated;
+grant execute on function public.classe_annot_purge(text) to anon, authenticated;`;
 /* ===== 🗂️ Ficheothèque : matières › sous-matières › compétences, avec des liens (fiches, exercices…) attachés aux compétences ===== */
 let ftEdit = false, ftQ = "", ftOpen = new Set();
 const FT = () => (S.fth && Array.isArray(S.fth.mats)) ? S.fth : (S.fth = { mats: [] });
