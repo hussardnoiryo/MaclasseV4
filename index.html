@@ -3095,7 +3095,7 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   .main { position:relative; overflow:hidden; }
   .main canvas { position:absolute; inset:0; width:100%; height:100%; }
   .main.actif canvas { touch-action:none; cursor:crosshair; }
-  .mbar { display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:4px 6px; background:#fffffff2; position:sticky; bottom:0; z-index:20; box-shadow:0 -2px 8px #0003; border-radius:10px 10px 0 0; max-width:100%; }
+  .mbar { display:flex; flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; gap:5px; align-items:center; padding:4px 6px; background:#fffffff2; position:sticky; bottom:0; z-index:20; box-shadow:0 -2px 8px #0003; border-radius:10px 10px 0 0; max-width:100%; }
   .mbar button { min-width:40px; min-height:40px; padding:2px 8px; }
   .mbar .coul { width:34px; height:34px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px #8a97ad; padding:0; min-width:0; }
   .mainwrap canvas { mix-blend-mode:multiply; }
@@ -3453,7 +3453,7 @@ function encre(b, zone, getU) {
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} dessine = true;
     const u = getU(), r = cv.getBoundingClientRect(), pt = ev => [(ev.clientX - r.left) / u, (ev.clientY - r.top) / u];
     cur = outil.gomme ? null : { c: outil.coul, w: Math.round((outil.fluo ? outil.ep * 6 : outil.ep) * 100) / 100, p: pt(e).map(v => Math.round(v * 100) / 100) }; if (cur && outil.fluo) cur.f = 1;
-    const efface = ev => { const [x, y] = pt(ev), n = b.traits.length; b.traits = b.traits.filter(t => { const P = t.p; if (P.length === 2) return Math.hypot(P[0] - x, P[1] - y) >= 1.3; for (let i = 0; i + 3 < P.length; i += 2) { const ax = P[i], ay = P[i + 1], dx = P[i + 2] - ax, dy = P[i + 3] - ay, L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; if (Math.hypot(ax + k * dx - x, ay + k * dy - y) < 1.3) return false; } return true; }); if (b.traits.length !== n) redessiner(); };
+    const efface = ev => { const [x, y] = pt(ev), n = b.traits.length; const gardes = b.traits.filter(t => { const P = t.p; if (P.length === 2) return Math.hypot(P[0] - x, P[1] - y) >= 1.3; for (let i = 0; i + 3 < P.length; i += 2) { const ax = P[i], ay = P[i + 1], dx = P[i + 2] - ax, dy = P[i + 3] - ay, L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; if (Math.hypot(ax + k * dx - x, ay + k * dy - y) < 1.3) return false; } return true; }); if (gardes.length !== b.traits.length) b.traits.splice(0, b.traits.length, ...gardes); if (b.traits.length !== n) redessiner(); };
     if (outil.gomme) efface(e);
     cv.onpointermove = ev => { if (outil.gomme) return efface(ev);
       if (outil.droit) { const [x, y] = pt(ev), x0 = cur.p[0], y0 = cur.p[1], dx = x - x0, dy = y - y0, L = Math.hypot(dx, dy); let X = x, Y = y; if (L > .3) { if (Math.abs(dy) < L * .06) Y = y0; else if (Math.abs(dx) < L * .06) X = x0; }   /* trait droit : presque horizontal ou vertical → parfaitement droit */
@@ -3473,7 +3473,7 @@ function encre(b, zone, getU) {
   bt("📏 Droit", () => { outil.droit = !outil.droit; majBarres(); }, outil.droit, "Trait droit : pose le stylet au départ, tire, lève au point d'arrivée (presque horizontal ou vertical = parfaitement droit)").dataset.droit = "1";
   bt("☝️ Doigt", () => { outil.doigt = !outil.doigt; majBarres(); }, outil.doigt, "Le doigt fait défiler la page sans tracer (le stylet écrit toujours)").dataset.doigt = "1";
   bt("↩︎", () => { b.traits.pop(); redessiner(); garder(); }, false, "Annuler le dernier tracé");
-  bt("🗑️", async () => { if (b.traits.length && await demander("Effacer tout ce qui est écrit à la main dans ce bloc ?")) { b.traits = []; redessiner(); garder(); } }, false, "Tout effacer");
+  bt("🗑️", async () => { if (b.traits.length && await demander("Effacer tout ce qui est écrit à la main dans ce bloc ?")) { b.traits.length = 0; redessiner(); garder(); } }, false, "Tout effacer");
   bt("✔ Terminer", () => { mainActif.delete(b.id); afficher(); }, false, "Désactiver l'écriture au stylet");
   return bar;
 }
@@ -3609,7 +3609,7 @@ function contenuBloc(b) {
     const w = document.createElement("div"); w.className = "fusion"; const g = b.entete === "date";
     const h = { ...b, type: g ? "date" : "titre", texte: b.titre || "", auto: b.entete === "pour", lien: b.lienEntete, souligne: true, couleur: b.couleurEntete || (g ? "#1b2a6b" : "#b3202a"), alignement: b.alignEntete || (g ? "centre" : "gauche"), traits: [], id: b.id + "-e", entete: "" };
     const dh = contenuBloc(h); dh.classList.add("entete"); dh.style.textAlign = { gauche: "left", centre: "center", droite: "right" }[h.alignement] || "left"; w.append(dh);
-    if (b.texte) w.append(contenuBloc({ ...b, entete: "" }));
+    if (b.texte) { b.traits = b.traits || []; w.append(contenuBloc({ ...b, entete: "" })); }   // la copie partage le même tableau de tracés que le bloc : l'écriture au stylet est bien conservée
     return w;
   }
   const d = document.createElement("div");
