@@ -1164,7 +1164,7 @@ async function pdPurge() {
   if (cloudOn()) { try { const n = await rpc("classe_annot_purge", { p_code: cfg.code }); cloud = " · " + (typeof n === "number" ? n : "") + " supprimée(s) du cloud"; } catch (e) { err = String(e.message || e); } }
   PD.pages.forEach(p => { p.strokes = []; pdRedraw(p); }); PD.undo = []; PD.redo = []; PD.ts = 0;
   const missing = /classe_annot|does not exist|PGRST202|404/i.test(err);
-  PD.status = err ? "⚠️ effacé sur cet appareil seulement" : "🧹 annotations effacées" + cloud; pdInfo(err && missing ? ` <button class="btn sm" data-pd="sql">⚠️ Mets à jour le script Supabase (une fois)</button>` : "");
+  PD.status = err ? "⚠️ effacé sur cet appareil seulement" : "🧹 annotations effacées" + cloud; toast(PD.status + (err && missing ? " — le script Supabase doit être mis à jour (Ressourceothèque › PDF au tableau)" : "")); pdInfo(err && missing ? ` <button class="btn sm" data-pd="sql">⚠️ Mets à jour le script Supabase (une fois)</button>` : "");
 }
 const PD_SQL = `-- À coller dans Supabase › SQL Editor › Run (une seule fois) : annotations des PDF
 create table if not exists public.classe_annot (
@@ -2330,6 +2330,12 @@ function viewSettings() {
           <b>🔊 Sons</b> : ${n("sX", "au moins × la moyenne de la classe", 0.5)}${n("sMin", "et au moins … relevés", 1)}<br><b>✍️ Écriture</b> : ${n("eX", "au moins × la moyenne de la classe", 0.5)}${n("eMin", "et au moins … relevés", 1)}</div>`; })()}
       <p style="margin-top:8px"><button class="btn sm" data-act="synReset">↩︎ Valeurs par défaut</button></p>
     </div>
+    <div class="card"><h2>🧹 Fin d'année : effacer le stylet</h2>
+      <p class="muted">Deux boutons distincts. Chacun demande une confirmation. Les fichiers PDF et les blocs de l'E.N.I ne sont jamais supprimés : seuls les traits manuscrits le sont.</p>
+      <div class="row" style="margin:8px 0;gap:10px"><button class="btn dan" data-act="eniClear">🧹 Effacer le stylet de l'E.N.I (toutes les journées)</button></div>
+      <div class="row" style="margin:8px 0;gap:10px"><button class="btn dan" data-act="resClear">🧹 Effacer les annotations de la Ressourceothèque (tous les PDF)</button></div>
+      <p class="muted" style="margin:4px 0 0">Les annotations des PDF sont effacées sur cet appareil et dans Supabase. Celles déjà incorporées à un PDF avec « Enregistrer dans le fichier » ne peuvent pas être retirées.</p>
+    </div>
     <div class="card"><h2>🗓️ E.N.I et cahier journal : jour proposé à l'ouverture</h2>
       <p class="muted">Après la fin de la classe, et les jours sans classe (mercredi, week-end, vacances), les pages E.N.I et Cahier journal s'ouvrent directement sur le prochain jour de classe.</p>
       <label><input type="checkbox" data-eni="auto" ${S.eniAuto === false ? "" : "checked"}> Proposer le prochain jour de classe</label><br>
@@ -2616,6 +2622,15 @@ const actions = {
   ficheTable() { ficheTable = !ficheTable; render(); },
   print() { printMode = ""; printTrim = trimKeyView(); withTrim(printTrim, buildSheet); window.print(); },
   copyTrav() { const t = $("#travTxt"); if (!t) return; (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast("Texte copié ✓"), () => { t.select(); document.execCommand("copy"); toast("Texte copié ✓"); }); },
+  eniClear() {
+    const J = S.jour || {}; let n = 0, j = 0;
+    Object.keys(J).forEach(k => { let had = false; ((J[k] && J[k].blocs) || []).forEach(b => { if ((b.traits || []).length) { n += b.traits.length; had = true; } }); if (had) j++; });
+    if (!n) return toast("Aucun trait manuscrit dans l'E.N.I");
+    if (!confirm("Effacer tout le stylet de l'E.N.I sur " + j + " journée" + (j > 1 ? "s" : "") + " ?\n\nLes blocs et leurs textes sont conservés. Irréversible.")) return;
+    Object.keys(J).forEach(k => ((J[k] && J[k].blocs) || []).forEach(b => { if (b.traits && b.traits.length) b.traits = []; }));
+    save(); toast("🧹 Stylet de l'E.N.I effacé (" + j + " journée" + (j > 1 ? "s" : "") + ")");
+  },
+  resClear() { pdPurge(); },
   synReset() { delete S.synCfg; save(); render(); toast("Seuils remis par défaut"); },
   anCfg() { anCfg = !anCfg; render(); },
   anAll() { S.anHide = []; save(); render(); },
