@@ -159,7 +159,8 @@ textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-f
 #pdbar{position:relative;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:8px;border-radius:12px;box-shadow:0 2px 10px #0002;margin-bottom:8px}#pdzoom{position:fixed;left:14px;top:38%;z-index:61;display:flex;flex-direction:column;gap:6px;opacity:.78}#pdzoom .btn{width:56px;height:52px;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}#pdzoom small{text-align:center;font-weight:700;background:#fffd;border-radius:8px;padding:2px}
 #pdside{position:fixed;top:64px;bottom:12px;left:90px;width:190px;z-index:62;background:#fffffff5;border-radius:16px;box-shadow:0 8px 30px #0006;border:1px solid #d9dbe8;display:none;flex-direction:column;overflow:hidden}#pdside .pdsh{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-weight:700;border-bottom:1px solid #e3e5f0}#pdside .pdsl{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .pdth{cursor:pointer;text-align:center;border:3px solid transparent;border-radius:8px;padding:2px;background:#f3f4fa}.pdth.cur{border-color:#3b5bdb}.pdth canvas{display:block;max-width:150px;background:#fff;box-shadow:0 1px 5px #0003}.pdth span{font-size:.8rem;font-weight:700}
-#pdup{position:fixed;right:14px;top:45%;z-index:61;width:56px;height:56px;border-radius:50%;font-size:1.5rem;box-shadow:0 6px 20px #0006}#pdtools{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:#fffffff2;padding:8px 10px;border-radius:18px;box-shadow:0 6px 24px #0005;border:1px solid #d9dbe8;backdrop-filter:blur(6px)}#pdtools.min{padding:4px 8px;border-radius:999px}.pdgrip{cursor:grab;font-size:1.4rem;color:#8a8fa8;padding:0 6px;touch-action:none;user-select:none}.pdgrip:active{cursor:grabbing}#pdbar .pdt{min-width:44px;min-height:44px;font-size:1.1rem}.pdsep{width:1px;height:30px;background:#d9dbe8;margin:0 4px}#pdtools.v{flex-direction:column;flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - 16px);padding:8px 6px;gap:5px}#pdtools.v>*{flex:none}#pdtools.v .pdsep{display:none}#pdtools.v .pdc{width:28px;height:28px}.pdc{width:34px;height:34px;border-radius:50%;border:2px solid #cfd3e3;cursor:pointer;padding:0}.pdc.on{outline:3px solid #6d5dfc;outline-offset:2px}#pdcc{width:38px;height:34px;padding:0;border:0;background:none}.pdd{display:inline-block;border-radius:50%;background:currentColor}#pdinfo{margin:4px 2px 8px}#pdpages{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:130px}.pdpg{position:relative;background:#fff;box-shadow:0 2px 12px #0003;max-width:none}.pdcv,.pdink{position:absolute;left:0;top:0;width:100%;height:100%}.pdink{touch-action:pan-x pan-y;cursor:crosshair}
+#resTabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}#resTabs button{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:3px solid transparent;border-radius:18px;padding:14px 18px;box-shadow:0 2px 10px #0002;cursor:pointer;font:inherit;color:inherit}#resTabs button b{font-size:2.2rem;line-height:1}#resTabs button strong{display:block;font-size:1.2rem}#resTabs button small{display:block;opacity:.7;margin-top:2px}#resTabs button.on{border-color:#3b5bdb;background:#eef2ff;box-shadow:0 4px 16px #3b5bdb44}@media(max-width:600px){#resTabs{grid-template-columns:1fr}}
+#pdup-unused{position:fixed;right:14px;top:45%;z-index:61;width:56px;height:56px;border-radius:50%;font-size:1.5rem;box-shadow:0 6px 20px #0006}#pdtools{position:fixed;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:#fffffff2;padding:8px 10px;border-radius:18px;box-shadow:0 6px 24px #0005;border:1px solid #d9dbe8;backdrop-filter:blur(6px)}#pdtools.min{padding:4px 8px;border-radius:999px}#pdtools:not(.v){width:max-content}.pdgrip{cursor:grab;font-size:1.4rem;color:#8a8fa8;padding:0 6px;touch-action:none;user-select:none}.pdgrip:active{cursor:grabbing}#pdbar .pdt{min-width:44px;min-height:44px;font-size:1.1rem}.pdsep{width:1px;height:30px;background:#d9dbe8;margin:0 4px}#pdtools.v{flex-direction:column;flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - 16px);padding:8px 6px;gap:5px}#pdtools.v>*{flex:none}#pdtools.v .pdsep{display:none}#pdtools.v .pdc{width:28px;height:28px}.pdc{width:34px;height:34px;border-radius:50%;border:2px solid #cfd3e3;cursor:pointer;padding:0}.pdc.on{outline:3px solid #6d5dfc;outline-offset:2px}#pdcc{width:38px;height:34px;padding:0;border:0;background:none}.pdd{display:inline-block;border-radius:50%;background:currentColor}#pdinfo{margin:4px 2px 8px}#pdpages{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:130px}.pdpg{position:relative;background:#fff;box-shadow:0 2px 12px #0003;max-width:none}.pdcv,.pdink{position:absolute;left:0;top:0;width:100%;height:100%}.pdink{touch-action:pan-x pan-y;cursor:crosshair}
 .pst{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}.pno{background:#eef0f5;color:#666}.pab{background:#fde4e4;color:#b02a2a}.pev{background:#dff3e8;color:#1d7a50}.pen{background:#fff0d6;color:#b36200}
 .psec{margin-bottom:18px}.psec h2{border-bottom:2px solid #3b5bdb;padding-bottom:3px;margin-bottom:4px}.psec h3{margin:12px 0 4px;color:#2a45b0}
 .ptab{font-size:.9rem}.ptab th,.ptab td{text-align:left;padding:5px 8px}.ptab td:first-child,.ptab th:first-child{position:static;background:none}.ptab tr.r-ab td:first-child{color:#b02a2a;font-weight:600}.ptab tr.r-en td:first-child{color:#b36200;font-weight:600}.ptab tr.r-ev td:first-child{color:#1d7a50;font-weight:600}
@@ -572,7 +573,7 @@ function classNotesTable(print) {
 }
 
 /* ===================== Interface ===================== */
-const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ E.N.I"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["pdf", "📄 PDF au tableau"], ["set", "⚙️ Paramètres"], ["fth", "🗂️ Ficheothèque"]];
+const PAGES = [["prog", "🧭 Progressions"], ["journal", "📓 Cahier journal"], ["jour", "🖼️ E.N.I"], ["appel", "📋 Appel"], ["cal", "📅 Calendrier"], ["todo", "✅ À faire"], ["vie", "🙂 Vie de classe"], ["matos", "📦 Matériel"], ["sons", "🔊✍️ Sons & écriture"], ["notes", "📕 Notes"], ["fiches", "👤 Fiches"], ["an", "🔎 Analyses"], ["res", "🧰 Ressourceothèque"], ["set", "⚙️ Paramètres"]];
 let page = "home";   // l'appli s'ouvre (et se rouvre après un rafraîchissement) sur l'index
 { const m = (location.hash.match(/[#&]p=(\w+)/) || [])[1]; if (m && PAGES.some(x => x[0] === m)) page = m; }   // « …#p=sons » ouvre directement cette page (utilisé par « Ouvrir dans un autre onglet » de la Journée)
 let sel = {};            // élève sélectionné par module
@@ -584,13 +585,14 @@ const saveDraft = () => { try { localStorage.setItem("classe-ce1-v2-draft", JSON
 let anSel = "class";
 
 function viewHome() {
-  return `<div class="card"><h2 style="margin:0 0 10px">Où veux-tu aller ?</h2><div class="idx">${PAGES.filter(x => x[0] !== "fth").map(([k, l]) => { const i = l.indexOf(" "); return `<button data-go="${k}" class="${k === lastPage ? "on" : ""}"><b>${l.slice(0, i)}</b>${l.slice(i + 1)}</button>`; }).join("")}<a class="ext" href="https://hussardnoiryo.github.io/appclassev15/" target="_blank" rel="noopener" title="Ouvre ton applicothèque (bibliothèque de liens vers des applis) dans un nouvel onglet"><b>📚</b>Applicothèque</a><button data-go="fth" class="${lastPage === "fth" ? "on" : ""}" title="Tes fiches et exercices classés par compétence"><b>🗂️</b>Ficheothèque</button></div></div>`;
+  return `<div class="card"><h2 style="margin:0 0 10px">Où veux-tu aller ?</h2><div class="idx">${PAGES.filter(x => x[0] !== "fth").map(([k, l]) => { const i = l.indexOf(" "); return `<button data-go="${k}" class="${k === lastPage ? "on" : ""}"><b>${l.slice(0, i)}</b>${l.slice(i + 1)}</button>`; }).join("")}<a class="ext" href="https://hussardnoiryo.github.io/appclassev15/" target="_blank" rel="noopener" title="Ouvre ton applicothèque (bibliothèque de liens vers des applis) dans un nouvel onglet"><b>📚</b>Applicothèque</a></div></div>`;
 }
 let lastPage = "";
 function go(p) {
   mdl = null;
   if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
-  if (p === "fth") { ftOpen = new Set(); ftQ = ""; ftEdit = false; }   // la ficheothèque s'ouvre toujours entièrement repliée
+  if (p === "pdf" || p === "fth") { resTab = p; try { localStorage.setItem("classe-res-tab", p); } catch (e) {} p = "res"; }   // anciens noms des deux pages fusionnées
+  if (p === "res" && page !== "res") { ftOpen = new Set(); ftQ = ""; ftEdit = false; }   // la ficheothèque s'ouvre toujours entièrement repliée
   if (p === "journal") { jmode = "read"; try { jdate = JR.defJour(); } catch (_) {} } if (p === "an") anTrim = "cur"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
   if (p === "home") lastPage = page; page = p; try { localStorage.setItem(LS_PAGE, p); } catch (e) {} render(); window.scrollTo(0, 0); if (p === "journal") jScrollNow(); }
 function jScrollNow() { const r = document.querySelector("#main tr.jnow"); if (r) window.scrollTo({ top: Math.max(0, window.scrollY + r.getBoundingClientRect().top - 90), behavior: "instant" }); }   // ouvre le cahier journal en face du créneau en cours
@@ -620,8 +622,7 @@ function renderBrut() {
   else if (["vie", "matos", "sons", "ecriture"].includes(page)) m.innerHTML = viewCounters(page);
   else if (page === "notes") m.innerHTML = viewNotes();
   else if (page === "an") m.innerHTML = viewAnalyses();
-  else if (page === "fth") m.innerHTML = viewFth();
-  else if (page === "pdf") { if (!$("#pdroot")) { m.innerHTML = viewPdf(); pdMount(); } }   // le PDF ouvert reste en place si l'appli se rafraîchit (synchro)
+  else if (page === "res") resPaint();
   else if (page === "fiches") m.innerHTML = viewFiches();
   else if (page === "prog") m.innerHTML = viewProg();
   else if (page === "jour") { if (!$("#jrframe")) { m.innerHTML = viewJour(); jourMount(); } }   // l'éditeur reste en place si l'appli se rafraîchit (synchro)
@@ -887,11 +888,19 @@ const pdB64 = async (txt) => { if (!window.CompressionStream) return "r:" + txt;
 const pdUnb64 = async (str) => { if (!str) return null; if (str.startsWith("r:")) return str.slice(2); const bin = atob(str.slice(2)), b = Uint8Array.from(bin, c => c.charCodeAt(0)); return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); };
 const pdHash = async (buf) => { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", buf)); return [...h].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); };
 
-function viewPdf() { return `<div id="pdhost"></div>`; }
+let resTab = (() => { try { return localStorage.getItem("classe-res-tab") === "pdf" ? "pdf" : "fth"; } catch (e) { return "fth"; } })();
+const pdOn = () => page === "res" && resTab === "pdf";
+function resPaint() {   // Ressourceothèque : deux blocs en haut (Ficheothèque / PDF au tableau), le contenu du bloc choisi dessous
+  const m = $("#main");
+  if (!$("#resTabs")) m.innerHTML = `<div id="resTabs"></div><div id="resBody"></div>`;
+  $("#resTabs").innerHTML = [["fth", "🗂️", "Ficheothèque", "Fiches et exercices classés par compétence"], ["pdf", "📄", "PDF au tableau", "Ouvrir, annoter et enregistrer un PDF"]].map(([k, i, t, d]) => `<button data-res="${k}" class="${resTab === k ? "on" : ""}"><b>${i}</b><span><strong>${t}</strong><small>${d}</small></span></button>`).join("");
+  if (resTab === "fth") $("#resBody").innerHTML = viewFth();
+  else if (!$("#pdroot")) pdMount();   // le PDF ouvert reste en place si l'appli se rafraîchit (synchro)
+}
 function pdMount() {
   if (!PD.root) {
     PD.root = document.createElement("div"); PD.root.id = "pdroot";
-    PD.root.innerHTML = `<div id="pdbar"></div><div id="pdinfo" class="muted"></div><div id="pdpages"></div><div id="pdtools"></div><div id="pdzoom"></div><div id="pdside"></div><button id="pdup" class="btn pri" data-pd="up" title="Remonter en haut de la page (menu Ouvrir)" style="display:none">⬆️</button>`;
+    PD.root.innerHTML = `<div id="pdbar"></div><div id="pdinfo" class="muted"></div><div id="pdpages"></div><div id="pdtools"></div><div id="pdzoom"></div><div id="pdside"></div>`;
     try { PD.pos = JSON.parse(localStorage.getItem("classe-pdf-pos")) || null; PD.min = localStorage.getItem("classe-pdf-min") === "1"; } catch (_) {}
     PD.root.addEventListener("click", pdClick); PD.root.addEventListener("change", pdChange);
     PD.root.addEventListener("pointerdown", e => {   // déplacer la fenêtre d'outils en tirant sur ⠿
@@ -899,14 +908,13 @@ function pdMount() {
       const mv = ev => { const v = ev.clientX < 120 ? "l" : ev.clientX > innerWidth - 120 ? "r" : ""; PD.pos = { x: ev.clientX - dx, y: ev.clientY - dy, v }; pdPlace(); }, up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); try { localStorage.setItem("classe-pdf-pos", JSON.stringify(PD.pos)); } catch (_) {} };
       addEventListener("pointermove", mv); addEventListener("pointerup", up);
     });
-    document.addEventListener("keydown", e => { if (page === "pdf" && (e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); pdUndo(e.shiftKey); } });
-    document.addEventListener("wheel", e => { if (page === "pdf" && e.ctrlKey && PD.doc) { e.preventDefault(); pdZoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
-    document.addEventListener("fullscreenchange", () => { if (page === "pdf") pdBar(); });
-    addEventListener("scroll", () => { const u = $("#pdup"); if (u) u.style.display = (page === "pdf" && PD.doc && scrollY > 250) ? "" : "none"; }, { passive: true });
-    window.addEventListener("resize", () => { if (page === "pdf" && PD.doc) { if (!PD.userZoom) pdFit(); pdPlace(); } });
+    document.addEventListener("keydown", e => { if (pdOn() && (e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); pdUndo(e.shiftKey); } });
+    document.addEventListener("wheel", e => { if (pdOn() && e.ctrlKey && PD.doc) { e.preventDefault(); pdZoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
+    document.addEventListener("fullscreenchange", () => { if (pdOn()) pdBar(); });
+    window.addEventListener("resize", () => { if (pdOn() && PD.doc) { if (!PD.userZoom) pdFit(); pdPlace(); } });
     pdRecents();
   }
-  const m = $("#main"); m.innerHTML = ""; m.append(PD.root); pdBar(); pdInfo();
+  const m = $("#resBody") || $("#main"); m.innerHTML = ""; m.append(PD.root); pdBar(); pdInfo();
 }
 function pdBar() {
   $("#pdbar").innerHTML = `<button class="btn pri" data-pd="open">📂 Ouvrir</button><input type="file" id="pdfile" accept="application/pdf,.pdf" hidden>
@@ -965,7 +973,6 @@ async function pdClick(e) {
   else if (a === "goto") { const pg = PD.pages[+v]; if (pg) { scrollTo({ top: pg.el.getBoundingClientRect().top + scrollY - 12, behavior: "smooth" }); pdThumbs(false); } }
   else if (a === "full") { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (_) { toast("Plein écran impossible ici"); } }
   else if (a === "close") pdClose();
-  else if (a === "up") scrollTo({ top: 0, behavior: "smooth" });
   else if (a === "wr") pdWrite();
   else if (a === "purge") pdPurge();
   else if (a === "url") { const u = ($("#pdurl").value || "").trim(); if (u) pdFromUrl(u, false); }
@@ -2694,8 +2701,9 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-antrim],[data-ft],[data-pl],[data-ftpdf],[data-pcyc],[data-unabp],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-ft],[data-pl],[data-ftpdf],[data-res],[data-pcyc],[data-unabp],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
+  if (d.res) { resTab = d.res; try { localStorage.setItem("classe-res-tab", resTab); } catch (e) {} resPaint(); window.scrollTo(0, 0); return; }
   if (d.ftpdf) { ev.preventDefault(); go("pdf"); pdFromUrl(d.ftpdf, true); return; }   // 📄 de la Ficheothèque : le PDF s'ouvre directement dans « PDF au tableau »
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
