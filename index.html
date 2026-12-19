@@ -155,7 +155,7 @@ textarea.tdta{resize:none;overflow:hidden;min-height:38px;line-height:1.3;font-f
 :root{--cursive:"Snell Roundhand","Segoe Script","Bradley Hand","Apple Chancery","Brush Script MT","Lucida Handwriting",cursive}.jbig{text-align:center;font-family:var(--cursive);font-size:2rem;font-weight:700;color:#2a45b0;line-height:1.25;margin:6px 8px 10px}#sheetIn .jh1{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:14px;white-space:nowrap;overflow:hidden}#sheetIn .jtt{font-family:var(--cursive);font-size:26px;line-height:1.1;font-weight:700;color:#2a45b0;overflow:hidden;text-overflow:ellipsis}#sheetIn .jbig{text-align:center;font-family:var(--cursive);font-size:26px;font-weight:700;color:#2a45b0;margin:4px 0 12px}
 .plk{text-decoration:none;font-weight:700;color:#3b5bdb}.pbts{display:flex;gap:6px;flex-wrap:wrap}.pgrp{display:inline-flex;gap:4px;align-items:center;padding:2px 5px;border-radius:9px;border:1px solid #e1e5ee;background:#fff}.pgrp.ab{background:#fde8e8;border-color:#e9a3a3}.pgrp.ev{background:#e3f5ec;border-color:#8cc9a8}.pgrp.en{background:#fff4e0;border-color:#f0b95e}.pgrp b{font-size:.8rem}
 .pcomp .pnm{min-width:11em;flex:1 1 11em}.pper{width:4.8em;text-align:center}
-.ftm{border-left:5px solid var(--ac);background:#fafbff;border-radius:10px;margin:8px 0;padding:6px 10px}.ftmh,.ftsh{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 2px;font-size:1.05rem}.ftmh b{color:var(--ac)}.ftsh{font-size:1rem}.ftb{padding:0 0 6px 6px}.fts{margin:2px 0}.ftrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 4px;border-top:1px solid #e8eaf3}.ftrow.ed{display:block}.ftn{flex:1 1 14em}.ftls{display:flex;flex-wrap:wrap;gap:6px}.ftl{display:inline-block;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#2b3a8f;text-decoration:none;font-weight:600;font-size:.92rem}.ftl:hover{background:#dfe6ff}.ftc{display:inline-flex;gap:4px}.ftlr{margin:4px 0 0 14px}.ftrow .row,.ftsh,.ftmh{flex-wrap:nowrap}.ftm input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
+.ftm{border-left:5px solid var(--ac);background:#fafbff;border-radius:10px;margin:8px 0;padding:6px 10px}.ftmh,.ftsh{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 2px;font-size:1.05rem}.ftmh b{color:var(--ac)}.ftsh{font-size:1rem}.ftb{padding:0 0 6px 6px}.fts{margin:2px 0}.ftrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 4px;border-top:1px solid #e8eaf3}.ftrow.ed{display:block}.ftn{flex:1 1 14em}.ftrow.au{display:grid;grid-template-columns:5.2em minmax(10em,18em) 1fr;gap:6px 14px;align-items:center}.ftp{font-weight:700;font-size:.8rem;color:#fff;background:var(--ac);border-radius:8px;padding:3px 6px;text-align:center;white-space:nowrap}.ftrow:not(.ed):not(.au){display:grid;grid-template-columns:minmax(10em,18em) 1fr;gap:6px 14px;align-items:center}@media(max-width:700px){.ftrow.au{grid-template-columns:5.2em 1fr}.ftrow.au .ftls{grid-column:1/-1}}.ftls{display:flex;flex-wrap:wrap;gap:6px}.ftl{display:inline-block;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#2b3a8f;text-decoration:none;font-weight:600;font-size:.92rem}.ftl:hover{background:#dfe6ff}.ftl.ic{font-size:1.6rem;line-height:1;padding:6px 12px;border-radius:12px}.ftc{display:inline-flex;gap:4px}.ftlr{margin:4px 0 0 14px}.ftrow .row,.ftsh,.ftmh{flex-wrap:nowrap}.ftm input[type=color]{width:34px;height:30px;padding:0;border:0;background:none}
 #pdbar{position:relative;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:8px;border-radius:12px;box-shadow:0 2px 10px #0002;margin-bottom:8px}#pdzoom{position:fixed;left:14px;top:38%;z-index:61;display:flex;flex-direction:column;gap:6px;opacity:.78}#pdzoom .btn{width:56px;height:52px;padding:0;font-size:1.3rem;box-shadow:0 4px 14px #0005}#pdzoom small{text-align:center;font-weight:700;background:#fffd;border-radius:8px;padding:2px}
 #pdside{position:fixed;top:64px;bottom:12px;left:90px;width:190px;z-index:62;background:#fffffff5;border-radius:16px;box-shadow:0 8px 30px #0006;border:1px solid #d9dbe8;display:none;flex-direction:column;overflow:hidden}#pdside .pdsh{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-weight:700;border-bottom:1px solid #e3e5f0}#pdside .pdsl{overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .pdth{cursor:pointer;text-align:center;border:3px solid transparent;border-radius:8px;padding:2px;background:#f3f4fa}.pdth.cur{border-color:#3b5bdb}.pdth canvas{display:block;max-width:150px;background:#fff;box-shadow:0 1px 5px #0003}.pdth span{font-size:.8rem;font-weight:700}
@@ -692,7 +692,7 @@ window.addEventListener("scroll", fab3Paint, { passive: true });
 (function () { const vv = window.visualViewport; if (!vv) return; const kb = () => { const h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kb", (h > 80 ? h : 0) + "px"); };
   vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb); kb(); })();
 function tdGrow(e) { e.style.height = "auto"; e.style.height = e.scrollHeight + 2 + "px"; }
-document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-ftq]")) { ftQ = e.target.value; const l = document.getElementById("ftlist"); if (l) l.innerHTML = ftList(); return; }
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-ftq]")) { ftQ = e.target.value; const l = document.getElementById("ftlist"); if (l) l.innerHTML = ftBody(); return; }
   if (e.target.matches && e.target.matches("[data-apq]")) { apQ = e.target.value; const q = apQ.trim().toLowerCase(); document.querySelectorAll(".aprow").forEach(r => { r.style.display = !q || r.dataset.apnm.includes(q) ? "" : "none"; }); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("textarea.tdta")) { e.preventDefault(); e.target.blur(); } });
 
@@ -786,7 +786,11 @@ const evalsAll = () => { const m = new Map(); (S.evalsArch || []).concat(S.evals
 const compEvals = c => evalsAll().filter(e => e.compId === c.id && Object.values(e.grades || {}).some(v => typeof v === "number"));
 const periodsOf = c => [...new Set((String(c.per || "").match(/P\s*[1-9]/gi) || []).map(x => "P" + x.replace(/\D/g, "")))].sort();
 const fixUrl = u => { u = String(u || "").trim(); return !u || /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : "https://" + u.replace(/^\/+/, ""); };   // « www.site.fr » sans https:// devenait un lien relatif (cassé, notamment dans le PDF)
-const lk = c => c.url ? ` <a class="plk" href="${esc(fixUrl(c.url))}" target="_blank" rel="noopener">🔗</a>` : "";
+const linkKind = l => l.kind === "pdf" || l.kind === "web" ? l.kind : /\.pdf($|[?#])/i.test(l.url || "") ? "pdf" : "web";
+const linkIcon = l => linkKind(l) === "pdf" ? "📄" : "🌐";
+const compLinks = c => { const L = (c.links || []).filter(l => l && l.url).map(l => ({ id: l.id, title: l.title || "", url: l.url, kind: l.kind })); if (c.url && !L.some(l => fixUrl(l.url) === fixUrl(c.url))) L.unshift({ id: "u", title: "", url: c.url }); return L; };   // liens d'une compétence (l'ancien lien unique « url » compte comme le premier)
+const linkLabel = l => l.title || (() => { try { return new URL(fixUrl(l.url)).hostname.replace(/^www\./, ""); } catch { return l.url; } })();
+const lk = c => compLinks(c).map(l => ` <a class="plk" href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener" title="${esc(linkLabel(l))}">${linkIcon(l)}</a>`).join("");
 function sortByPeriod(c) {   // range les compétences de la sous-matière : P1 d'abord, puis P2…, sans période en dernier (ordre conservé à égalité)
   S.subjects.forEach(sj => sj.subs.forEach(sb => {
     if (!(sb.comps || []).includes(c)) return;
@@ -803,7 +807,7 @@ function splitComp(c) {   // « P1 P2 P3 » → une compétence par période («
   const lab = (k) => `${base} ${k}`;
   ps.slice(1).forEach(k => {
     const n = { id: uid(), name: lab(k), per: k };
-    if (c.url) n.url = c.url; if (c.suivi) n.suivi = true; if (c.suiviAn) n.suiviAn = true;
+    if (c.url) n.url = c.url; if ((c.links || []).length) n.links = c.links.map(l => ({ ...l, id: uid() })); if (c.suivi) n.suivi = true; if (c.suiviAn) n.suiviAn = true;
     if (ab[k]) n.abP = { [k]: 1 }; if (ev[k]) n.evP = { [k]: 1 };
     S.evals.forEach(e => { if (e.compId === c.id && e.per === k) e.compId = n.id; });
     copies.push(n);
@@ -1196,7 +1200,7 @@ function ftFind(k) {   // "m:id" · "s:mid:sid" · "c:mid:sid:cid" · "l:mid:sid
   const cp = (s.comps || []).find(x => x.id === c); if (!cp || t === "c") return { m, s, cp, list: s.comps, o: cp };
   return { m, s, cp, list: cp.links, o: (cp.links || []).find(x => x.id === d) };
 }
-function ftLinkHtml(l) { return `<a class="ftl" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ftHost(l.url))}">🔗 ${esc(l.title || ftHost(l.url))}</a>`; }
+function ftLinkHtml(l) { return `<a class="ftl ic" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.title || ftHost(l.url))}" aria-label="${esc(l.title || ftHost(l.url))}">${linkIcon(l)}</a>`; }
 function ftCtl(k, first, last) { return `<span class="ftc"><button class="btn sm" data-ft="up" data-a="${k}" ${first ? "disabled" : ""} title="Monter">↑</button><button class="btn sm" data-ft="dn" data-a="${k}" ${last ? "disabled" : ""} title="Descendre">↓</button><button class="btn sm" data-ft="del" data-a="${k}" title="Supprimer">🗑</button></span>`; }
 function ftList() {
   const q = ftQ.trim().toLowerCase(), mats = FT().mats;
@@ -1223,11 +1227,32 @@ function ftList() {
       ${open ? `<div class="ftb">${subs || `<p class="muted">Aucune sous-matière.</p>`}${ftEdit ? `<button class="btn sm" data-ft="adds" data-a="${key}">＋ Sous-matière</button>` : ""}</div>` : ""}</div>`;
   }).join("");
 }
+function ftAuto() {   // contenu automatique : les liens ajoutés aux compétences dans Progressions
+  const q = ftQ.trim().toLowerCase(); let total = 0;
+  const html = S.subjects.map((sj, mi) => {
+    const col = ftCols[mi % ftCols.length], key = "m:" + sj.id; let nm = 0;
+    const subs = (sj.subs || []).map(sb => {
+      const cs = (sb.comps || []).map(c => ({ c, L: compLinks(c) })).filter(x => x.L.length && (!q || x.c.name.toLowerCase().includes(q) || x.L.some(l => linkLabel(l).toLowerCase().includes(q))));
+      if (!cs.length) return ""; nm += cs.length;
+      const sk = "s:" + sj.id + ":" + sb.id, open = q || ftOpen.has(sk);
+      const rows = cs.map(({ c, L }) => `<div class="ftrow au"><span class="ftp">${esc(periodsOf(c).join("·") || "—")}</span><span class="ftn">${esc(c.name)}</span><span class="ftls">${L.map(l => `<a class="ftl ic" href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener noreferrer" title="${esc(linkLabel(l))}" aria-label="${esc(linkLabel(l))}">${linkIcon(l)}</a>`).join("")}</span></div>`).join("");
+      return `<div class="fts"><div class="ftsh" data-ft="tg" data-a="${sk}"><span class="chev">${open ? "▾" : "▸"}</span><b>${esc(sb.name)}</b> <span class="muted">(${cs.length})</span></div>${open ? `<div class="ftb">${rows}</div>` : ""}</div>`;
+    }).join("");
+    if (!nm) return ""; total += nm; const open = q || ftOpen.has(key);
+    return `<div class="ftm" style="--ac:${col}"><div class="ftmh" data-ft="tg" data-a="${key}"><span class="chev">${open ? "▾" : "▸"}</span><b>${esc(sj.name)}</b> <span class="muted">(${nm})</span></div>${open ? `<div class="ftb">${subs}</div>` : ""}</div>`;
+  }).join("");
+  return html || `<p class="muted">${q ? "Aucun résultat." : "Aucun lien pour l'instant. Dans <b>Progressions</b>, touche le bouton <b>🔗 Lien</b> d'une compétence : le lien apparaîtra ici automatiquement, avec sa période."}</p>`;
+}
+function ftBody() {
+  if (ftEdit) return `<h3 style="margin:4px 0">✍️ Liens ajoutés à la main</h3>${ftList()}`;
+  const man = FT().mats.some(m => (m.subs || []).some(s => (s.comps || []).length));
+  return ftAuto() + (man ? `<h3 style="margin:14px 0 4px">✍️ Ajoutés à la main</h3>${ftList()}` : "");
+}
 function viewFth() {
-  return `<div class="card"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">🗂️ Ficheothèque</h2><button class="btn ${ftEdit ? "pri" : ""}" data-ft="mode">${ftEdit ? "👁️ Lire" : "✏️ Modifier"}</button></div>
-    <p class="muted" style="margin:6px 0 8px">Tes fiches et exercices, classés par matière, sous-matière et compétence. Touche un lien pour l'ouvrir dans un nouvel onglet.</p>
+  return `<div class="card"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">🗂️ Ficheothèque</h2><button class="btn ${ftEdit ? "pri" : ""}" data-ft="mode" title="Ajouter des liens qui ne sont pas rattachés à une compétence de Progressions">${ftEdit ? "👁️ Terminer" : "✏️ Liens à la main"}</button></div>
+    <p class="muted" style="margin:6px 0 8px">Remplie automatiquement avec les liens ajoutés aux compétences dans <b>Progressions</b> (bouton 🔗). Touche un lien pour l'ouvrir dans un nouvel onglet.</p>
     ${ftEdit ? `<div style="margin-bottom:8px"><button class="btn pri" data-ft="addm">＋ Matière</button></div>` : `<input type="search" id="ftq" data-ftq placeholder="🔎 Chercher une compétence ou un lien…" value="${esc(ftQ)}" style="width:100%;margin-bottom:8px">`}
-    <div id="ftlist">${ftList()}</div></div>`;
+    <div id="ftlist">${ftBody()}</div></div>`;
 }
 function ftAct(d) {
   const a = d.a, F = FT(), id = () => Math.random().toString(36).slice(2, 10);
@@ -1247,6 +1272,21 @@ function ftChange(t) {
   const f = ftFind(t.dataset.ftn); if (!f.o) return; const k = t.dataset.f; let v = t.value;
   if (k === "url") { const u = ftUrl(v); if (v.trim() && !u) { toast("Adresse invalide"); return; } v = u; t.value = u; if (u && !f.o.title) { f.o.title = ftHost(u); const ti = [...document.querySelectorAll("[data-ftn]")].find(x => x.dataset.ftn === t.dataset.ftn && x.dataset.f === "title"); if (ti) ti.value = f.o.title; } }   // pas de rendu ici : il pourrait avaler le clic suivant
   f.o[k] = v; save();
+}
+/* ---------- Liens d'une compétence (Progressions) : plusieurs liens, repris automatiquement par la Ficheothèque ---------- */
+function plNorm(c) { if (!c.links || c.url) { c.links = compLinks(c).map(l => ({ id: l.id === "u" ? uid() : l.id, title: l.title, url: l.url, kind: l.kind })).concat((c.links || []).filter(l => !l.url)); delete c.url; } }
+function plModal(c) {
+  const L = compLinks(c).concat((c.links || []).filter(l => !l.url));
+  modal(`<h3 style="margin:0 0 6px">🔗 Liens — ${esc(c.name)}</h3><p class="muted" style="margin:0 0 8px">Ils apparaissent automatiquement dans la 🗂️ Ficheothèque, avec la période de la compétence.</p>
+    ${L.map(l => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><select data-pln="${c.id}|${l.id}|kind" title="Type de lien" style="font-size:1.1rem"><option value="web" ${linkKind(l) === "web" ? "selected" : ""}>🌐 Site</option><option value="pdf" ${linkKind(l) === "pdf" ? "selected" : ""}>📄 PDF</option></select><input type="text" data-pln="${c.id}|${l.id}|title" value="${esc(l.title)}" placeholder="Nom (info-bulle, facultatif)" style="width:28%"><input class="sp" type="url" inputmode="url" data-pln="${c.id}|${l.id}|url" value="${esc(l.url)}" placeholder="https://…"><button class="btn sm dan" data-pl="del|${c.id}|${l.id}" title="Retirer ce lien">✕</button></div>`).join("") || `<p class="muted">Aucun lien pour l'instant.</p>`}
+    <div class="row" style="margin-top:12px"><button class="btn" data-pl="add|${c.id}">＋ Ajouter un lien</button><span class="sp"></span><button class="btn pri" data-pl="done|${c.id}">Terminé</button></div>`);
+}
+function plChange(t) {
+  const [cid, lid, f] = t.dataset.pln.split("|"), c = findComp(cid); if (!c) return; plNorm(c); const l = c.links.find(x => x.id === lid); if (!l) return;
+  let v = t.value.trim();
+  if (f === "url" && v) { if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v; if (!/^https?:\/\/[^\s.]+\.[^\s]+/i.test(v)) { toast("Adresse invalide (http…)"); return; } t.value = v; }
+  l[f] = v; if (f === "url" && v && !l.kind && /\.pdf($|[?#])/i.test(v)) { const sel = document.querySelector(`[data-pln="${cid}|${lid}|kind"]`); if (sel) sel.value = "pdf"; }
+  save();
 }
 /* ---------- « Travaillé sur la période » : texte à copier-coller ---------- */
 let trP = null, trSj = "all", trEn = true, trEv = false;
@@ -1294,7 +1334,7 @@ function progEdit() {
             <input type="text" class="sp pnm" value="${esc(c.name)}" data-pn="cp|${sj.id}|${sb.id}|${c.id}">
             <input type="text" class="pper" value="${esc(c.per || "")}" placeholder="P1" title="Période(s) : P1, P2, P3… (champ libre)" data-pper="${c.id}">
 <span class="pbts">${keysOf(c).map(p => { const x = perState(c, p); return `<span class="pgrp ${x.st}">${p === "—" ? "" : `<b>${p}</b>`}<button class="chip ${x.st === "en" ? "on" : ""}" style="padding:4px 9px" data-pen="${c.id}|${p}" title="${x.st === "en" && !(c.enP || {})[p] ? "En cours automatiquement : un bloc du cahier journal lui est rattaché. Clique pour désactiver." : "Compétence en cours d'apprentissage"}">${x.st === "en" && !(c.enP || {})[p] ? "En cours ⚙" : "En cours"}</button><button class="chip ${x.st === "ab" || x.st === "ev" ? "on" : ""}" style="padding:4px 9px" data-pab="${c.id}|${p}" title="Compétence abordée">Abordé</button><button class="chip ${x.st === "ev" ? "on" : ""}" style="padding:4px 9px" data-pev="${c.id}|${p}" title="${x.auto ? "Évaluée automatiquement : une note est rattachée (période " + p + ")" : "Marquer comme évaluée"}">${x.auto ? "Évalué ⚙" : "Évalué"}</button></span>`; }).join("")}</span>
-            <button class="chip ${c.url ? "on" : ""}" style="padding:4px 9px" data-plink="${c.id}" title="${c.url ? esc(c.url) : "Ajouter un lien vers une ressource"}">🔗${c.url ? "" : " Lien"}</button>${c.url ? `<a class="plk" href="${esc(c.url)}" target="_blank" rel="noopener" title="Ouvrir le lien">↗</a>` : ""}<button class="btn sm dan" data-pdel="cp|${sj.id}|${sb.id}|${c.id}">✕</button></div>`; }).join("") + `<div class="row" style="margin:6px 0 0 8px"><input type="text" id="add-p-cp-${sb.id}" placeholder="Nouvelle compétence" class="sp"><button class="btn sm pri" data-padd="cp|${sj.id}|${sb.id}">+ Compétence</button></div>` : ""}</div>`;
+            <button class="chip ${compLinks(c).length ? "on" : ""}" style="padding:4px 9px" data-plink="${c.id}" title="${compLinks(c).length ? esc(compLinks(c).map(linkLabel).join(" · ")) : "Ajouter des liens (site web ou PDF) : ils apparaissent dans la Ficheothèque"}">${compLinks(c).length ? compLinks(c).map(linkIcon).join("") : "🔗 Lien"}</button><button class="btn sm dan" data-pdel="cp|${sj.id}|${sb.id}|${c.id}">✕</button></div>`; }).join("") + `<div class="row" style="margin:6px 0 0 8px"><input type="text" id="add-p-cp-${sb.id}" placeholder="Nouvelle compétence" class="sp"><button class="btn sm pri" data-padd="cp|${sj.id}|${sb.id}">+ Compétence</button></div>` : ""}</div>`;
       }).join("") + `<div class="row" style="margin-top:8px"><input type="text" id="add-p-sb-${sj.id}" placeholder="Nouvelle sous-matière" class="sp"><button class="btn sm" data-padd="sb|${sj.id}">+ Sous-matière</button></div>` : ""}</div>`;
   }).join("");
   const bar = `<div class="row" style="margin-bottom:8px"><button class="btn sm" data-pall="close">⇧ Tout replier</button><button class="btn sm" data-pall="open">⇩ Tout déplier</button></div>`;
@@ -1615,7 +1655,7 @@ const jview = b => b;
 function jfind(id) { jMat(jdate); for (const d in (S.journal || {})) { const i = S.journal[d].findIndex(x => x.id === id); if (i >= 0) { const raw = S.journal[d][i]; return { arr: S.journal[d], i, raw, b: raw, d }; } } return null; }
 const jpath1 = b => { const sj = subj(b.subjectId), sb = subOf(sj, b.subId), cp = compOf(sb, b.compId); return [sj, sb, cp].filter(Boolean).map(x => x.name).join(" › "); };
 const jpath = b => [b, ...(b.more || [])].map(jpath1).filter(Boolean).join(" · ");   // matière › sous-matière › compétence, plus celles ajoutées avec « + » dans le même bloc
-const jCompLk = x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); return cp && cp.url ? ` <a class="plk" href="${esc(fixUrl(cp.url))}" target="_blank" rel="noopener" title="Lien de la compétence (Progressions)">🔗</a>` : ""; };
+const jCompLk = x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); return cp ? compLinks(cp).map(l => ` <a class="plk" href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener" title="${esc(linkLabel(l))} (lien de la compétence, Progressions)">${linkIcon(l)}</a>`).join("") : ""; };
 const jpathH = b => [b, ...(b.more || [])].map(x => { const t = jpath1(x); return t ? esc(t) + jCompLk(x) : ""; }).filter(Boolean).join(" · ");   // chemin + lien de la compétence défini dans Progressions
 const JPAL = ["", "#d6336c", "#e8590c", "#c98a00", "#2f9e44", "#1c7ed6", "#7048e8", "#c92a2a"];
 let jLastNow = "";
@@ -1708,7 +1748,7 @@ function journalText(d) {
     if (b.type === "sep") { t += `\n— ${[jtime(b), b.label].filter(Boolean).join(" · ")} —\n`; return; }
     const p = jpath(b); t += `\n${jtime(b)}${jtime(b) ? "  " : ""}${[b.title, p].filter(Boolean).join(" — ")}\n`;
     if (b.text) t += b.text.split("\n").map(x => "   " + x).join("\n") + "\n";
-    [b, ...(b.more || [])].forEach(x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); if (cp && cp.url) t += `   Lien (${cp.name}) : ${fixUrl(cp.url)}\n`; });
+    [b, ...(b.more || [])].forEach(x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); if (cp) compLinks(cp).forEach(l => { t += `   Lien (${cp.name}) : ${fixUrl(l.url)}\n`; }); });
     (b.links || []).forEach(l => { t += `   Lien : ${l.label ? l.label + " – " : ""}${l.url}\n`; });
   });
   return t;
@@ -2645,7 +2685,7 @@ const actions = {
 
 /* ---------- Événements ---------- */
 document.addEventListener("click", ev => {
-  const t = ev.target.closest("[data-antrim],[data-ft],[data-pcyc],[data-unabp],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
+  const t = ev.target.closest("[data-antrim],[data-ft],[data-pl],[data-pcyc],[data-unabp],[data-ht],[data-ptr],[data-anb],[data-jlk],[data-go],[data-jrj],[data-selchip],[data-rfr],[data-jrfs],[data-inav],[data-unab],[data-unabm],[data-ancat],[data-cat],[data-cv],[data-nav],[data-mdl],[data-hsec],[data-aview],[data-anoff],[data-nsel],[data-nstep],[data-jcp],[data-jrec],[data-jrecd],[data-jrecall],[data-jrecok],[data-jrecstop],[data-jprinturl],[data-jcpgo],[data-jplus],[data-jmdel],[data-dec2],[data-decm2],[data-inc],[data-dec],[data-decm],[data-lend],[data-lend2],[data-inc2],[data-tbl],[data-nt],[data-edit],[data-deval],[data-an],[data-act],[data-ds],[data-di],[data-dsj],[data-dsb],[data-add],[data-addsb],[data-addcp],[data-dcp],[data-dfield],[data-bdet],[data-fab3],[data-ap],[data-apn],[data-apf],[data-apv],[data-tdim],[data-fmove],[data-fgo],[data-fan],[data-sort],[data-ptab],[data-ptog],[data-pmv],[data-pdel],[data-padd],[data-pab],[data-pen],[data-pev],[data-plink],[data-pall],[data-eexcl],[data-psv],[data-jadd],[data-jmv],[data-jdel],[data-jlink],[data-jldel],[data-jnav],[data-jday],[data-jsort],[data-sday],[data-jmode],[data-jcopy],[data-cmv],[data-cday],[data-cedit],[data-cdel],[data-cadd],[data-ccancel],[data-cimpdel],[data-pgo],[data-jgo],[data-fab2],[data-jcol],[data-jtcol],[data-top],[data-gofiche],[data-tdadd],[data-tdfold],[data-tddel],[data-tdmv],[data-tdtop],[data-tdnewbtn],[data-tdchk],[data-tdx],[data-tdclear],[data-tdsd],[data-tdst],[data-tdall],[data-tdmiss]");
   if (!t) return; const d = t.dataset;
   if (d.jlk !== undefined) return jrAller(d.jlk, jdate);
   if (d.nt2) { ntab = "histo"; hsec = "auto"; return go("notes"); }
@@ -2792,13 +2832,11 @@ document.addEventListener("click", ev => {
     const lb = prompt("Texte à afficher (facultatif) :", ""); (r.b.links = r.b.links || []).push({ url: u, label: (lb || "").trim() }); save(); return render(); }
   if (d.jldel) { const [id, k] = d.jldel.split("|"), r = jfind(id); if (!r) return; (r.b.links || []).splice(+k, 1); save(); return render(); }
   if (d.eexcl) { const e = S.evals.find(x => x.id === d.eexcl); if (e) { e.excl = !e.excl; save(); render(); toast(e.excl ? "Évaluation exclue de la moyenne" : "Évaluation comptée dans la moyenne"); } return; }
-  if (d.plink) {
-    const c = findComp(d.plink); if (!c) return;
-    let u = prompt("Lien vers la ressource (laisser vide pour retirer le lien) :", c.url || ""); if (u === null) return;
-    u = u.trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u;
-    if (u && !/^https?:\/\//i.test(u)) return toast("Le lien doit commencer par http ou https");
-    if (u) c.url = u; else delete c.url; save(); return render();
-  }
+  if (d.plink) { const c = findComp(d.plink); if (c) plModal(c); return; }
+  if (d.pl) { const [a, cid, lid] = d.pl.split("|"), c = findComp(cid); if (!c) return;
+    if (a === "done") { c.links = (c.links || []).filter(l => l.url); if (!c.links.length) delete c.links; save(); closeModal(); return keepScroll(); }
+    plNorm(c); if (a === "add") c.links.push({ id: uid(), title: "", url: "" }); else if (a === "del") c.links = c.links.filter(l => l.id !== lid);
+    save(); plModal(c); const u = [...document.querySelectorAll("[data-pln$='|url']")].pop(); if (a === "add" && u) u.focus(); return; }
   if (d.pen) { const [cid, p] = d.pen.split("|"), c = findComp(cid); if (!c) return; c.abP = c.abP || {}; c.enP = c.enP || {}; const x = perState(c, p);
     if (x.st === "ev") return toast(x.auto ? "Déjà évaluée (une note lui est rattachée)" : "Retire d'abord « Évalué »");
     const first = keysOf(c)[0]; if (c.ab) { c.abP[first] = 1; delete c.ab; }
@@ -2900,6 +2938,7 @@ document.addEventListener("change", ev => {
   if (d.ab) { const [k, w] = d.ab.split("|"), v = parseFloat(String(t.value).replace(",", ".")); S.abounds = S.abounds || {}; const o = S.abounds[k] = S.abounds[k] || {}; const prev = o[w]; if (Number.isFinite(v)) o[w] = Math.max(0, Math.min(10, v)); if ((o.min ?? 3) > (o.max ?? 10)) { toast("Le minimum doit rester ≤ au maximum"); if (prev === undefined) delete o[w]; else o[w] = prev; } save(); return render(); }
   if (d.pper) { const c = findComp(d.pper); if (c && !perBusy && c.per !== t.value.trim()) { perBusy = true; c.per = t.value.trim(); const n = splitComp(c); sortByPeriod(c); save(); try { render(); } finally { perBusy = false; } if (n > 1) toast(`Compétence dupliquée sur ${n} périodes ✓`); } return; }
   if (d.vieon !== undefined) { S.vieOff = (S.vieOff || []).filter(x => x !== d.vieon); if (!t.checked) S.vieOff.push(d.vieon); save(); return; }
+  if (d.pln) return plChange(t);
   if (d.ftn) return ftChange(t);
   if (d.eni) { if (d.eni === "auto") S.eniAuto = t.checked; else if (t.value) S.eniFin = t.value; save(); return; }
   if (d.syn === "oMode") { S.synCfg = S.synCfg || {}; S.synCfg.oMode = t.value; save(); return; }
