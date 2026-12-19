@@ -921,7 +921,7 @@ function pdBar() {
     <select id="pdrec" title="PDF ouverts récemment sur cet appareil"><option value="">🕘 Récents…</option></select>
     <button class="btn pdt" data-pd="th" title="Vignettes des pages">🗂️ Pages</button>
     <span class="pdsep"></span>${PD.doc ? `<button class="btn pdt" data-pd="close" title="Fermer le PDF en cours">✖️ Fermer</button>` : ""}<button class="btn pdt" data-pd="full" title="Plein écran">${document.fullscreenElement ? "🗗 Quitter le plein écran" : "⛶ Plein écran"}</button>
-    <span class="pdsep"></span>${PD.fh ? `<button class="btn pri" data-pd="wr" title="Réécrit le fichier d'origine avec tes annotations incorporées (définitif)">💾 Enregistrer dans le fichier</button>` : ""}<button class="btn pdt" data-pd="exp" title="Télécharger une copie du PDF avec tes annotations (l'original n'est pas touché)">⬇️ Copie annotée</button>
+    <span class="pdsep"></span>${PD.fh ? `<button class="btn pri" data-pd="wr" title="Réécrit le fichier d'origine avec tes annotations incorporées (définitif)">💾 Enregistrer dans le fichier</button>` : ""}${PD.doc ? `<button class="btn pdt" data-pd="tab" title="Ouvre le PDF d'origine (sans tes annotations) dans un onglet du navigateur, d'où tu peux le télécharger">🌐 Ouvrir dans un onglet</button>` : ""}<button class="btn pdt" data-pd="exp" title="Télécharger une copie du PDF avec tes annotations (l'original n'est pas touché)">⬇️ Copie annotée</button>
     <button class="btn pdt" data-pd="purge" title="Supprimer toutes les annotations (cet appareil + Supabase), par exemple en fin d'année">🧹 Fin d'année</button>`;
   pdTools(); pdRecents();
 }
@@ -973,6 +973,7 @@ async function pdClick(e) {
   else if (a === "goto") { const pg = PD.pages[+v]; if (pg) { scrollTo({ top: pg.el.getBoundingClientRect().top + scrollY - 12, behavior: "smooth" }); pdThumbs(false); } }
   else if (a === "full") { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (_) { toast("Plein écran impossible ici"); } }
   else if (a === "close") pdClose();
+  else if (a === "tab") { if (!PD.doc) return; if (PD.src) window.open(PD.src, "_blank", "noopener"); else if (PD.bytes) window.open(URL.createObjectURL(new Blob([PD.bytes], { type: "application/pdf" })), "_blank"); }
   else if (a === "wr") pdWrite();
   else if (a === "purge") pdPurge();
   else if (a === "url") { const u = ($("#pdurl").value || "").trim(); if (u) pdFromUrl(u, false); }
@@ -992,7 +993,7 @@ const pdTouch = () => PD.pages.forEach(p => p.ink && (p.ink.style.touchAction = 
 function pdCurrentPage() { let best = 0, bd = 1e9; PD.pages.forEach((p, i) => { const r = p.el.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < bd) { bd = d; best = i; } }); return best; }
 async function pdOpen(buf, name, fh) {
   try {
-    PD.fh = fh || null; pdThumbs(false);
+    PD.fh = fh || null; PD.src = null; pdThumbs(false);
     PD.busy = "Ouverture du PDF…"; pdInfo();
     if (!window.pdfjsLib) { await pdLoadJs(PD_LIB.pdf); let w = PD_LIB.worker; try { const t = await (await fetch(w)).text(); w = URL.createObjectURL(new Blob([t], { type: "text/javascript" })); } catch (_) {}   /* le worker est chargé depuis un autre site : on le recopie en local pour éviter le mode « fake worker » (lent) */ pdfjsLib.GlobalWorkerOptions.workerSrc = w; }
     const bytes = new Uint8Array(buf.slice(0)); PD.id = await pdHash(buf); PD.name = name.replace(/\.pdf$/i, "");
@@ -1131,7 +1132,7 @@ async function pdFromUrl(u, newTab) {
   try {
     if (PD.doc) await pdClose();
     PD.busy = "Téléchargement du PDF…"; pdInfo(); const r = await fetch(u); if (!r.ok) throw 0; const buf = await r.arrayBuffer(); PD.busy = "";
-    await pdOpen(buf, decodeURIComponent(u.split("?")[0].split("#")[0].split("/").pop() || "document.pdf"));
+    await pdOpen(buf, decodeURIComponent(u.split("?")[0].split("#")[0].split("/").pop() || "document.pdf")); PD.src = u; pdBar();
   } catch (_) {
     PD.busy = ""; pdInfo();
     if (newTab) { toast("Ce PDF ne s'ouvre pas ici (l'hébergeur l'interdit) : ouverture dans un nouvel onglet."); window.open(u, "_blank", "noopener"); }
@@ -1141,7 +1142,7 @@ async function pdFromUrl(u, newTab) {
 async function pdClose() {
   if (!PD.doc) return; clearTimeout(PD.saveT); try { await pdSave(); } catch (_) {}
   try { PD.doc.destroy(); } catch (_) {} if (PD.io) PD.io.disconnect();
-  pdThumbs(false); PD.doc = null; PD.id = null; PD.fh = null; PD.pages = []; PD.undo = []; PD.redo = []; PD.bytes = null; PD.status = "";
+  pdThumbs(false); PD.doc = null; PD.id = null; PD.fh = null; PD.pages = []; PD.undo = []; PD.redo = []; PD.bytes = null; PD.src = null; PD.status = "";
   const h = $("#pdpages"); if (h) h.innerHTML = ""; scrollTo(0, 0); pdBar(); pdInfo();
 }
 async function pdWrite() {
