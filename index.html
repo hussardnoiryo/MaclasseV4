@@ -606,6 +606,7 @@ let lastPage = "";
 function go(p) {
   mdl = null;
   if (p === "notes" && page !== "notes") draftNettoyer();   // à l'ouverture seulement : jamais pendant un clic sur « Modifier »
+  if (p === "res" && page !== "res") resTab = "fth";   // en ouvrant la Ressourceothèque, la Ficheothèque est toujours affichée en premier
   if (p === "pdf" || p === "fth") { resTab = p; try { localStorage.setItem("classe-res-tab", p); } catch (e) {} p = "res"; }   // anciens noms des deux pages fusionnées
   if (p === "res" && page !== "res") { ftOpen = new Set(); ftQ = ""; ftEdit = false; }   // la ficheothèque s'ouvre toujours entièrement repliée
   if (p === "journal") { jmode = "read"; try { jdate = JR.defJour(); } catch (_) {} } if (p === "an") anTrim = "cur"; if (p === "prog") { ptab = "per"; pfSt = "all"; goPerDefault(); } if (p === "todo") tdInit(); if (p === "appel") { apQ = ""; apDate = today(); apFilter = "all"; apView = "day"; } if (p === "fiches") fmode = "read"; if (p === "vie" || p === "matos") delete cview[p];   // affichages par défaut à l'arrivée
@@ -903,7 +904,7 @@ const pdB64 = async (txt) => { if (!window.CompressionStream) return "r:" + txt;
 const pdUnb64 = async (str) => { if (!str) return null; if (str.startsWith("r:")) return str.slice(2); const bin = atob(str.slice(2)), b = Uint8Array.from(bin, c => c.charCodeAt(0)); return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); };
 const pdHash = async (buf) => { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", buf)); return [...h].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); };
 
-let resTab = (() => { try { return localStorage.getItem("classe-res-tab") === "pdf" ? "pdf" : "fth"; } catch (e) { return "fth"; } })();
+let resTab = "fth";
 const pdOn = () => page === "res" && resTab === "pdf";
 function resPaint() {   // Ressourceothèque : deux blocs en haut (Ficheothèque / PDF au tableau), le contenu du bloc choisi dessous
   const m = $("#main");
@@ -1014,7 +1015,11 @@ async function pdOpen(buf, name, fh) {
     const bytes = new Uint8Array(buf.slice(0)); PD.id = await pdHash(buf); PD.name = name.replace(/\.pdf$/i, "");
     pdIdb("docs", "readwrite", s => s.put({ id: PD.id, name: PD.name, bytes: bytes.buffer.slice(0), ts: Date.now() })).then(async () => { const all = await pdIdb("docs", "readonly", s => s.getAll()); all.sort((a, b) => b.ts - a.ts); for (const d of all.slice(20)) await pdIdb("docs", "readwrite", s => s.delete(d.id)); pdRecents(); }).catch(() => {});
     PD.bytes = bytes; if (PD.doc) { try { PD.doc.destroy(); } catch (_) {} }
-    PD.doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    try { PD.doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise; }
+    catch (e1) {   /* worker en blob refusé (aperçu / cadre protégé) : on charge le worker comme un simple script et pdf.js l'utilise sans Worker */
+      if (!window.pdfjsWorker) await pdLoadJs(PD_LIB.worker);
+      PD.doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    }
     PD.undo = []; PD.redo = []; PD.pages = []; PD.ts = 0; PD.userZoom = false;
     const host = $("#pdpages"); host.innerHTML = ""; if (PD.io) PD.io.disconnect();
     PD.io = new IntersectionObserver(es => es.forEach(en => { const p = en.target._pg; if (en.isIntersecting) pdRender(p); else pdFree(p); }), { rootMargin: "1200px 0px" });
@@ -1154,6 +1159,7 @@ async function pdFromUrl(u, newTab) {
     else toast("Ce lien ne s'ouvre pas directement (le site l'interdit). Télécharge le PDF puis ouvre-le avec « 📂 Ouvrir ».");
   }
 }
+window.ouvrirPdfTableau = u => { go("pdf"); pdFromUrl(u, true); };   // appelé par l'E.N.I (liens 📄 du cahier journal)
 async function pdClose() {
   if (!PD.doc) return; clearTimeout(PD.saveT); try { await pdSave(); } catch (_) {}
   try { PD.doc.destroy(); } catch (_) {} if (PD.io) PD.io.disconnect();
@@ -1687,7 +1693,7 @@ const jview = b => b;
 function jfind(id) { jMat(jdate); for (const d in (S.journal || {})) { const i = S.journal[d].findIndex(x => x.id === id); if (i >= 0) { const raw = S.journal[d][i]; return { arr: S.journal[d], i, raw, b: raw, d }; } } return null; }
 const jpath1 = b => { const sj = subj(b.subjectId), sb = subOf(sj, b.subId), cp = compOf(sb, b.compId); return [sj, sb, cp].filter(Boolean).map(x => x.name).join(" › "); };
 const jpath = b => [b, ...(b.more || [])].map(jpath1).filter(Boolean).join(" · ");   // matière › sous-matière › compétence, plus celles ajoutées avec « + » dans le même bloc
-const jCompLk = x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); return cp ? compLinks(cp).map(l => ` <a class="plk" href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener" title="${esc(linkLabel(l))} (lien de la compétence, Progressions)">${linkIcon(l)}</a>`).join("") : ""; };
+const jCompLk = x => { const cp = compOf(subOf(subj(x.subjectId), x.subId), x.compId); return cp ? compLinks(cp).map(l => ` <a class="plk" href="${esc(fixUrl(l.url))}"${linkKind(l) === "pdf" ? ` data-ftpdf="${esc(fixUrl(l.url))}"` : ""} target="_blank" rel="noopener" title="${esc(linkLabel(l))} (lien de la compétence, Progressions)">${linkIcon(l)}</a>`).join("") : ""; };
 const jpathH = b => [b, ...(b.more || [])].map(x => { const t = jpath1(x); return t ? esc(t) + jCompLk(x) : ""; }).filter(Boolean).join(" · ");   // chemin + lien de la compétence défini dans Progressions
 const JPAL = ["", "#d6336c", "#e8590c", "#c98a00", "#2f9e44", "#1c7ed6", "#7048e8", "#c92a2a"];
 let jLastNow = "";
@@ -3168,6 +3174,10 @@ if (lockedNow()) showLock(); else if (cloudOn()) pull(false);
   #indexp h3 { margin:2px 4px 8px; font-size:1rem; display:flex; justify-content:space-between; align-items:center; }
   #indexp button.it { display:block; width:100%; text-align:left; margin:2px 0; padding:8px 10px; }
   #indexp button.it.ti { font-weight:700; background:#eef0ff; }
+  #cjpop { position:fixed; inset:0; z-index:5000; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; }
+  #cjpop .cjbox { width:min(1000px,96vw); max-height:94dvh; background:#fff; border-radius:16px; box-shadow:0 12px 40px #0008; display:flex; flex-direction:column; overflow:hidden; }
+  #cjpop .cjhead { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#eef2ff; border-bottom:1px solid #d9dbe8; } #cjpop .cjhead b { flex:1; font-size:1.1rem; }
+  #cjpop .cjbody { overflow:auto; padding:8px; overscroll-behavior:contain; }
   .cjwrap { position:relative; overflow:hidden; background:#fff; box-shadow:0 0 0 1px #d9dde8; }
   .cjpdf { display:block; width:793.7px; height:420px; border:0; background:#fff; transform-origin:0 0; }
   .cahier { background:#fff; padding:calc(var(--u) * 1) calc(var(--u) * 2); font-size:calc(var(--u) * 1.9); line-height:1.35; }
@@ -3655,7 +3665,7 @@ function contenuBloc(b) {
       const f = cjStyle(parts.css); if (f) sr.adoptedStyleSheets = [f]; else { const st = document.createElement("style"); st.textContent = parts.css; sr.append(st); }
       const sh = document.createElement("div"); sh.id = "sheetIn"; sh.innerHTML = parts.html; sr.append(sh);
       if (b.titres) { sh.classList.add("cjmin"); const st = document.createElement("style"); st.textContent = "#sheetIn.cjmin .jx,#sheetIn.cjmin .jl,#sheetIn.cjmin .jp,#sheetIn.cjmin .jev{display:none!important}#sheetIn.cjmin .jc{padding-top:3px!important;padding-bottom:3px!important}#sheetIn.cjmin .jh{font-size:1.15em}#sheetIn.cjmin tr:has([data-jlk]){cursor:pointer}#sheetIn.cjmin [data-jlk]::after{content:\" ➜\";opacity:.6}"; sr.append(st); }
-      sr.addEventListener("click", e => { let t = e.target.closest("[data-jlk]"); if (!t && b.titres) { const tr = e.target.closest("tr"); t = tr && tr.querySelector("[data-jlk]"); } if (t) { e.preventDefault(); allerAuNom(t.getAttribute("data-jlk"), dc); } });
+      sr.addEventListener("click", e => { const pl = e.target.closest("a[data-ftpdf]"); if (pl) { e.preventDefault(); try { parent.ouvrirPdfTableau(pl.getAttribute("data-ftpdf")); } catch (_) { window.open(pl.href, "_blank", "noopener"); } return; } let t = e.target.closest("[data-jlk]"); if (!t && b.titres) { const tr = e.target.closest("tr"); t = tr && tr.querySelector("[data-jlk]"); } if (t) { e.preventDefault(); fermerCahier(); allerAuNom(t.getAttribute("data-jlk"), dc); } });
       host.style.pointerEvents = edition ? "none" : "auto"; wrap.append(host); cjHotes.add(host);
       let z0 = 0; const maj = () => { const w = wrap.clientWidth; if (!w) return; const z = Math.round(w / 793.7 * 1000) / 1000; if (z !== z0) { z0 = z; host.style.zoom = z; } };
       new ResizeObserver(maj).observe(wrap); maj();
@@ -3798,6 +3808,7 @@ function afficherBrut() {
   page.replaceChildren();
   let ri = 0; const gVu = new Set();
   const fab = (b, rang, ligne) => {
+    if (b.type === "cahier" && !edition) return null;   // en lecture, le cahier journal n'est plus dans la page : il s'ouvre en fenêtre (bouton 📓)
     const sup = rang.length === 1 && estSup(b);
       const c = contenuBloc(b);
       if (!c) return null;
@@ -4365,24 +4376,21 @@ function ouvrirIndex() {
   if (!n) { const p = document.createElement("p"); p.textContent = "Aucun bloc dans l'index. Pour en ajouter, ouvre les réglages d'un bloc (mode édition) et remplis « Nom dans l'index »."; box.append(p); }
   box.hidden = false;
 }
-$("#idx").onclick = () => {   // l'ancien index est remplacé par un accès direct au bloc « cahier journal »
-  $("#indexp").hidden = true;
-  const els = blocsAffiches().filter(e => { const b = donnees && donnees.blocs.find(q => q.id === e.dataset.id); return b && b.type === "cahier"; });
-  if (!els.length) { etat("Pas de bloc « cahier journal » sur cette page"); setTimeout(() => etat(""), 2500); return; }
-  const apres = els.find(e => e.getBoundingClientRect().top > 40) || els[0];   // plusieurs blocs : le suivant, puis on reboucle
-  /* Le bouton 📓 amène simplement en haut du bloc cahier journal (la bande jaune reste visible pour se repérer, mais la page ne défile plus toute seule vers l'heure en cours) */
-  const cible = () => Math.max(0, Math.round(scrollY + apres.getBoundingClientRect().top - 10));
-  gardeId++;   // annule une éventuelle « remise en place » programmée par un réaffichage
-  allerA(cible());
-  /* Quand le défilement est arrêté, on ne corrige que si la cible a vraiment bougé (image chargée…), au plus 2 fois */
-  let dern = scrollY, calme = 0, fait = 0; const t0 = Date.now();
-  clearInterval(allerAvec); allerAvec = setInterval(() => {
-    if (Date.now() - t0 > 3000) return clearInterval(allerAvec);
-    if (Math.abs(scrollY - dern) > 1) { dern = scrollY; calme = 0; return; }
-    if (++calme < 2) return;
-    const y = cible(); if (Math.abs(y - scrollY) > 24 && fait < 2) { fait++; calme = 0; gardeId++; scrollTo({ top: y, behavior: "auto" }); } else if (calme >= 3) clearInterval(allerAvec);
-  }, 150);
-};
+function fermerCahier() { const p = $("#cjpop"); if (p) p.remove(); removeEventListener("keydown", cjEsc, true); }
+const cjEsc = e => { if (e.key === "Escape") fermerCahier(); };
+function ouvrirCahier() {   // le cahier journal s'ouvre en fenêtre au-dessus de la page ; un lien (ou une ligne en mode « titres ») la ferme et amène au bloc choisi
+  $("#indexp").hidden = true; fermerCahier();
+  const bs = donnees && donnees.blocs.filter(q => q.type === "cahier"); if (!bs || !bs.length) { etat("Pas de bloc « cahier journal » sur cette page"); setTimeout(() => etat(""), 2500); return; }
+  const b0 = bs[0], pop = document.createElement("div"); pop.id = "cjpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Cahier journal");
+  const box = document.createElement("div"); box.className = "cjbox"; const head = document.createElement("div"); head.className = "cjhead";
+  const ti = document.createElement("b"); ti.textContent = "📓 Cahier journal"; const tg = document.createElement("button"); tg.type = "button"; tg.className = "btn"; const x = document.createElement("button"); x.type = "button"; x.className = "btn"; x.textContent = "✖️ Fermer"; x.setAttribute("aria-label", "Fermer le cahier journal");
+  const corps = document.createElement("div"); corps.className = "cjbody";
+  const peint = () => { tg.textContent = b0.titres ? "📓 Complet" : "📑 Titres"; corps.replaceChildren(); const c = contenuBloc({ ...b0, zoom: 100, groupe: "" }); if (c) { corps.append(c); corps.querySelectorAll(".cjhost").forEach(h => h.style.pointerEvents = "auto"); } };
+  tg.onclick = () => { b0.titres = b0.titres ? "" : "1"; peint(); sauver(jour, ""); };
+  x.onclick = fermerCahier; pop.addEventListener("click", e => { if (e.target === pop) fermerCahier(); });
+  head.append(ti, tg, x); box.append(head, corps); pop.append(box); document.body.append(pop); peint(); addEventListener("keydown", cjEsc, true);
+}
+$("#idx").onclick = ouvrirCahier;
 let allerAvec = 0;
 for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => clearInterval(allerAvec), { passive: true });   // si tu reprends la main, on arrête de recaler
 window.addEventListener("beforeunload", e => { if (modifie) e.preventDefault(); });
