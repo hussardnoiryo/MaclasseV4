@@ -1151,7 +1151,7 @@ async function pdFromUrl(u, newTab) {
   u = fixUrl(u); if (!u) return;
   try {
     if (PD.doc) await pdClose();
-    PD.busy = "Téléchargement du PDF…"; pdInfo(); const r = await fetch(u); if (!r.ok) throw 0; const buf = await r.arrayBuffer(); PD.busy = "";
+    PD.busy = "Téléchargement du PDF…"; pdInfo(); const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw 0;   /* toujours redemander au serveur si le fichier a changé (sinon le navigateur garde l'ancien PDF jusqu'à 10 min) */  const buf = await r.arrayBuffer(); PD.busy = "";
     await pdOpen(buf, decodeURIComponent(u.split("?")[0].split("#")[0].split("/").pop() || "document.pdf")); PD.src = u; pdBar();
   } catch (_) {
     PD.busy = ""; pdInfo();
@@ -1230,7 +1230,7 @@ grant execute on function public.classe_annot_put(text, text, text, text) to ano
 grant execute on function public.classe_annot_del(text, text) to anon, authenticated;
 grant execute on function public.classe_annot_purge(text) to anon, authenticated;`;
 /* ===== 🗂️ Ficheothèque : matières › sous-matières › compétences, avec des liens (fiches, exercices…) attachés aux compétences ===== */
-let ftEdit = false, ftQ = "", ftOpen = new Set();
+let ftEdit = false, ftQ = "", ftOpen = new Set(), ftAll = false;
 const FT = () => (S.fth && Array.isArray(S.fth.mats)) ? S.fth : (S.fth = { mats: [] });
 const ftCols = ["#2f7d6d", "#3b5bdb", "#c2410c", "#9333ea", "#be185d", "#0e7490", "#65a30d", "#b45309"];
 function ftUrl(u) { u = String(u || "").trim(); if (!u) return ""; if (!/^https?:\/\//i.test(u)) u = "https://" + u; try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes(".")) return ""; return x.href; } catch { return ""; } }
@@ -1274,10 +1274,10 @@ function ftAuto() {   // contenu automatique : les liens ajoutés aux compétenc
   const html = S.subjects.map((sj, mi) => {
     const col = ftCols[mi % ftCols.length], key = "m:" + sj.id; let nm = 0;
     const subs = (sj.subs || []).map(sb => {
-      const cs = (sb.comps || []).map(c => ({ c, L: compLinks(c) })).filter(x => x.L.length && (!q || x.c.name.toLowerCase().includes(q) || x.L.some(l => linkLabel(l).toLowerCase().includes(q))));
+      const cs = (sb.comps || []).map(c => ({ c, L: compLinks(c) })).filter(x => (x.L.length || ftAll) && (!q || x.c.name.toLowerCase().includes(q) || x.L.some(l => linkLabel(l).toLowerCase().includes(q))));
       if (!cs.length) return ""; nm += cs.length;
       const sk = "s:" + sj.id + ":" + sb.id, open = q || ftOpen.has(sk);
-      const rows = cs.map(({ c, L }) => `<div class="ftrow au" style="--pc:${PCOLS[periodsOf(c)[0]] || "#3b5bdb"}"><span class="ftp">${periodsOf(c).map(x => `<i style="background:${PCOLS[x] || "#667"}">${x}</i>`).join("") || `<i style="background:#9aa">—</i>`}</span><span class="ftn">${esc(c.name)}</span><span class="ftls">${L.map(l => `<a class="ftl ic" href="${esc(fixUrl(l.url))}" ${linkKind(l) === "pdf" ? `data-ftpdf="${esc(fixUrl(l.url))}"` : ""} target="_blank" rel="noopener noreferrer" title="${esc(linkLabel(l))}${linkKind(l) === "pdf" ? " — s'ouvre dans PDF au tableau" : ""}" aria-label="${esc(linkLabel(l))}">${linkIcon(l)}</a>`).join("")}</span></div>`).join("");
+      const rows = cs.map(({ c, L }) => `<div class="ftrow au" style="--pc:${PCOLS[periodsOf(c)[0]] || "#3b5bdb"}"><span class="ftp">${periodsOf(c).map(x => `<i style="background:${PCOLS[x] || "#667"}">${x}</i>`).join("") || `<i style="background:#9aa">—</i>`}</span><span class="ftn">${esc(c.name)}</span><span class="ftls">${L.map(l => `<a class="ftl ic" href="${esc(fixUrl(l.url))}" ${linkKind(l) === "pdf" ? `data-ftpdf="${esc(fixUrl(l.url))}"` : ""} target="_blank" rel="noopener noreferrer" title="${esc(linkLabel(l))}${linkKind(l) === "pdf" ? " — s'ouvre dans PDF au tableau" : ""}" aria-label="${esc(linkLabel(l))}">${linkIcon(l)}</a>`).join("")}<button class="ftl ic ftedit" data-plink="${c.id}" title="${L.length ? "Modifier ou ajouter des liens" : "Ajouter un lien"} (repris dans Progressions)" aria-label="Liens de ${esc(c.name)}">${L.length ? "✏️" : "＋🔗"}</button></span></div>`).join("");
       return `<div class="fts"><div class="ftsh" data-ft="tg" data-a="${sk}"><span class="chev">${open ? "▾" : "▸"}</span><b>${esc(sb.name)}</b> <span class="muted">(${cs.length})</span></div>${open ? `<div class="ftb">${rows}</div>` : ""}</div>`;
     }).join("");
     if (!nm) return ""; total += nm; const open = q || ftOpen.has(key);
@@ -1288,14 +1288,16 @@ function ftAuto() {   // contenu automatique : les liens ajoutés aux compétenc
 function ftBody() { return ftAuto(); }
 function viewFth() {
   return `<div class="card"><div class="row" style="gap:8px"><h2 class="sp" style="margin:0">🗂️ Ficheothèque</h2></div>
-    <p class="muted" style="margin:6px 0 8px">Remplie automatiquement avec les liens ajoutés aux compétences dans <b>Progressions</b> (bouton 🔗). Touche 🌐 pour ouvrir le site, 📄 pour ouvrir le PDF directement dans « PDF au tableau ».</p>
+    <p class="muted" style="margin:6px 0 8px">Remplie avec les liens des compétences de <b>Progressions</b> : tu peux les modifier ou en ajouter ici, ou depuis Progressions (bouton 🔗), c'est la même donnée. Touche 🌐 pour ouvrir le site, 📄 pour ouvrir le PDF directement dans « PDF au tableau ».</p>
     <input type="search" id="ftq" data-ftq placeholder="🔎 Chercher une compétence ou un lien…" value="${esc(ftQ)}" style="width:100%;margin-bottom:8px">
+    <div class="row" style="margin-bottom:8px"><button class="btn sm ${ftAll ? "pri" : ""}" data-ft="all" title="Afficher aussi les compétences qui n'ont pas encore de lien, pour en ajouter">${ftAll ? "✔️ Toutes les compétences affichées" : "＋ Ajouter des liens à d'autres compétences"}</button><span class="muted" style="font-size:.85rem">✏️ à droite de chaque ligne : modifier ses liens (les changements sont aussi dans Progressions).</span></div>
     <div id="ftlist">${ftBody()}</div></div>`;
 }
 function ftAct(d) {
   const a = d.a, F = FT(), id = () => Math.random().toString(36).slice(2, 10);
   switch (d.ft) {
     case "mode": ftEdit = !ftEdit; break;
+    case "all": ftAll = !ftAll; break;
     case "tg": { const was = ftOpen.has(a), p = a.split(":"); ftOpen = new Set(); if (!was) { ftOpen.add("m:" + p[1]); ftOpen.add(a); } break; }   // accordéon : un seul chemin déplié à la fois (la matière du clic reste ouverte)
     case "addm": F.mats.push({ id: id(), name: "Nouvelle matière", color: ftCols[F.mats.length % ftCols.length], subs: [] }); break;
     case "adds": { const f = ftFind(a); (f.m.subs = f.m.subs || []).push({ id: id(), name: "Nouvelle sous-matière", comps: [] }); break; }
