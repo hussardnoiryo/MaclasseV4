@@ -3747,6 +3747,7 @@ function contenuBloc(b) {
   d.className = `texte ${b.police} ${b.souligne ? "souligne" : ""} ${b.fond === "seyes" ? "seyes" : "uni"}`;
   d.style.color = b.couleur;
   if (b.zoom && b.zoom !== 100) d.style.setProperty("--u", `calc(var(--u0) * ${b.zoom / 100})`);
+  if (b.type === "texte" && b.lignes) d.style.minHeight = `calc(var(--u) * 4 * ${b.lignes})`;   // nombre de lignes réservé (poignée du bloc)
   d.style.setProperty("--trait", b.trait || "#d4343c");
   const ligne = document.createElement("div"); ligne.className = "ligne";
   const sonde = document.createElement("i"); sonde.style.cssText = "display:inline-block;width:0;height:0";
@@ -3832,7 +3833,7 @@ function apercuTaille(s, b) {   // aperçu en direct pendant qu'on glisse le cur
   const z = b.zoom || 100, c = s.firstElementChild; if (!c) return;
   if (REDUIT.includes(b.type)) { let w = c.classList.contains("zw") ? c : null; if (!w) { if (z >= 100) return; w = document.createElement("div"); w.className = "zw"; s.insertBefore(w, c); w.append(c); } w.style.width = Math.min(100, z) + "%"; }
   else if (["pdf", "liens"].includes(b.type)) c.style.fontSize = z + "%";
-  else { const u = z === 100 ? "" : `calc(var(--u0) * ${z / 100})`; [c, ...c.querySelectorAll(".texte, .main")].forEach(x => { if (u) x.style.setProperty("--u", u); else x.style.removeProperty("--u"); }); }   // écriture / titre : taille et lignage
+  else { const u = z === 100 ? "" : `calc(var(--u0) * ${z / 100})`; [c, ...c.querySelectorAll(".texte, .main")].forEach(x => { if (u) x.style.setProperty("--u", u); else x.style.removeProperty("--u"); }); try { caler(); } catch (_) {} }   // écriture / titre : taille et lignage (la taille des lettres suit en direct)
 }
 function afficherBrut() {
   page.className = donnees.fond === "seyes" ? "seyes" : "";
@@ -3882,26 +3883,30 @@ function afficherBrut() {
       if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id) && !sup && !(b.groupe && gVu.has(b.groupe))) {   // petit curseur de taille, utilisable en lecture (un seul par groupe de blocs liés)
         if (b.groupe) gVu.add(b.groupe);
         const red = REDUIT.includes(b.type), mn = red ? 20 : 40, mx = red ? 100 : 400;
-        const POIG = ["image", "agenda", "cahier", "pdf", "main"].includes(b.type), CURS = !["image", "agenda", "cahier", "pdf"].includes(b.type);
+        const POIG = ["image", "agenda", "cahier", "pdf", "main", "texte"].includes(b.type), CURS = !["image", "agenda", "cahier", "pdf"].includes(b.type);
         if (CURS) {   // textes, titres, dates, liens, lignage : petit curseur de taille de l'écriture
           const w = document.createElement("div"); w.className = "curseur fin";
           if (b.groupe) { const g = document.createElement("span"); g.className = "lg"; g.textContent = "🔗"; g.title = "Taille commune au groupe " + b.groupe; w.append(g); }
           const r = document.createElement("input"); r.type = "range"; r.min = mn; r.max = mx; r.step = 5; r.value = Math.max(mn, Math.min(mx, b.zoom || 100));
           r.title = b.type === "main" ? "Taille du lignage" : "Taille de l'écriture"; r.setAttribute("aria-label", r.title);
           r.oninput = () => { b.zoom = +r.value; syncGroupe(b); for (const x of [b, ...dansGroupe(b)]) { const sx = page.querySelector(`.bloc[data-id="${x.id}"]`); if (sx) apercuTaille(sx, x); } };
-          r.onchange = () => { syncGroupe(b); afficher(); sauver(jour, ""); };
+          let sale = false; const fin = () => { if (!sale) return; sale = false; syncGroupe(b); afficher(); sauver(jour, ""); };
+          const oi = r.oninput; r.oninput = () => { sale = true; oi(); };
+          r.onchange = fin; r.addEventListener("pointerup", () => setTimeout(fin, 60)); r.addEventListener("touchend", () => setTimeout(fin, 60));
           r.onclick = ev => ev.stopPropagation();
           w.append(r); s.append(w);
         }
-        const hz = document.createElement("div"); hz.className = "poigz"; hz.title = (b.type === "main" ? "Tirer vers le bas pour ajouter des lignes, vers le haut pour en enlever" : "Tirer vers le bas pour agrandir, vers le haut pour réduire") + (b.groupe ? " (et son groupe « " + b.groupe + " »)" : ""); hz.setAttribute("aria-label", "Taille de ce bloc"); hz.append("⤡");
+        const hz = document.createElement("div"); hz.className = "poigz"; hz.title = (b.type === "main" || b.type === "texte" ? "Tirer vers le bas pour ajouter des lignes, vers le haut pour en enlever" : "Tirer vers le bas pour agrandir, vers le haut pour réduire") + (b.groupe ? " (et son groupe « " + b.groupe + " »)" : ""); hz.setAttribute("aria-label", "Taille de ce bloc"); hz.append("⤡");
         const badge = document.createElement("span"); badge.className = "pzb"; hz.append(badge);
         hz.onclick = ev => ev.stopPropagation();
         hz.onpointerdown = ev => {   // un seul geste : on tire le coin du bloc, la taille suit le doigt / le stylet en direct
           ev.preventDefault(); ev.stopPropagation(); hz.setPointerCapture(ev.pointerId); hz.classList.add("on");
-          if (b.type === "main") {   // bloc d'écriture : la poignée ajoute / enlève des lignes, la taille du lignage reste celle du curseur
-            const zone = s.querySelector(".main"), l0 = b.lignes || 4, par = Math.max(10, (zone ? zone.clientHeight : 200) / l0), y1 = ev.clientY;
-            const bg = e2 => { const L = Math.max(1, Math.min(16, Math.round(l0 + (e2.clientY - y1) / par))); if (L === (b.lignes || 4)) return; b.lignes = L; badge.textContent = L + " ligne" + (L > 1 ? "s" : ""); if (zone) zone.style.height = `calc(var(--u) * 4 * ${L})`; };
-            const fn = () => { hz.removeEventListener("pointermove", bg); hz.removeEventListener("pointerup", fn); hz.removeEventListener("pointercancel", fn); hz.classList.remove("on"); if ((b.lignes || 4) !== l0) { afficher(); sauver(jour, ""); } };
+          if (b.type === "main" || b.type === "texte") {   // bloc d'écriture : la poignée ajoute / enlève des lignes, la taille de l'écriture reste celle du curseur
+            const tx = b.type === "texte", zone = tx ? [...s.querySelectorAll(".texte")].pop() : s.querySelector(".main"), lg = tx && zone ? zone.querySelector(".ligne") : null,
+              par = Math.max(10, tx ? (lg ? parseFloat(getComputedStyle(lg).lineHeight) : 40) : (zone ? zone.clientHeight : 200) / (b.lignes || 4)), max = tx ? 40 : 16,
+              l0 = b.lignes || (zone ? Math.max(1, Math.round(zone.clientHeight / par)) : 4), y1 = ev.clientY; let L = l0;
+            const bg = e2 => { const n = Math.max(1, Math.min(max, Math.round(l0 + (e2.clientY - y1) / par))); if (n === L) return; L = n; badge.textContent = L + " ligne" + (L > 1 ? "s" : ""); if (zone) { if (tx) zone.style.minHeight = L * par + "px"; else zone.style.height = `calc(var(--u) * 4 * ${L})`; } };
+            const fn = () => { hz.removeEventListener("pointermove", bg); hz.removeEventListener("pointerup", fn); hz.removeEventListener("pointercancel", fn); hz.classList.remove("on"); if (L !== l0) { b.lignes = L; afficher(); sauver(jour, ""); } };
             hz.addEventListener("pointermove", bg); hz.addEventListener("pointerup", fn); hz.addEventListener("pointercancel", fn); return;
           }
           const r0 = s.getBoundingClientRect(), z0 = b.zoom || 100, x0 = ev.clientX, y0 = ev.clientY, f = b.alignement === "centre" ? 2 : b.alignement === "droite" ? -1 : 1;
