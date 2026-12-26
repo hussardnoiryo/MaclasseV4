@@ -3882,14 +3882,14 @@ function afficherBrut() {
       if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id) && !sup && !(b.groupe && gVu.has(b.groupe))) {   // petit curseur de taille, utilisable en lecture (un seul par groupe de blocs liés)
         if (b.groupe) gVu.add(b.groupe);
         const red = REDUIT.includes(b.type), mn = red ? 20 : 40, mx = red ? 100 : 400;
-        const hz = document.createElement("div"); hz.className = "poigz"; hz.title = "Glisser pour agrandir / réduire ce bloc" + (b.groupe ? " (et son groupe « " + b.groupe + " »)" : ""); hz.setAttribute("aria-label", "Taille de ce bloc"); hz.append("⤡");
+        const hz = document.createElement("div"); hz.className = "poigz"; hz.title = "Tirer vers le bas pour agrandir, vers le haut pour réduire" + (b.groupe ? " (et son groupe « " + b.groupe + " »)" : ""); hz.setAttribute("aria-label", "Taille de ce bloc"); hz.append("⤡");
         const badge = document.createElement("span"); badge.className = "pzb"; hz.append(badge);
         hz.onclick = ev => ev.stopPropagation();
         hz.onpointerdown = ev => {   // un seul geste : on tire le coin du bloc, la taille suit le doigt / le stylet en direct
           ev.preventDefault(); ev.stopPropagation(); hz.setPointerCapture(ev.pointerId); hz.classList.add("on");
           const r0 = s.getBoundingClientRect(), z0 = b.zoom || 100, x0 = ev.clientX, y0 = ev.clientY, f = b.alignement === "centre" ? 2 : b.alignement === "droite" ? -1 : 1;
           const bouge = e2 => {
-            let z = red ? z0 + f * (e2.clientX - x0) / Math.max(1, r0.width) * 100 : z0 * Math.max(40, r0.height + (e2.clientY - y0)) / Math.max(40, r0.height);
+            let z = red ? z0 + (f * (e2.clientX - x0) + (e2.clientY - y0)) / Math.max(1, r0.width) * 100 : z0 * Math.max(40, r0.height + (e2.clientY - y0)) / Math.max(40, r0.height);
             z = Math.max(mn, Math.min(mx, Math.round(z / 5) * 5)); if (z === (b.zoom || 100)) return;
             b.zoom = z; badge.textContent = z + " %"; syncGroupe(b); for (const x of [b, ...dansGroupe(b)]) { const sx = page.querySelector(`.bloc[data-id="${x.id}"]`); if (sx) apercuTaille(sx, x); } };
           const fin = () => { hz.removeEventListener("pointermove", bouge); hz.removeEventListener("pointerup", fin); hz.removeEventListener("pointercancel", fin); hz.classList.remove("on"); if ((b.zoom || 100) !== z0) { syncGroupe(b); afficher(); sauver(jour, ""); } };
