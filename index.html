@@ -4430,7 +4430,7 @@ $("#idx").onclick = ouvrirCahier; $("#rl-cj").onclick = ouvrirCahier;
 /* Rail de navigation à gauche : blocs de la page, bloc précédent / suivant, glissière de défilement */
 function majRail() {
   const rl = $("#rail"), ok = !!donnees && !edition; rl.hidden = !ok; document.body.classList.toggle("avecrail", ok); if (!ok) return;
-  let pf = false; try { pf = !!parent.document.fullscreenElement; } catch (_) {} document.body.classList.toggle("pf", pf);   // plein écran : le bouton « Quitter » de l'appli recouvre le haut du rail
+  let pf = false; try { pf = !!parent.document.fullscreenElement || !!parent.document.querySelector("#jrwrap.jrfull"); } catch (_) {} document.body.classList.toggle("pf", pf);   // plein écran : le bouton « Quitter » de l'appli recouvre le haut du rail
   const tr = $("#rl-track"), th = $("#rl-thumb"), de = document.documentElement, H = tr.clientHeight, tot = de.scrollHeight, vis = de.clientHeight;
   if (H && tot > vis + 4) { const h = Math.max(24, H * vis / tot); th.style.height = h + "px"; th.style.top = (de.scrollTop / (tot - vis)) * (H - h) + "px"; th.hidden = false; } else th.hidden = true;
 }
