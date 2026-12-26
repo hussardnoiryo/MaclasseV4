@@ -3882,11 +3882,28 @@ function afficherBrut() {
       if (!edition && ["image", "agenda", "cahier", "pdf", "liens", "texte", "titre", "date", "main"].includes(b.type) && !mainActif.has(b.id) && !sup && !(b.groupe && gVu.has(b.groupe))) {   // petit curseur de taille, utilisable en lecture (un seul par groupe de blocs liés)
         if (b.groupe) gVu.add(b.groupe);
         const red = REDUIT.includes(b.type), mn = red ? 20 : 40, mx = red ? 100 : 400;
-        const hz = document.createElement("div"); hz.className = "poigz"; hz.title = "Tirer vers le bas pour agrandir, vers le haut pour réduire" + (b.groupe ? " (et son groupe « " + b.groupe + " »)" : ""); hz.setAttribute("aria-label", "Taille de ce bloc"); hz.append("⤡");
+        const POIG = ["image", "agenda", "cahier", "pdf", "main"].includes(b.type), CURS = !["image", "agenda", "cahier", "pdf"].includes(b.type);
+        if (CURS) {   // textes, titres, dates, liens, lignage : petit curseur de taille de l'écriture
+          const w = document.createElement("div"); w.className = "curseur fin";
+          if (b.groupe) { const g = document.createElement("span"); g.className = "lg"; g.textContent = "🔗"; g.title = "Taille commune au groupe " + b.groupe; w.append(g); }
+          const r = document.createElement("input"); r.type = "range"; r.min = mn; r.max = mx; r.step = 5; r.value = Math.max(mn, Math.min(mx, b.zoom || 100));
+          r.title = b.type === "main" ? "Taille du lignage" : "Taille de l'écriture"; r.setAttribute("aria-label", r.title);
+          r.oninput = () => { b.zoom = +r.value; syncGroupe(b); for (const x of [b, ...dansGroupe(b)]) { const sx = page.querySelector(`.bloc[data-id="${x.id}"]`); if (sx) apercuTaille(sx, x); } };
+          r.onchange = () => { syncGroupe(b); afficher(); sauver(jour, ""); };
+          r.onclick = ev => ev.stopPropagation();
+          w.append(r); s.append(w);
+        }
+        const hz = document.createElement("div"); hz.className = "poigz"; hz.title = (b.type === "main" ? "Tirer vers le bas pour ajouter des lignes, vers le haut pour en enlever" : "Tirer vers le bas pour agrandir, vers le haut pour réduire") + (b.groupe ? " (et son groupe « " + b.groupe + " »)" : ""); hz.setAttribute("aria-label", "Taille de ce bloc"); hz.append("⤡");
         const badge = document.createElement("span"); badge.className = "pzb"; hz.append(badge);
         hz.onclick = ev => ev.stopPropagation();
         hz.onpointerdown = ev => {   // un seul geste : on tire le coin du bloc, la taille suit le doigt / le stylet en direct
           ev.preventDefault(); ev.stopPropagation(); hz.setPointerCapture(ev.pointerId); hz.classList.add("on");
+          if (b.type === "main") {   // bloc d'écriture : la poignée ajoute / enlève des lignes, la taille du lignage reste celle du curseur
+            const zone = s.querySelector(".main"), l0 = b.lignes || 4, par = Math.max(10, (zone ? zone.clientHeight : 200) / l0), y1 = ev.clientY;
+            const bg = e2 => { const L = Math.max(1, Math.min(16, Math.round(l0 + (e2.clientY - y1) / par))); if (L === (b.lignes || 4)) return; b.lignes = L; badge.textContent = L + " ligne" + (L > 1 ? "s" : ""); if (zone) zone.style.height = `calc(var(--u) * 4 * ${L})`; };
+            const fn = () => { hz.removeEventListener("pointermove", bg); hz.removeEventListener("pointerup", fn); hz.removeEventListener("pointercancel", fn); hz.classList.remove("on"); if ((b.lignes || 4) !== l0) { afficher(); sauver(jour, ""); } };
+            hz.addEventListener("pointermove", bg); hz.addEventListener("pointerup", fn); hz.addEventListener("pointercancel", fn); return;
+          }
           const r0 = s.getBoundingClientRect(), z0 = b.zoom || 100, x0 = ev.clientX, y0 = ev.clientY, f = b.alignement === "centre" ? 2 : b.alignement === "droite" ? -1 : 1;
           const bouge = e2 => {
             let z = red ? z0 + (f * (e2.clientX - x0) + (e2.clientY - y0)) / Math.max(1, r0.width) * 100 : z0 * Math.max(40, r0.height + (e2.clientY - y0)) / Math.max(40, r0.height);
@@ -3895,7 +3912,7 @@ function afficherBrut() {
           const fin = () => { hz.removeEventListener("pointermove", bouge); hz.removeEventListener("pointerup", fin); hz.removeEventListener("pointercancel", fin); hz.classList.remove("on"); if ((b.zoom || 100) !== z0) { syncGroupe(b); afficher(); sauver(jour, ""); } };
           hz.addEventListener("pointermove", bouge); hz.addEventListener("pointerup", fin); hz.addEventListener("pointercancel", fin);
         };
-        s.append(hz);
+        if (POIG) s.append(hz);
       }
       s.onclick = ev => { if (sup) ev.stopPropagation(); if (edition) { choisi = b.id; afficher(); reglages(); recentrer(true); } };
     return s;
