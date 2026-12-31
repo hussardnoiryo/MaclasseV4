@@ -6464,7 +6464,9 @@ window.eniImageSous=(x,y)=>{for(const n of document.elementsFromPoint(x,y)){
   const it=n.closest&&n.closest('.image-item');if(it){const i=it.querySelector('img');if(i&&i.src)return{src:i.currentSrc||i.src}}
   const s=n.closest&&n.closest('.solo-image-wrap');if(s){const i=s.querySelector('img');if(i&&i.src)return{src:i.currentSrc||i.src}}}
   return null};
+let dernierZoom=0;
 window.eniAgrandir=info=>{
+  if(Date.now()-dernierZoom<600)return;dernierZoom=Date.now();
   let d=document;try{if(parent.document&&parent.document.body)d=parent.document}catch(_){}
   d.getElementById('eni-zoom')?.remove();
   const o=d.createElement('div');o.id='eni-zoom';o.setAttribute('role','dialog');o.setAttribute('aria-label','Image agrandie');
@@ -6474,10 +6476,19 @@ window.eniAgrandir=info=>{
   const x=bt('✖ Fermer','right:12px');
   const fermer=()=>{o.remove();d.removeEventListener('keydown',esc,true);document.removeEventListener('keydown',esc,true)};
   const esc=e=>{if(e.key==='Escape'){e.stopPropagation();fermer()}};
-  x.onclick=fermer;o.addEventListener('click',fermer);
+  const t0=Date.now();x.onclick=fermer;o.addEventListener('click',e=>{if(Date.now()-t0<500)return;fermer()});
   o.append(im,x);
   if(info.mot){const m=bt('✏️ Modifier le mot','left:12px');m.onclick=e=>{e.stopPropagation();fermer();info.mot.click()};o.append(m)}
   d.body.append(o);d.addEventListener('keydown',esc,true);document.addEventListener('keydown',esc,true);x.focus()};
+/* Mode doigt (défilement) : un toucher bref sur une image l'agrandit aussi */
+{let dep=null;
+ document.addEventListener('pointerdown',e=>{dep={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId}},true);
+ document.addEventListener('pointercancel',()=>{dep=null},true);
+ document.addEventListener('pointerup',e=>{const d=dep;dep=null;
+  if(!d||d.id!==e.pointerId||Date.now()-d.t>700||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
+  if(!$('scroll').classList.contains('on'))return;
+  if(e.target.closest&&e.target.closest('button,input,select,textarea,a,dialog,.handle,.resize-handle,#rail'))return;
+  const im=window.eniImageSous(e.clientX,e.clientY);if(im)window.eniAgrandir(im)},true)}
 })();
 <~/script></body></html></script>
 </body>
