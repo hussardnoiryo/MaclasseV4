@@ -677,6 +677,7 @@ window.JR = { defJour: () => {   // jour proposé à l'ouverture de l'E.N.I : au
       Object.keys(j).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < today()) ((j[k] && j[k].blocks) || []).forEach(b => { if (b && b.wordStates) Object.keys(b.wordStates).forEach(i => { const w = b.wordStates[i]; if (w && w.image) { delete b.wordStates[i]; im++; } }); }); });
     if (im) save(); return im; },
   fetchPdf: async u => { u = fixUrl(u); const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error("http"); return await r.arrayBuffer(); },   // PDF de la ficheothèque, toujours redemandé au serveur
+  ouvrirCahierEdition: (d, id) => { jdate = d; jmode = "edit"; try { localStorage.setItem("classe-jmode", jmode); } catch (e) { } go("journal"); if (id) setTimeout(() => goTo("jb-" + id), 80); },   // depuis la miniature de l'E.N.I : ouvre le cahier journal modifiable
   fichesHtml: (q, tous, ouvert) => { const sq = ftQ, sa = ftAll, so = ftOpen; ftQ = q || ""; ftAll = !!tous; ftOpen = new Set(ouvert || []); try { return ftAuto(); } finally { ftQ = sq; ftAll = sa; ftOpen = so; } },   // même liste que la Ficheothèque, pour le bloc « Fiches » de l'E.N.I.
   fichesCss: () => { const out = []; const garde = r => r.selectorText && /\.ft|\.muted|\.chev/.test(r.selectorText); const walk = (rules, acc) => { for (const r of rules) { if (r.cssRules && r.conditionText !== undefined) { const sub = []; walk(r.cssRules, sub); if (sub.length) acc.push("@media " + r.conditionText + "{" + sub.join("") + "}"); } else if (garde(r)) acc.push(r.cssText); } }; for (const sh of document.styleSheets) { try { walk(sh.cssRules, out); } catch (_) {} } return out.join("\n"); },
   editerLiens: cid => { const c = findComp(cid); if (c) plModal(c); },   // même fenêtre que Progressions / Ficheothèque
@@ -6275,7 +6276,9 @@ function ouvrirCahier(){
     if(t){sh.classList.add('cjmin');const st=document.createElement('style');st.textContent='#sheetIn.cjmin .jx,#sheetIn.cjmin .jl,#sheetIn.cjmin .jp,#sheetIn.cjmin .jev{display:none!important}#sheetIn.cjmin .jc{padding-top:3px!important;padding-bottom:3px!important}#sheetIn.cjmin .jh{font-size:1.15em}#sheetIn.cjmin tr:has([data-jlk]){cursor:pointer}#sheetIn.cjmin [data-jlk]::after{content:" ➜";opacity:.6}';sr.append(st)}
     sr.addEventListener('click',e=>{
       const pl=e.target.closest('a[data-ftpdf]');if(pl){e.preventDefault();try{parent.ouvrirPdfTableau(pl.getAttribute('data-ftpdf'))}catch(_){window.open(pl.href,'_blank','noopener')}return}
+      const ed=e.target.closest('[data-jgo]');
       let l=e.target.closest('[data-jlk]');if(!l&&titres()){const tr=e.target.closest('tr');l=tr&&tr.querySelector('[data-jlk]')}
+      if(!l&&!titres()&&ed&&!e.target.closest('a')){e.preventDefault();clearTimeout(saveT);enregistrer();fermerCahier();try{JR().ouvrirCahierEdition(jour,ed.getAttribute('data-jgo'))}catch(_){}return}
       if(l){e.preventDefault();fermerCahier();window.allerAuNom(l.getAttribute('data-jlk'),jour).then(ok=>{if(!ok)toast('Aucun bloc nommé « '+l.getAttribute('data-jlk')+' » dans cette page : donne-lui ce nom dans le bloc.')})}});
     corps.append(host);
     const maj=()=>{const w=corps.clientWidth-16;if(w>0)host.style.zoom=Math.round(w/793.7*1000)/1000};
@@ -6283,7 +6286,8 @@ function ouvrirCahier(){
   };
   tg.onclick=()=>{try{localStorage.setItem('eni-cj-titres',titres()?'0':'1')}catch(_){}peint()};
   x.onclick=fermerCahier;pop.addEventListener('click',e=>{if(e.target===pop)fermerCahier()});
-  head.append(ti,tg,x);box.append(head,corps);pop.append(box);document.body.append(pop);peint();addEventListener('keydown',cjEsc,true);
+  const mo=document.createElement('button');mo.type='button';mo.textContent='✏️ Modifier';mo.title='Ouvrir le cahier journal modifiable (page Cahier journal)';mo.onclick=()=>{clearTimeout(saveT);enregistrer();fermerCahier();try{JR().ouvrirCahierEdition(jour)}catch(_){}};
+  head.append(ti,mo,tg,x);box.append(head,corps);pop.append(box);document.body.append(pop);peint();addEventListener('keydown',cjEsc,true);
 }
 /* ---------- Dates automatiques (bloc texte) ---------- */
 const jolie=(iso,an)=>{const t=new Date(iso+'T12:00:00').toLocaleDateString('fr-FR',an?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{weekday:'long',day:'numeric',month:'long'}).replace(/ 1 /,' 1er ');return t};
