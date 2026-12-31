@@ -3233,7 +3233,7 @@ main>.bloc{flex:0 0 auto}
 .bloc.options-hidden .block-options{display:none!important}
 .bloc.options-hidden .bloc-head .move-up,
 .bloc.options-hidden .bloc-head .move-down{display:none!important}
-.bloc.options-hidden .lecture-toolbar,.bloc.options-hidden .lec-source{display:none!important}
+.bloc.options-hidden .lecture-toolbar,.bloc.options-hidden .lec-source{display:none!important}.lecture-toolbar .lec-edit{display:none!important}
 .bloc-head .move-up,.bloc-head .move-down{min-width:40px;font-size:18px;font-weight:800}
 .shapes-layer{pointer-events:none!important;z-index:4!important}
 .shape-item{pointer-events:auto;z-index:5}
@@ -4008,6 +4008,7 @@ function attachInk(cv,b,key,redraw,scroller,content){
    const all=e.getCoalescedEvents?.()||[];for(const ev of all.length?all:[e])stroke.points.push(pt(ev));live()}};
  const end=e=>{if(e.pointerId!==pid)return;pid=null;pan=null;
   if(erasing){if(erasing[key].length!==getList(b,key).length){remember(b,erasing);changed(b)}erasing=null}
+  if(stroke&&e.type==='pointerup'&&down.far<8&&!traitDroit&&window.eniImageSous){const im=window.eniImageSous(e.clientX,e.clientY);if(im){stroke=null;redraw();setTimeout(()=>window.eniAgrandir(im),0);return}}
   /* Texte : un toucher bref sur un mot cliquable ouvre le mot au lieu de laisser un point */
    if(stroke&&content&&e.type==='pointerup'&&down.far<8){const mot=document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest('.lecture-text.interactive .word')).find(n=>n&&content.contains(n));
     if(mot){stroke=null;redraw();setTimeout(()=>mot.click(),0);return}}
@@ -4068,7 +4069,7 @@ function renderImages(b){
   el.onpointermove=e=>{if(!gesture)return;const r=layer.getBoundingClientRect();const dx=(e.clientX-gesture.x)/r.width*100,dy=(e.clientY-gesture.y)/r.height*100;
    if(gesture.mode==='resize'){item.w=Math.max(5,Math.min(100-item.x,gesture.w+dx));item.h=Math.max(5,Math.min(100-item.y,gesture.h+dy));el.style.width=item.w+'%';el.style.height=item.h+'%'}
    else{item.x=Math.max(0,Math.min(100-item.w,gesture.l+dx));item.y=Math.max(0,Math.min(100-item.h,gesture.t+dy));el.style.left=item.x+'%';el.style.top=item.y+'%'}};
-  el.onpointerup=e=>{if(gesture&&gesture.wasActive&&gesture.mode==='move'&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<5)el.classList.remove('active');gesture=null};
+  el.onpointerup=e=>{const tap=gesture&&gesture.mode==='move'&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<5;if(gesture&&gesture.wasActive&&tap)el.classList.remove('active');gesture=null;if(tap&&window.eniAgrandir)window.eniAgrandir({src:item.src})};
   el.onpointercancel=()=>gesture=null;
  }
 }
@@ -4488,7 +4489,7 @@ $('vider').onclick=async()=>{
   if(!await demanderSuppression(0,'Vider la page ? Tous les blocs non sauvegardés seront perdus.','Vider'))return;
   blocks.forEach(b=>{try{b._pdf?.destroy()}catch(e){}});
   blocks=[];activeId=null;nextId=1;saveName='ENI_ma_page';workspace.innerHTML='';workspace.scrollTop=0;
-  moveMode=false;scrollMode=false;tool='pen';refreshTools();refreshRail();
+  moveMode=false;scrollMode=false;tool='pen';refreshTools();refreshRail();window.eniOutilDefaut&&window.eniOutilDefaut(false);
 };
 
 /* ---------- Commandes générales ---------- */
@@ -5886,7 +5887,7 @@ function attachLecture(b){
   <button type="button" class="lec-devoirs" title="Écrire « Devoirs pour » en haut à gauche">📚 Devoirs</button>
   <button type="button" class="lec-reset" title="Réafficher tous les mots">Réinit.</button>
  </div>
- <textarea class="lec-source" placeholder="Collez ou importez votre texte ici…" style="display:none;margin:0 0 6px;width:100%;min-height:70px;font:15px Arial;padding:8px;border:1px solid #a8c8da;border-radius:8px;box-sizing:border-box"></textarea>
+ <textarea class="lec-source" placeholder="Collez ou importez votre texte ici…" style="display:block;margin:0 0 6px;width:100%;min-height:70px;font:15px Arial;padding:8px;border:1px solid #a8c8da;border-radius:8px;box-sizing:border-box"></textarea>
  <p class="lec-status" style="display:none;margin:0 0 4px;font-size:13px;color:#52657d"></p>
  <div class="lec-zone" style="flex:1;min-height:0;position:relative"><div class="lecture-paper" id="lecture-paper-${b.id}" style="height:100%;overflow:auto"><div class="lecture-text" id="lecture-display-${b.id}"></div></div><canvas class="lec-ink"></canvas></div>
  <input type="file" class="lec-file" accept="image/*,.txt,.pdf,text/plain,application/pdf" hidden>`;
@@ -6415,7 +6416,8 @@ new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(sec=>{nomme
 {const ab=$('add-block');if(ab)ab.hidden=true;
  const bas=document.querySelector('.bottom'),r=document.createElement('button');r.id='replier';r.type='button';r.className='primary';
  let plie=false;try{plie=localStorage.getItem('eni-bas-plie')==='1'}catch(_){}
- const maj=()=>{bas.classList.toggle('plie',plie);r.textContent=plie?'▲ Outils d\'écriture':'▼ Replier';r.title=plie?'Réafficher les outils d\'écriture':'Replier les outils d\'écriture pour laisser de la place';r.setAttribute('aria-expanded',String(!plie));$('taille')&&$('taille').classList.remove('ouvert');setTimeout(()=>{try{E.refreshRail()}catch(_){}dispatchEvent(new Event('resize'))},60)};
+ const outil=force=>{try{const sc=$('scroll');if(plie){if(!sc.classList.contains('on'))sc.click()}else if(force){$('pen').click();const t=$('taille');t&&t.classList.remove('ouvert')}}catch(_){}};window.eniOutilDefaut=f=>outil(f);
+ const maj=()=>{outil(true);bas.classList.toggle('plie',plie);r.textContent=plie?'▲ Outils d\'écriture':'▼ Replier';r.title=plie?'Réafficher les outils d\'écriture':'Replier les outils d\'écriture pour laisser de la place';r.setAttribute('aria-expanded',String(!plie));$('taille')&&$('taille').classList.remove('ouvert');setTimeout(()=>{try{E.refreshRail()}catch(_){}dispatchEvent(new Event('resize'))},60)};
  r.onclick=()=>{plie=!plie;try{localStorage.setItem('eni-bas-plie',plie?'1':'0')}catch(_){}maj()};
  bas.prepend(r);maj()}
 /* ---------- Bandeau : date et « Autre page » sous le titre (le bouton plein écran est retiré) ---------- */
@@ -6455,6 +6457,27 @@ new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(sec=>{nomme
   const l=a.dataset.interne;
   if(/^bloc:/.test(l)){window.allerAuNom(l.slice(5)).then(ok=>{if(!ok)toast('Aucun bloc nommé « '+l.slice(5)+' » dans cette page.')})}
   else{try{const s=parent.document.getElementById('jrother');s.value=l.slice(4);s.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}}},true)}
+
+/* ---------- Agrandir une image (toucher) dans une fenêtre flottante plein écran ---------- */
+window.eniImageSous=(x,y)=>{for(const n of document.elementsFromPoint(x,y)){
+  const w=n.closest&&n.closest('.lecture-text .word.has-image');if(w){const i=w.querySelector('img');if(i&&i.src)return{src:i.currentSrc||i.src,mot:w}}
+  const it=n.closest&&n.closest('.image-item');if(it){const i=it.querySelector('img');if(i&&i.src)return{src:i.currentSrc||i.src}}
+  const s=n.closest&&n.closest('.solo-image-wrap');if(s){const i=s.querySelector('img');if(i&&i.src)return{src:i.currentSrc||i.src}}}
+  return null};
+window.eniAgrandir=info=>{
+  let d=document;try{if(parent.document&&parent.document.body)d=parent.document}catch(_){}
+  d.getElementById('eni-zoom')?.remove();
+  const o=d.createElement('div');o.id='eni-zoom';o.setAttribute('role','dialog');o.setAttribute('aria-label','Image agrandie');
+  o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(10,20,35,.88);display:flex;align-items:center;justify-content:center;padding:2vmin;box-sizing:border-box';
+  const im=d.createElement('img');im.src=info.src;im.alt='Image agrandie';im.style.cssText='width:100%;height:100%;object-fit:contain;touch-action:manipulation';
+  const bt=(t,css)=>{const b=d.createElement('button');b.type='button';b.textContent=t;b.style.cssText='position:absolute;top:12px;font:700 18px system-ui,sans-serif;padding:10px 16px;border:0;border-radius:12px;background:#fff;color:#16324f;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);'+css;return b};
+  const x=bt('✖ Fermer','right:12px');
+  const fermer=()=>{o.remove();d.removeEventListener('keydown',esc,true);document.removeEventListener('keydown',esc,true)};
+  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();fermer()}};
+  x.onclick=fermer;o.addEventListener('click',fermer);
+  o.append(im,x);
+  if(info.mot){const m=bt('✏️ Modifier le mot','left:12px');m.onclick=e=>{e.stopPropagation();fermer();info.mot.click()};o.append(m)}
+  d.body.append(o);d.addEventListener('keydown',esc,true);document.addEventListener('keydown',esc,true);x.focus()};
 })();
 <~/script></body></html></script>
 </body>
