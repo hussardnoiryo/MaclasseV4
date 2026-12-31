@@ -4879,7 +4879,7 @@ function renderLectureText(b){
       }
 
       ligne.append(span);wi++;
-      if(st?.link){const a=document.createElement('a');a.className='lien-ico';a.href=st.link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='🔗';a.title=st.link;a.setAttribute('aria-label','Ouvrir le lien de « '+chunk+' »');ligne.append(a)}
+      if(st?.link){const a=document.createElement('a');a.className='lien-ico';const _int=/^(app|bloc):/.test(st.link);a.href=_int?'#':st.link;if(_int){a.dataset.interne=st.link}else{a.target='_blank';a.rel='noopener noreferrer'}a.textContent=_int?'➡️':'🔗';a.title=_int?window.eniLibelleLien(st.link):st.link;a.setAttribute('aria-label','Ouvrir le lien de « '+chunk+' »');ligne.append(a)}
     }
     display.append(ligne);
   });
@@ -6079,13 +6079,13 @@ function majDialogueMot(){
  const st=lectureBlock.wordStates?.[+lectureSelected.dataset.idx]||{},$=id=>document.getElementById(id);
  $('lecture-underline').textContent=st.underline?'Enlever le soulignement':'Souligner';
  $('lecture-link').value=st.link||'';
- const a=$('lecture-open-link');a.hidden=!st.link;if(st.link)a.href=st.link;else a.removeAttribute('href');
+ const a=$('lecture-open-link');a.hidden=!st.link||/^(app|bloc):/.test(st.link);if(st.link)a.href=st.link;else a.removeAttribute('href');
 }
 function changerMot(champs){const idx=+lectureSelected.dataset.idx;majMot(lectureBlock,idx,champs);renderLectureText(lectureBlock);lectureSelected=document.querySelector(`#lecture-display-${lectureBlock.id} .word[data-idx="${idx}"]`);majDialogueMot()}
 document.getElementById('lecture-underline').addEventListener('click',()=>{changerMot({underline:!lectureBlock.wordStates?.[+lectureSelected.dataset.idx]?.underline});document.getElementById('lecture-word-dialog').close()});
 document.getElementById('lecture-save-link').addEventListener('click',()=>{
  let v=document.getElementById('lecture-link').value.trim();
- if(v){if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v;try{const u=new URL(v);if(!/^https?:$/.test(u.protocol))throw 0;v=u.href}catch{document.getElementById('lecture-search-status').textContent='Adresse non valide.';return}}
+ if(v&&!/^(app|bloc):/.test(v)){if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v;try{const u=new URL(v);if(!/^https?:$/.test(u.protocol))throw 0;v=u.href}catch{document.getElementById('lecture-search-status').textContent='Adresse non valide.';return}}
  changerMot({link:v});
 });
 function placeLectureImage(url){
@@ -6438,6 +6438,23 @@ new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(sec=>{nomme
   try{const r=JR().get('reglages');if(r&&r.purge)JR().purge();JR().purgeImages()}catch(_){}
   suitAujourdhui=true;await ouvrirJour(defaut());
 })();
+
+/* ---------- Liens de mots vers une page de l'appli ou un bloc nommé ---------- */
+{const pages=()=>{try{return[...parent.document.getElementById('jrother').options].filter(o=>o.value)}catch(_){return[]}};
+ window.eniLibelleLien=l=>{if(/^app:/.test(l)){const o=pages().find(x=>x.value===l.slice(4));return 'Ouvrir la page : '+(o?o.textContent:l.slice(4))}return 'Aller au bloc : '+l.slice(5)};
+ const inp=$('lecture-link');
+ if(inp){const sel=document.createElement('select');sel.id='lecture-lien-interne';sel.setAttribute('aria-label','Lien vers une page de l\'appli ou un bloc');sel.style.cssText='flex:1 1 200px;min-width:0;padding:10px;font-size:16px;border:1px solid #77b5d9;border-radius:8px;margin-top:6px;max-width:100%';
+  const remplir=()=>{sel.innerHTML='<option value="">…ou lien vers une page / un bloc</option>';
+   const g1=document.createElement('optgroup');g1.label='Pages de l\'appli';pages().forEach(o=>{const x=document.createElement('option');x.value='app:'+o.value;x.textContent=o.textContent.replace(/^↗\s*/,'');g1.append(x)});if(g1.children.length)sel.append(g1);
+   const g2=document.createElement('optgroup');g2.label='Blocs nommés de cette page';E.blocks.filter(x=>nomBloc(x)).forEach(x=>{const o=document.createElement('option');o.value='bloc:'+nomBloc(x);o.textContent=nomBloc(x);g2.append(o)});if(g2.children.length)sel.append(g2)};
+  remplir();const dlg=$('lecture-word-dialog');if(dlg)new MutationObserver(remplir).observe(dlg,{attributes:true,attributeFilter:['open']});
+  sel.addEventListener('focus',remplir);sel.addEventListener('pointerdown',remplir);
+  sel.onchange=()=>{if(!sel.value)return;inp.value=sel.value;$('lecture-save-link').click();sel.value=''};
+  inp.after(sel)}
+ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.lien-ico[data-interne]');if(!a)return;e.preventDefault();e.stopPropagation();
+  const l=a.dataset.interne;
+  if(/^bloc:/.test(l)){window.allerAuNom(l.slice(5)).then(ok=>{if(!ok)toast('Aucun bloc nommé « '+l.slice(5)+' » dans cette page.')})}
+  else{try{const s=parent.document.getElementById('jrother');s.value=l.slice(4);s.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}}},true)}
 })();
 <~/script></body></html></script>
 </body>
