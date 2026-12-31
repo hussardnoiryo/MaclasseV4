@@ -34,7 +34,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #fab2{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:0;border-radius:999px;padding:14px 20px;background:#f08c00;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(120,70,0,.35);cursor:pointer}
 #fab3{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px) + 62px);z-index:20;border:2px solid #fff;border-radius:999px;padding:12px 18px;background:#0ca678;color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(0,60,40,.35);cursor:pointer;display:none}
 @media print{#fab2,#fab3{display:none!important}}
-#jrwrap{position:relative}#jrframe{width:100%;height:calc(100dvh - 150px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}#jrbar .jrday{display:inline-flex;gap:4px;align-items:center}#jrd{font:inherit;padding:4px 6px;border:2px solid var(--line);border-radius:8px;background:#fff}#jrwrap.jrfull #jrbar{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}#jrwrap.jrfull #jrbar:hover{opacity:1}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}
+#jrwrap{position:relative}#jrbar{display:none!important}#jrframe{width:100%;height:calc(100dvh - 96px);min-height:420px;border:1px solid #c9d1de;border-radius:12px;background:#fff}#jrbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}#jrbar .jrday{display:inline-flex;gap:4px;align-items:center}#jrd{font:inherit;padding:4px 6px;border:2px solid var(--line);border-radius:8px;background:#fff}#jrwrap.jrfull #jrbar{position:absolute;top:6px;left:6px;z-index:2;opacity:.6;margin:0}#jrwrap.jrfull #jrbar:hover{opacity:1}#jrwrap.jrfull{position:fixed;inset:0;z-index:50;background:#fff}#jrwrap.jrfull #jrframe{height:100%;border:0;border-radius:0}
 #fabw{position:fixed;left:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;width:52px;height:52px;font-size:1.5rem;background:#f08c00;color:#fff;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;padding:0}@media print{#fabw{display:none!important}}
 #fab{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--kb,0px));z-index:20;border-radius:999px;padding:14px 20px;background:#2b2d42;color:#fff;border:2px solid #fff;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer}
 @media print{#fab{display:none}}
@@ -677,7 +677,8 @@ window.JR = { defJour: () => {   // jour proposé à l'ouverture de l'E.N.I : au
       Object.keys(j).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < today()) ((j[k] && j[k].blocks) || []).forEach(b => { if (b && b.wordStates) Object.keys(b.wordStates).forEach(i => { const w = b.wordStates[i]; if (w && w.image) { delete b.wordStates[i]; im++; } }); }); });
     if (im) save(); return im; },
   fetchPdf: async u => { u = fixUrl(u); const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error("http"); return await r.arrayBuffer(); },   // PDF de la ficheothèque, toujours redemandé au serveur
-  fiches: () => { const L = []; (S.subjects || []).forEach(sj => (sj.subs || []).forEach(sb => (sb.comps || []).forEach(c => compLinks(c).forEach(l => { if (linkKind(l) === "pdf") L.push({ sujet: sj.name, sous: sb.name, comp: c.name, titre: l.title || "", url: l.url }); })))); return L; },
+  fiches: tous => { const A = []; (S.subjects || []).forEach(sj => (sj.subs || []).forEach(sb => (sb.comps || []).forEach(c => { const L = compLinks(c).map(l => ({ id: l.id, titre: l.title || "", url: fixUrl(l.url), kind: linkKind(l) })); if (L.length || tous) A.push({ cid: c.id, sujet: sj.name, sous: sb.name, comp: c.name, per: (periodsOf(c) || []).join(", "), liens: L }); }))); return A; },   // ficheothèque pour le bloc « Fiches » de l'E.N.I.
+  editerLiens: cid => { const c = findComp(cid); if (c) plModal(c); },   // même fenêtre que Progressions / Ficheothèque
   get: k => (S.jour || {})[k] || null, set: (k, v) => { S.jour = S.jour || {}; S.jour[k] = v; save(); } };
 const jrNoms = d => { const o = S.jour && (S.jour[d] || S.jour.modele), vu = new Set(); return ((o && o.blocks) || []).map(b => (b.nom || "").replace(/\s+/g, " ").trim()).filter(x => x && !vu.has(x) && vu.add(x)); };
 function jrAller(nom, day) {   // cahier journal → page E.N.I du même jour, au bloc de l'index de ce nom
@@ -3779,6 +3780,48 @@ dialog.eni-dlg .eni-pied button.ok{background:#4a90c3;color:#fff;border-color:#4
 #cjpop .cjhead button{padding:8px 12px;border:1px solid #77b5d9;border-radius:10px;background:#fff;color:#24577b;font:inherit;font-weight:700;cursor:pointer}
 #cjpop .cjbody{overflow:auto;padding:8px;overscroll-behavior:contain}
 #eni-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#24577b;color:#fff;padding:10px 16px;border-radius:12px;z-index:6000;font-weight:700;max-width:90vw}
+
+.bottom.plie #outils,.bottom.plie #taille{display:none!important}
+.bottom.plie{justify-content:flex-start;padding-top:4px;padding-bottom:4px}
+#replier{flex:0 0 auto;margin:0}
+/* largeur des blocs fixe : toute la largeur de l'écran, seule la hauteur se règle */
+.bloc,.bloc.is-image,.bloc.is-pdf{width:100%!important;max-width:100%!important;align-self:stretch!important;box-sizing:border-box}
+.bloc.is-image .surface,.bloc .surface{width:100%!important;max-width:100%!important}
+
+.eni-menu-fiches{position:absolute;inset:0;z-index:9;background:#fff;overflow:auto;padding:10px;box-sizing:border-box;color:#263238}
+.eni-menu-fiches .emf-tete{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#24577b}.eni-menu-fiches .emf-tete b{flex:1;font-size:17px}
+.eni-menu-fiches .emf-tete button{padding:6px 10px;border:1px solid #77b5d9;border-radius:8px;background:#fff;color:#24577b;font:inherit;font-weight:700;cursor:pointer}
+.eni-menu-fiches input[type=search]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #77b5d9;border-radius:8px;margin-bottom:8px}
+.eni-menu-fiches details{margin:4px 0;border:1px solid #d5e3ee;border-radius:10px;background:#f8fbfd}
+.eni-menu-fiches details details{margin:4px 8px;background:#fff}
+.eni-menu-fiches summary{padding:10px 12px;font-weight:800;color:#24577b;cursor:pointer;font-size:16px}
+.eni-menu-fiches details details summary{font-weight:700;font-size:15px}
+.eni-menu-fiches details button{display:block;width:calc(100% - 16px);margin:4px 8px;text-align:left;padding:10px 12px;border:1px solid #cfe0ec;border-radius:8px;background:#fff;font:inherit;font-size:15px;cursor:pointer;color:#263238}
+.eni-menu-fiches details button:hover{background:#f1faff}.eni-menu-fiches details button small{display:block;color:#6b8193;font-size:12px}
+.eni-menu-fiches .emf-st{color:#52657d;font-size:14px}
+
+.eni-col{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+#eni-jour{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#eni-jour button,#eni-jour select,#eni-jour input{font:inherit;font-size:14px;font-weight:700;padding:5px 8px;border:2px solid #a8c8da;border-radius:10px;background:#fff;color:#24577b;min-height:36px;box-sizing:border-box;cursor:pointer}
+#eni-jour input{font-weight:600;min-width:140px}
+#eni-jour select{max-width:150px}
+.eni-menu-fiches .emf-tous{display:block;margin:0 0 8px;font-size:14px;color:#52657d}
+.eni-menu-fiches .emf-comp{margin:6px 8px;padding:6px 8px;border:1px solid #e3edf4;border-radius:8px;background:#fff}
+.eni-menu-fiches .emf-ch{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.eni-menu-fiches .emf-nom{flex:1;font-weight:700;color:#24577b;font-size:14px;min-width:120px}
+.eni-menu-fiches .emf-ch i{font-style:normal;font-size:11px;background:#dce9fa;color:#24577b;border-radius:999px;padding:2px 8px}
+.eni-menu-fiches .emf-ed{width:auto!important;margin:0!important;padding:4px 9px!important;border-radius:8px}
+.eni-menu-fiches .emf-lien{margin:4px 0 0!important;width:100%!important}
+
+.eni-l1{display:flex;align-items:center;gap:8px}
+#eni-jour{flex-wrap:nowrap}
+#eni-jour button{min-width:34px;padding:4px 6px}
+#eni-jour input{min-width:128px;font-size:13px}
+#eni-autre{font-size:13px;padding:4px 6px;max-width:130px;min-height:34px;border:2px solid #a8c8da;border-radius:10px;background:#fff;color:#24577b;font-weight:700}
+@media(min-width:900px){.entete{grid-template-columns:minmax(350px,1fr) auto minmax(150px,1fr)!important}}
+.entete .marque{justify-content:flex-start!important}
+
+.commandes{gap:8px!important}
+#plein-ecran{width:42px!important;height:42px!important;font-size:22px!important;flex:none}
 </style></head><body><div id="application"><header class="entete">
 <nav aria-label="Outils" class="menu">
 <button aria-label="Nouveau bloc lignage" id="tool-lines" title="Bloc lignage (écrire au stylet)" class="selected" style="font-size:11px;font-weight:800;line-height:1.15;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px">✏️<span style="font-size:9px;font-weight:700">Lignes</span></button>
@@ -4035,11 +4078,11 @@ function fillHeight(b){const sec=sectionOf(b);if(!sec)return;const head=sec.quer
  sec.querySelector('.surface').style.height=Math.max(260,free-head-34)+'px'}
 function renderBlock(b){const section=document.createElement('section');section.className='bloc';section.dataset.id=b.id;section.innerHTML=`<div class="bloc-head"><strong class="bloc-title">Bloc ${b.id}</strong><button class="toggle-options" type="button" title="Masquer les outils du bloc" aria-label="Masquer les outils du bloc" aria-expanded="true">🛠️ Masquer les outils</button><span class="taille-lignes">Taille <button class="minus" type="button">−</button><span class="percent">${Math.round(b.scale*100)} %</span><button class="plus" type="button">+</button></span><div class="block-options"><select class="kind"><option value="seyes">Seyès</option><option value="gurvan">Gurvan</option><option value="simple">Lignes simples</option><option value="double">Double ligne</option><option value="colors">Lignes colorées</option><option value="blank">Blanc</option><option value="pointe">Papier pointé</option><option value="triangle">Pointé triangulé</option><option value="quadrille">Quadrillé</option><option value="millimetre">Millimétré</option><option value="musique">Portées de musique</option></select><span class="grid-options"><label class="weight-label">Épaisseur <input class="grid-weight" type="range" min="0.5" max="3" step="0.25" value="1" aria-label="Épaisseur des lignes du lignage"><output class="weight-value">1×</output></label></span><button class="choose-pdf" type="button">📂 Choisir un PDF</button><button class="move-up" type="button" title="Monter le bloc">↑</button><button class="move-down" type="button" title="Descendre le bloc">↓</button></div></div><button class="remove" type="button" title="Supprimer le bloc" aria-label="Supprimer le bloc">×</button><div class="surface" id="surface-${b.id}"><canvas id="grid-${b.id}"></canvas><canvas id="ink-${b.id}"></canvas><div id="images-${b.id}" class="image-layer"></div></div><div class="resize-handle" role="button" tabindex="0" aria-label="Redimensionner le bloc" title="Glisser pour redimensionner">⤡</div>`;workspace.append(section);
  const toggle=section.querySelector('.toggle-options');toggle.onclick=()=>{const collapsed=section.classList.toggle('options-hidden');toggle.textContent=collapsed?'🛠️ Afficher les outils':'🛠️ Masquer les outils';toggle.title=collapsed?'Afficher les outils du bloc':'Masquer les outils du bloc';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-expanded',String(!collapsed))};
- const surface=section.querySelector('.surface');if(b.width>0&&b.kind!=='lecture')surface.style.width=Math.max(220,b.width)+'px';if(b.height>0){surface.style.height=Math.max(170,b.height)+'px';if(b.kind!=='lecture'||b.autoHeight===false)surface.style.setProperty('--hmin',surface.style.height)}
+ const surface=section.querySelector('.surface');b.width=null;if(b.height>0){surface.style.height=Math.max(170,b.height)+'px';if(b.kind!=='lecture'||b.autoHeight===false)surface.style.setProperty('--hmin',surface.style.height)}
  const grip=section.querySelector('.resize-handle');let drag=null;
  const resize=(w,h)=>{
   if(b.kind==='lecture'){b.autoHeight=false;b.height=Math.max(0,Math.min(3000,h));surface.style.setProperty('--hmin',b.height+'px');return}
-  b.width=Math.max(220,Math.min(section.clientWidth-22,w));b.height=Math.max(170,Math.min(2000,h));b.autoHeight=false;surface.style.width=b.width+'px';surface.style.height=b.height+'px';surface.style.setProperty('--hmin',b.height+'px')};
+  b.width=null;b.height=Math.max(170,Math.min(2000,h));b.autoHeight=false;surface.style.width='';surface.style.height=b.height+'px';surface.style.setProperty('--hmin',b.height+'px')};
  grip.onpointerdown=e=>{e.preventDefault();e.stopPropagation();pick(b.id);drag={x:e.clientX,y:e.clientY,w:surface.offsetWidth,h:surface.offsetHeight};grip.setPointerCapture(e.pointerId)};
  grip.onpointermove=e=>{if(drag)resize(drag.w-(e.clientX-drag.x),drag.h+e.clientY-drag.y)};
  grip.onpointerup=grip.onpointercancel=()=>drag=null;
@@ -4508,7 +4551,7 @@ function renderSoloImage(b){
   if(!b.zoomFixe){
    if(b.imgZoom&&b.width&&b.height)b.imgZoom=100; /* ancienne sauvegarde : le bloc garde sa taille */
    else{const w=largeurDispo(),h=Math.max(200,workspace.clientHeight-130);
-    b.width=w;b.height=h;surface.style.width=w+'px';surface.style.height=h+'px';surface.style.setProperty('--hmin',h+'px');
+    b.width=null;b.height=h;surface.style.width='';surface.style.height=h+'px';surface.style.setProperty('--hmin',h+'px');
     /* au départ : taille réelle de l'image, sans dépasser le bloc */
     const plein=Math.min(w/img.naturalWidth,h/img.naturalHeight);b.imgZoom=Math.max(10,Math.min(100,Math.round(100/plein)))}
    b.zoomFixe=true}
@@ -6186,11 +6229,11 @@ async function ouvrirJour(k,garde){
   let max=0;for(const b of pretes){b.id=+b.id||0;max=Math.max(max,b.id)}
   const vus=new Set();for(const b of pretes){if(!b.id||vus.has(b.id))b.id=++max;vus.add(b.id)}
   E.setNext(max+1);
-  for(const b of pretes){E.add(b);if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
+  for(const b of pretes){E.add(b);if(b.fiche&&!b.pdf)menuFiches(b);else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
   if(pretes.length)E.pick(act&&pretes.some(b=>b.id===act)?act:pretes[0].id);
   workspace.scrollTop=top;
   vu=photo(k);dernier='';sale=false;pret=true;
-  try{JR().jourAffiche(k)}catch(_){}
+  try{JR().jourAffiche(k)}catch(_){}const di=$('eni-d');if(di)di.value=k;
   try{E.refreshRail()}catch(_){}
 }
 async function actualiser(){if(!pret||document.hidden||pointeur)return;
@@ -6288,26 +6331,64 @@ window.eniChoixImage=()=>{
 /* PDF : fichier de cet appareil, ou lien pris dans la ficheothèque */
 window.__pdfUrl='';
 window.eniPdfSource=b=>{if(window.__pdfUrl)b.pdfUrl=window.__pdfUrl;else delete b.pdfUrl;window.__pdfUrl='';delete b._absent};
-window.eniChoixPdf=()=>{
-  const w=fenetre('Insérer un PDF');
-  w.vue([
-    gros('📁 Fichier de cet appareil','Reste sur cet appareil (n\'est pas envoyé)',()=>{window.__pdfUrl='';w.fermer();$('pdf-input').click()}),
-    gros('🗂️ Depuis la ficheothèque','Un PDF dont le lien est dans Progressions : ses annotations sont mémorisées avec la journée',fiches)]);
-  function fiches(){let L=[];try{L=JR().fiches()||[]}catch(_){}
-    if(!L.length){w.vue(para('Aucun lien PDF dans la ficheothèque. Ajoute-en dans Progressions (bouton 🔗 Lien) ou dans la Ficheothèque.'));return}
-    const q=document.createElement('input');q.type='search';q.placeholder='🔎 Chercher une fiche…';q.setAttribute('aria-label','Chercher une fiche');
-    const liste=document.createElement('div');liste.className='eni-liste';const st=para('');
-    const dessiner=()=>{const t=q.value.trim().toLowerCase();liste.replaceChildren();let g='';
-      for(const f of L){const hay=(f.sujet+' '+f.sous+' '+f.comp+' '+f.titre).toLowerCase();if(t&&!hay.includes(t))continue;
-        const gn=f.sujet+' › '+f.sous;if(gn!==g){g=gn;const h=document.createElement('h3');h.textContent=gn;liste.append(h)}
-        const b=document.createElement('button');b.type='button';b.textContent='📄 '+(f.titre||f.comp);const s=document.createElement('small');s.textContent=f.comp;b.append(s);b.onclick=()=>choisir(f);liste.append(b)}
-      if(!liste.children.length)liste.append(para('Aucune fiche.'))};
-    async function choisir(f){st.textContent='Chargement de « '+(f.titre||f.comp)+' »…';
-      try{const buf=await JR().fetchPdf(f.url);const nom=(f.titre||f.comp||'fiche').replace(/[^\w\- ]+/g,'').trim()||'fiche';
-        const fic=new File([buf],nom+'.pdf',{type:'application/pdf'});window.__pdfUrl=f.url;w.fermer();$('pdf-input').onchange({target:{files:[fic],value:''}})}
-      catch(e){st.textContent='Ce lien ne s\'ouvre pas ici (le site hébergeur l\'interdit). Télécharge le PDF puis choisis « Fichier de cet appareil ».'}}
-    q.oninput=dessiner;dessiner();w.vue([q,liste,st])}
-};
+window.eniChoixPdf=()=>{window.__pdfUrl='';$('pdf-input').click()};
+/* Bloc « Ficheothèque » : le menu de la ficheothèque s'ouvre dans le bloc ; le PDF choisi s'y affiche et s'y annote ; les liens web s'ouvrent dans un onglet ; ✏️ modifie les liens comme dans la Ficheothèque */
+function menuFiches(b){
+  const s=$('surface-'+b.id);if(!s)return;s.querySelector('.eni-menu-fiches')?.remove();
+  const m=document.createElement('div');m.className='eni-menu-fiches';
+  const h=document.createElement('div');h.className='emf-tete';const t=document.createElement('b');t.textContent='🗂️ Ficheothèque';h.append(t);
+  if(b.pdf){const x=document.createElement('button');x.type='button';x.textContent='✖ Fermer';x.onclick=()=>{clearInterval(m._iv);m.remove()};h.append(x)}
+  const q=document.createElement('input');q.type='search';q.placeholder='🔎 Chercher une compétence ou un lien…';q.setAttribute('aria-label','Chercher');
+  const lt=document.createElement('label');lt.className='emf-tous';const cb=document.createElement('input');cb.type='checkbox';lt.append(cb,' Afficher aussi les compétences sans lien (pour en ajouter)');
+  const corps=document.createElement('div');corps.className='emf-corps';const st=document.createElement('p');st.className='emf-st';
+  let sig='',ouverts=new Set();
+  const donnees=()=>{try{return JR().fiches(cb.checked)||[]}catch(_){return []}};
+  const dessiner=()=>{
+    const L=donnees();sig=JSON.stringify(L)+cb.checked;
+    const t=q.value.trim().toLowerCase();corps.replaceChildren();
+    const arbre=new Map();
+    for(const f of L){if(t&&!(f.sujet+' '+f.sous+' '+f.comp+' '+f.liens.map(l=>l.titre+' '+l.url).join(' ')).toLowerCase().includes(t))continue;
+      if(!arbre.has(f.sujet))arbre.set(f.sujet,new Map());const A=arbre.get(f.sujet);if(!A.has(f.sous))A.set(f.sous,[]);A.get(f.sous).push(f)}
+    if(!arbre.size){const p=document.createElement('p');p.textContent=L.length||t?'Aucun résultat.':'Aucun lien pour l\'instant : coche « Afficher aussi les compétences sans lien » pour en ajouter.';corps.append(p);return}
+    const det=(cle,titre)=>{const d=document.createElement('details');d.open=!!t||ouverts.has(cle);d.ontoggle=()=>{d.open?ouverts.add(cle):ouverts.delete(cle)};const sm=document.createElement('summary');sm.textContent=titre;d.append(sm);return d};
+    for(const [sj,A] of arbre){
+      const d1=det('m:'+sj,sj);
+      for(const [sb,fs] of A){
+        const d2=det('s:'+sj+':'+sb,sb+' ('+fs.length+')');
+        for(const f of fs){
+          const r=document.createElement('div');r.className='emf-comp';
+          const hd=document.createElement('div');hd.className='emf-ch';const nm=document.createElement('span');nm.className='emf-nom';nm.textContent=f.comp;hd.append(nm);
+          if(f.per){const pp=document.createElement('i');pp.textContent=f.per;hd.append(pp)}
+          const ed=document.createElement('button');ed.type='button';ed.className='emf-ed';ed.textContent=f.liens.length?'✏️':'＋🔗';ed.title='Modifier ou ajouter des liens';ed.setAttribute('aria-label','Modifier les liens de '+f.comp);ed.onclick=()=>{try{JR().editerLiens(f.cid)}catch(_){}};hd.append(ed);r.append(hd);
+          for(const l of f.liens){const bt=document.createElement('button');bt.type='button';bt.className='emf-lien';
+            const web=l.kind!=='pdf';bt.textContent=(web?'🌐 ':'📄 ')+(l.titre||(()=>{try{return new URL(l.url).hostname.replace(/^www\./,'')}catch(_){return l.url}})());
+            bt.onclick=()=>web?window.open(l.url,'_blank','noopener'):choisir(l,f);r.append(bt)}
+          d2.append(r)}
+        d1.append(d2)}
+      corps.append(d1)}
+  };
+  async function choisir(l,f){
+    st.textContent='Chargement de « '+(l.titre||f.comp)+' »…';
+    try{
+      const data=await pdfDepuisUrl(l.url);
+      b.pdf=data;b.pdfUrl=l.url;b.pdfMarks={};b._hist=[];b._redo=[];b.zoom=1;b.fiche=true;b.fichetitre=l.titre||f.comp;delete b._absent;
+      s.querySelector('.eni-absent')?.remove();clearInterval(m._iv);m.remove();E.attachPdf(b);planifier();
+    }catch(e){st.textContent='Ce lien ne s\'ouvre pas ici (le site hébergeur l\'interdit). Essaie un autre PDF ou utilise le bloc PDF avec un fichier de l\'appareil.'}
+  }
+  q.oninput=dessiner;cb.onchange=dessiner;
+  /* la liste se met à jour quand on a modifié des liens (fenêtre ✏️) */
+  m._iv=setInterval(()=>{if(!m.isConnected){clearInterval(m._iv);return}const L=donnees();if(JSON.stringify(L)+cb.checked!==sig)dessiner()},900);
+  m.append(h,q,lt,corps,st);s.append(m);dessiner();
+}
+function ajouterFiches(){
+  const b=E.addBlock('pdf');b.fiche=true;b.autoHeight=false;b.height=640;
+  const s=$('surface-'+b.id);if(s)s.style.height='640px';
+  E.scrollToBlock(b);menuFiches(b);planifier();
+}
+/* bouton « Changer de fiche » dans les outils des blocs ficheothèque */
+const boutonFiche=(sec,b)=>{if(!b.fiche||sec.querySelector('.change-fiche'))return;const o=sec.querySelector('.block-options');if(!o)return;
+  const x=document.createElement('button');x.type='button';x.className='change-fiche';x.textContent='🗂️ Changer de fiche';x.onclick=()=>menuFiches(b);
+  ['pointerdown'].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation()));o.prepend(x)};
 /* ---------- Modèle ---------- */
 async function definirModele(){
   const w=fenetre('Définir comme modèle');
@@ -6325,13 +6406,36 @@ const STYLE='font-size:11px;font-weight:800;line-height:1.15;padding:4px 6px;dis
 const mk=(id,ico,lib,titre,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.title=titre;b.setAttribute('aria-label',titre);b.style.cssText=STYLE;b.append(document.createTextNode(ico));const s=document.createElement('span');s.style.cssText='font-size:9px;font-weight:700';s.textContent=lib;b.append(s);b.onclick=fn;return b};
 const nav=document.querySelector('.menu');
 nav.prepend(mk('tool-cahier','📓','Cahier','Cahier journal (ouvre une fenêtre, renvoie vers les blocs)',ouvrirCahier));
+$('tool-pdf').after(mk('tool-fiches','🗂️','Fiches','Bloc ficheothèque : choisir un PDF de la ficheothèque',ajouterFiches));
 const img=$('tool-image');img.after(mk('tool-agenda','📅','Agenda','Insérer l\'agenda du mois dans un bloc',ajouterAgenda));
 $('vider').after(mk('tool-modele','📌','Modèle','Définir comme modèle',definirModele));
 const nommer=sec=>{if(sec.querySelector('.nom-bloc'))return;const o=sec.querySelector('.block-options');if(!o)return;
   const b=E.blocks.find(x=>String(x.id)===sec.dataset.id);if(!b)return;
   const i=document.createElement('input');i.className='nom-bloc';i.type='text';i.maxLength=60;i.placeholder='Nom (pour le cahier journal)';i.title='Le cahier journal renvoie vers ce bloc si une ligne porte ce nom';i.setAttribute('aria-label','Nom du bloc pour le cahier journal');i.value=b.nom||'';
   i.oninput=()=>{b.nom=i.value;try{E.refreshRail()}catch(_){}};['pointerdown','keydown'].forEach(ev=>i.addEventListener(ev,e=>e.stopPropagation()));o.prepend(i)};
-new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(nommer)).observe(workspace,{childList:true});
+new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(sec=>{nommer(sec);const b=E.blocks.find(x=>String(x.id)===sec.dataset.id);if(b)boutonFiche(sec,b)})).observe(workspace,{childList:true});
+/* ---------- Bande du bas : « + Bloc » remplacé par un bouton qui la replie ---------- */
+{const ab=$('add-block');if(ab)ab.hidden=true;
+ const bas=document.querySelector('.bottom'),r=document.createElement('button');r.id='replier';r.type='button';r.className='primary';
+ let plie=false;try{plie=localStorage.getItem('eni-bas-plie')==='1'}catch(_){}
+ const maj=()=>{bas.classList.toggle('plie',plie);r.textContent=plie?'▲ Outils d\'écriture':'▼ Replier';r.title=plie?'Réafficher les outils d\'écriture':'Replier les outils d\'écriture pour laisser de la place';r.setAttribute('aria-expanded',String(!plie));$('taille')&&$('taille').classList.remove('ouvert');setTimeout(()=>{try{E.refreshRail()}catch(_){}dispatchEvent(new Event('resize'))},60)};
+ r.onclick=()=>{plie=!plie;try{localStorage.setItem('eni-bas-plie',plie?'1':'0')}catch(_){}maj()};
+ bas.prepend(r);maj()}
+/* ---------- Bandeau : date et « Autre page » sous le titre (le bouton plein écran est retiré) ---------- */
+{const pe=$('plein-ecran');
+ const marque=document.querySelector('.marque'),h1=marque&&marque.querySelector('h1');
+ if(h1){const col=document.createElement('div');col.className='eni-col';marque.append(col);
+  const bar=document.createElement('div');bar.id='eni-jour';
+  const pr=document.createElement('button');pr.type='button';pr.textContent='◀';pr.title='Jour de classe précédent';pr.setAttribute('aria-label','Jour précédent');
+  const di=document.createElement('input');di.type='date';di.id='eni-d';di.title='Choisir le jour à préparer ou à afficher';di.setAttribute('aria-label','Jour affiché');
+  const su=document.createElement('button');su.type='button';su.textContent='▶';su.title='Jour de classe suivant';su.setAttribute('aria-label','Jour suivant');
+  const au=document.createElement('select');au.id='eni-autre';au.title='Ouvre une autre page de l\'appli dans un nouvel onglet';au.setAttribute('aria-label','Ouvrir une autre page dans un nouvel onglet');
+  try{const src=parent.document.getElementById('jrother');for(const o of src.options){const x=document.createElement('option');x.value=o.value;x.textContent=o.textContent;au.append(x)}}catch(_){au.hidden=true}
+  const aller=k=>{if(k)window.choisirJour(k)};
+  pr.onclick=()=>{try{aller(JR().next(jour,-1))}catch(_){}};su.onclick=()=>{try{aller(JR().next(jour,1))}catch(_){}};
+  di.onchange=()=>{if(di.value)aller(di.value);else di.value=jour};
+  au.onchange=()=>{const v=au.value;au.value='';if(!v)return;try{const s=parent.document.getElementById('jrother');s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}};
+  const l1=document.createElement('div');l1.className='eni-l1';h1.replaceWith(l1);bar.append(pr,di,su);l1.append(h1,bar);col.append(l1);const cm=document.querySelector('.commandes');if(cm)cm.prepend(au);else l1.append(au)}}
 /* ---------- Démarrage ---------- */
 (async()=>{
   try{const r=JR().get('reglages');if(r&&r.purge)JR().purge();JR().purgeImages()}catch(_){}
