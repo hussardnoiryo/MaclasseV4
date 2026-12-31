@@ -3754,7 +3754,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .bloc-head .taille-lignes button{min-width:44px;min-height:44px}
 .bloc.is-pdf .taille-lignes,.bloc.is-image .taille-lignes,.bloc.is-lecture .taille-lignes,.bloc.is-outils .taille-lignes{display:none}
 .outils-wrap .pose-cadre{display:block;width:100%;height:100%;border:0;background:#fff}
-</style><style>
+</style><meta name="referrer" content="no-referrer"><style>
 /* ===== Intégration à l'appli de classe (synchro Supabase) : fenêtres et boutons ajoutés ===== */
 #save,#load{display:none!important}
 .nom-bloc{font:inherit;font-size:13px;padding:5px 8px;border:1px solid #a8c8da;border-radius:8px;min-width:150px;max-width:220px;background:#fff;color:#24577b}
@@ -4854,7 +4854,7 @@ function renderLectureText(b){
         const chunks=lineText.match(/\S+|\s+/g)||[];
     if(!chunks.length){ligne.append(document.createTextNode('\u00a0'))}
     for(const chunk of chunks){
-      if(/^\s+$/.test(chunk)){ligne.append(document.createTextNode(chunk));continue}
+      if(/^\s+$/.test(chunk)){if(wi>0&&states[wi-1]&&states[wi-1].underline&&states[wi]&&states[wi].underline){const sp=document.createElement('span');sp.className='souligne';sp.textContent=chunk;ligne.append(sp)}else ligne.append(document.createTextNode(chunk));continue}
       const span=document.createElement('span');span.className='word';
       span.dataset.original=chunk;span.dataset.idx=wi;
       const st=states[wi];
@@ -6230,7 +6230,8 @@ async function ouvrirJour(k,garde){
   let max=0;for(const b of pretes){b.id=+b.id||0;max=Math.max(max,b.id)}
   const vus=new Set();for(const b of pretes){if(!b.id||vus.has(b.id))b.id=++max;vus.add(b.id)}
   E.setNext(max+1);
-  for(const b of pretes){E.add(b);if(b.fiche&&!b.pdf)menuFiches(b);else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
+  for(const b of pretes){E.add(b);
+  if(b.fiche&&!b.pdf)menuFiches(b);else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
   if(pretes.length)E.pick(act&&pretes.some(b=>b.id===act)?act:pretes[0].id);
   workspace.scrollTop=top;
   vu=photo(k);dernier='';sale=false;pret=true;
@@ -6310,6 +6311,11 @@ const adresseImage=u=>{u=(u||'').trim();if(!u)return '';if(/^(www\.|[\w-]+(\.[\w
   const gh=u.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);if(gh)return 'https://raw.githubusercontent.com/'+gh[1]+'/'+gh[2]+'/'+gh[3];
   try{const x=new URL(u);if(/dropbox\.com$/.test(x.hostname)){x.searchParams.delete('dl');x.searchParams.set('raw','1');return x.href}if(!/^https?:$/.test(x.protocol))return ''}catch(_){return ''}
   return u};
+/* Google Drive : plusieurs adresses possibles pour une même image ; on garde la première qui s'affiche vraiment */
+const candidatsImage=u=>{const dr=u.match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?id=)([\w-]+)/)||u.match(/lh3\.googleusercontent\.com\/d\/([\w-]+)/);
+  if(!dr)return [u];const id=dr[1];return ['https://drive.google.com/thumbnail?id='+id+'&sz=w2000','https://lh3.googleusercontent.com/d/'+id+'=w2000','https://drive.google.com/uc?export=view&id='+id]};
+const imageCharge=(u,ms=9000)=>new Promise(ok=>{const i=new Image();i.referrerPolicy='no-referrer';const t=setTimeout(()=>{i.src='';ok(false)},ms);i.onload=()=>{clearTimeout(t);ok(i.naturalWidth>1)};i.onerror=()=>{clearTimeout(t);ok(false)};i.src=u});
+async function resoudreImage(u){const c=candidatsImage(u);for(const x of c){if(await imageCharge(x))return x}toast('L\'image ne s\'affiche pas : dans Drive, partage le fichier avec « Toute personne disposant du lien ».',6000);return c[0]}
 window.eniChoixImage=()=>{
   const w=fenetre('Insérer une image');
   const accueil=()=>w.vue([
@@ -6317,7 +6323,7 @@ window.eniChoixImage=()=>{
     gros('🔗 Lien vers une image','Adresse web, lien Google Drive… (visible sur tous les appareils)',lien),
     gros('☁️ Envoyer vers Google Drive','Dépose le fichier dans ton Drive et insère son lien de partage',drive)]);
   function lien(){const i=document.createElement('input');i.type='url';i.placeholder='https://…';i.setAttribute('aria-label','Adresse de l\'image');
-    const go=()=>{const u=adresseImage(i.value);if(!u){i.style.borderColor='#d33';return}w.fermer();E.imagePrete(u)};
+    const go=()=>{const u=adresseImage(i.value);if(!u){i.style.borderColor='#d33';return}w.fermer();toast('Vérification de l\'image…');resoudreImage(u).then(x=>E.imagePrete(x))};
     i.onkeydown=e=>{if(e.key==='Enter')go()};w.vue([para('Colle l\'adresse de l\'image :'),i],[bouton('Insérer',go,true)]);setTimeout(()=>i.focus(),50)}
   function drive(){let gd=null;try{gd=JR().gd}catch(_){}
     if(!gd||!gd.id()){w.vue(para('Google Drive n\'est pas configuré (Paramètres › Google Drive).'));return}
@@ -6327,7 +6333,7 @@ window.eniChoixImage=()=>{
     b.textContent='';b.append(document.createTextNode(''));maj();
     b.onclick=async()=>{if(!gd.ok()){try{st.textContent='Connexion…';await gd.connect();st.textContent='Connecté ✓'}catch(e){st.textContent=e.message||'Connexion impossible'}maj();return}f.value='';f.click()};
     f.onchange=async()=>{const fic=f.files&&f.files[0];if(!fic)return;st.textContent='Envoi de « '+fic.name+' » vers Drive…';b.disabled=true;
-      try{const u=await gd.upload(fic);w.fermer();E.imagePrete(adresseImage(u));toast('Fichier envoyé vers Drive ✓')}
+      try{const u=await gd.upload(fic);st.textContent='Envoi terminé, vérification de l\'image…';const x=await resoudreImage(adresseImage(u)||u);w.fermer();E.imagePrete(x);toast('Fichier envoyé vers Drive ✓')}
       catch(e){b.disabled=false;st.textContent=e.message==='expire'?'La connexion Google a expiré : reconnecte-toi puis recommence.':(e.message||'Envoi impossible')}};
     w.vue([para('Le fichier est déposé dans ton Drive, puis son lien est inséré dans la page.'),b,f,st])}
   accueil();
@@ -6404,7 +6410,7 @@ const nommer=sec=>{if(sec.querySelector('.nom-bloc'))return;const o=sec.querySel
   const b=E.blocks.find(x=>String(x.id)===sec.dataset.id);if(!b)return;
   const i=document.createElement('input');i.className='nom-bloc';i.type='text';i.maxLength=60;i.placeholder='Nom (pour le cahier journal)';i.title='Le cahier journal renvoie vers ce bloc si une ligne porte ce nom';i.setAttribute('aria-label','Nom du bloc pour le cahier journal');i.value=b.nom||'';
   i.oninput=()=>{b.nom=i.value;try{E.refreshRail()}catch(_){}};['pointerdown','keydown'].forEach(ev=>i.addEventListener(ev,e=>e.stopPropagation()));o.prepend(i)};
-new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(sec=>{nommer(sec);const b=E.blocks.find(x=>String(x.id)===sec.dataset.id);if(b)boutonFiche(sec,b)})).observe(workspace,{childList:true});
+new MutationObserver(()=>workspace.querySelectorAll('.bloc').forEach(sec=>{nommer(sec);if(!sec.dataset.masque){sec.dataset.masque='1';const tg=sec.querySelector('.toggle-options');if(tg&&!sec.classList.contains('options-hidden'))tg.click()}const b=E.blocks.find(x=>String(x.id)===sec.dataset.id);if(b)boutonFiche(sec,b)})).observe(workspace,{childList:true});
 /* ---------- Bande du bas : « + Bloc » remplacé par un bouton qui la replie ---------- */
 {const ab=$('add-block');if(ab)ab.hidden=true;
  const bas=document.querySelector('.bottom'),r=document.createElement('button');r.id='replier';r.type='button';r.className='primary';
