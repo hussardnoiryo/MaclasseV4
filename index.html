@@ -3365,6 +3365,13 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .outils-wrap .rebours button.on{background:#cfe6fb}
 .outils-wrap .rebours button.rb-go{background:#22a55a;border-color:#1b8a4a;color:#fff;padding:0 14px}
 .outils-wrap .partie{container-type:inline-size}
+.outils-wrap .structures{height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px;box-sizing:border-box}
+.outils-wrap .structures .st-choix{max-width:min(100%,420px);font-weight:800;color:#24577b}
+.outils-wrap .structures .st-scene{flex:1;min-height:0;width:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:8px;border:1px solid #d2e3ee;border-radius:12px;background:#fcfeff;font:800 clamp(18px,6cqw,52px)/1.2 'Trebuchet MS',Arial,sans-serif;color:#263238;cursor:pointer}
+.outils-wrap .structures.corrige .st-faux{color:#b63838;text-decoration:line-through}
+.outils-wrap .structures .st-juste{color:#168044}
+.outils-wrap .structures .st-juste:empty{display:none}
+.outils-wrap .structures .st-compteur{font-weight:800;font-size:14px;color:#24577b}
 @container (max-width:190px){.outils-wrap .hg-voir{font-size:11px;padding:0}.outils-wrap .hg-voir.visible{font-size:16px}.rb-durees{display:none}.rb-message{font-size:12px}.outils-wrap .rebours button{min-width:32px;padding:0 4px}.outils-wrap .rebours button.rb-go{width:100%;order:-1}}
 #print-dialog .pivot{min-height:38px;border:1px solid #77b5d9;border-radius:10px;background:#fff;color:#24577b;font-weight:700;cursor:pointer}
 #print-dialog .pivot[aria-pressed="true"]{background:#cfe6fb}
@@ -3762,6 +3769,25 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #image-grande button{position:absolute;top:10px;right:10px;width:48px;height:48px;border:2px solid #fff;border-radius:50%;background:#d33;color:#fff;font:800 30px/1 Arial;cursor:pointer}
 .bloc-head .plein-bloc{min-height:44px;padding:6px 12px;border:1px solid #77b5d9;border-radius:10px;background:#fff;color:#24577b;font-weight:700;white-space:nowrap;cursor:pointer}
 .bloc-head .plein-bloc.on{background:#4a90c3;color:#fff}
+.bloc-head .minuteur-btn{min-width:48px;min-height:44px;border:1px solid #77b5d9;border-radius:10px;background:#fff;font-size:22px;cursor:pointer}
+#minuteur{position:fixed;z-index:1500;width:var(--t,290px);background:#fff;border:2px solid #4a90c3;border-radius:16px;box-shadow:0 8px 30px #0004;overflow:hidden;user-select:none;-webkit-user-select:none}
+#minuteur[hidden]{display:none}
+#minuteur .mn-barre{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 12px;background:#e8f4fc;color:#24577b;font-weight:800;cursor:move;touch-action:none}
+#minuteur .rebours{height:auto;padding:8px 8px 22px;gap:6px}
+#minuteur .rb-cadran{flex:none;width:100%;height:calc(var(--t,290px)*.5);cursor:move;touch-action:none}
+#minuteur .mn-poignee{position:absolute;right:0;bottom:0;width:40px;height:40px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,#4a90c3 52% 58%,transparent 58% 68%,#4a90c3 68% 74%,transparent 74% 84%,#4a90c3 84% 90%,transparent 90%)}
+#minuteur.reduit{width:calc(var(--t,290px)*.55);background:none;border-color:transparent;box-shadow:none;overflow:visible}
+#minuteur.reduit .mn-barre,#minuteur.reduit .rb-message,#minuteur.reduit .rb-durees,#minuteur.reduit .rb-commandes{display:none}
+#minuteur.reduit .rebours{padding:0}
+#minuteur.reduit .rb-cadran{height:auto;aspect-ratio:1;border-radius:50%;filter:drop-shadow(0 3px 8px #0005)}
+#minuteur .rb-durees,#minuteur .rb-commandes{flex-wrap:nowrap}
+#minuteur .rb-durees button{min-width:0;flex:1;padding:0 2px;white-space:nowrap;font-size:12px}
+#minuteur button{min-width:40px;min-height:40px;padding:0 8px;border:1px solid #77b5d9;border-radius:10px;background:#fff;color:#24577b;font-weight:800;cursor:pointer;touch-action:manipulation}
+#minuteur .rb-ajout{display:flex;justify-content:center;gap:4px}
+#minuteur.reduit .rb-ajout{display:none}
+#minuteur button.rb-x{min-width:150px;white-space:nowrap;background:#fff1d5;font-size:16px}
+#minuteur button.on{background:#cfe6fb}
+#minuteur button.rb-go{background:#22a55a;border-color:#1b8a4a;color:#fff;padding:0 14px}
 .bloc.agrandi{position:fixed!important;left:0;right:0;top:0;width:auto!important;max-width:none!important;margin:0!important;border-radius:0;z-index:28;overflow:auto!important;overscroll-behavior:contain;background:#fff}
 .bloc.agrandi>.surface{margin-left:auto!important;margin-right:auto!important;max-width:100%}
 .bloc.agrandi>.resize-handle{display:none!important}
@@ -4285,6 +4311,58 @@ workspace.addEventListener('load',planifierAjustement,true);
 addEventListener('pointerdown',()=>doigtPose=true,true);
 for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>{doigtPose=false;if(agrandi?.b.kind==='outils')planifierAjustement()},true);
 
+/* ---------- Compte à rebours flottant, commun à tous les blocs ----------
+   placé dans #application (reste visible en plein écran), au-dessus du bloc agrandi */
+let minuteur=null;
+function placerMinuteur(x,y){
+  minuteur.style.left=Math.max(0,Math.min(x,innerWidth-minuteur.offsetWidth))+'px';
+  minuteur.style.top=Math.max(0,Math.min(y,innerHeight-minuteur.offsetHeight))+'px';
+}
+function basculerMinuteur(){
+  if(minuteur&&!minuteur.hidden){fermerMinuteur();return}
+  if(!minuteur){
+    minuteur=document.createElement('div');minuteur.id='minuteur';minuteur.setAttribute('role','group');minuteur.setAttribute('aria-label','Compte à rebours');
+    minuteur.innerHTML='<div class="mn-barre"><span>✥ Compte à rebours</span><button type="button" class="mn-fermer" aria-label="Fermer" title="Fermer">✕</button></div>';
+    $('application').append(minuteur);monterRebours(minuteur,null,{});
+    minuteur.querySelector('.mn-fermer').onclick=fermerMinuteur;
+    const barre=minuteur.querySelector('.mn-barre');let prise=null;
+    barre.onpointerdown=e=>{if(e.target.closest('button'))return;e.preventDefault();const r=minuteur.getBoundingClientRect();prise=[e.clientX-r.left,e.clientY-r.top];try{barre.setPointerCapture(e.pointerId)}catch{}};
+    barre.onpointermove=e=>{if(prise)placerMinuteur(e.clientX-prise[0],e.clientY-prise[1])};
+    barre.onpointerup=barre.onpointercancel=()=>prise=null;
+    /* taille : la poignée du coin ; le cercle seul en est une proportion */
+    let taille=290;
+    const dimensionner=t=>{taille=Math.max(270,Math.min(t,800,innerWidth*.96,(innerHeight-250)/.5));minuteur.style.setProperty('--t',taille+'px')};
+    const poignee=document.createElement('div');poignee.className='mn-poignee';poignee.title='Redimensionner';minuteur.append(poignee);
+    let debut=null;
+    poignee.onpointerdown=e=>{e.preventDefault();debut=[e.clientX,e.clientY,taille,minuteur.classList.contains('reduit')?.55:1];try{poignee.setPointerCapture(e.pointerId)}catch{}};
+    poignee.onpointermove=e=>{if(!debut)return;const [x,y,t,k]=debut,dx=e.clientX-x,dy=e.clientY-y;dimensionner(t+(Math.abs(dx)>Math.abs(dy)?dx:dy)/k);placerMinuteur(minuteur.offsetLeft,minuteur.offsetTop)};
+    poignee.onpointerup=poignee.onpointercancel=()=>debut=null;
+    /* le cercle : on le tire pour déplacer, on le touche pour mettre en pause */
+    const cadran=minuteur.querySelector('.rb-cadran');let tenu=null;
+    cadran.onpointerdown=e=>{e.preventDefault();const r=minuteur.getBoundingClientRect();tenu={x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,bouge:false};try{cadran.setPointerCapture(e.pointerId)}catch{}};
+    cadran.onpointermove=e=>{if(!tenu)return;if(Math.hypot(e.clientX-tenu.x,e.clientY-tenu.y)>10)tenu.bouge=true;if(tenu.bouge)placerMinuteur(e.clientX-tenu.dx,e.clientY-tenu.dy)};
+    cadran.onpointerup=()=>{if(tenu&&!tenu.bouge&&minuteur.classList.contains('reduit'))minuteur.querySelector('.rb-go').click();tenu=null};
+    cadran.onpointercancel=()=>tenu=null;
+    /* décompte lancé : il ne reste que le cercle, centré au même endroit */
+    const rebours=minuteur.querySelector('.rebours');
+    new MutationObserver(()=>{const marche=rebours.classList.contains('marche');
+      if(marche===minuteur.classList.contains('reduit'))return;
+      const milieu=minuteur.offsetLeft+minuteur.offsetWidth/2;
+      minuteur.classList.toggle('reduit',marche);
+      cadran.title=marche?'Toucher pour mettre en pause':'';
+      if(!minuteur.hidden)placerMinuteur(milieu-minuteur.offsetWidth/2,minuteur.offsetTop);
+    }).observe(rebours,{attributes:true,attributeFilter:['class']});
+    dimensionner(taille);
+    placerMinuteur(innerWidth-minuteur.offsetWidth-70,90);
+  }else{minuteur.hidden=false;placerMinuteur(minuteur.offsetLeft,minuteur.offsetTop)}
+}
+/* fermer met en pause : pas de sonnerie venant d'une fenêtre invisible */
+function fermerMinuteur(){
+  if(minuteur.querySelector('.rebours.marche'))minuteur.querySelector('.rb-go').click();
+  minuteur.hidden=true;
+}
+addEventListener('resize',()=>{if(minuteur&&!minuteur.hidden)placerMinuteur(minuteur.offsetLeft,minuteur.offsetTop)});
+
 /* ---------- Blocs ---------- */
 function fillHeight(b){const sec=sectionOf(b);if(!sec)return;const head=sec.querySelector('.bloc-head').offsetHeight;
  const free=document.querySelector('.bottom').getBoundingClientRect().top-workspace.getBoundingClientRect().top;
@@ -4294,6 +4372,8 @@ function renderBlock(b){const section=document.createElement('section');section.
  if(b.kind!=='outils'&&!(b.kind==='lecture'&&b._neuf))toggle.click();
  const plein=document.createElement('button');plein.type='button';plein.className='plein-bloc';plein.textContent='⛶ Plein écran';plein.title='Afficher ce bloc sur tout l’écran';
  toggle.after(plein);plein.onclick=()=>agrandi?.section===section?quitterAgrandi():(window.eniPleinFrame?(window.eniPleinFrame(true),requestAnimationFrame(()=>requestAnimationFrame(()=>agrandirBloc(b,section)))):agrandirBloc(b,section));
+ const chrono=document.createElement('button');chrono.type='button';chrono.className='minuteur-btn';chrono.textContent='⏱️';chrono.title='Compte à rebours flottant';chrono.setAttribute('aria-label',chrono.title);
+ plein.after(chrono);chrono.onclick=basculerMinuteur;
  const surface=section.querySelector('.surface');if(b.height>0){surface.style.height=Math.max(170,b.height)+'px';if(b.kind!=='lecture'||b.autoHeight===false)surface.style.setProperty('--hmin',surface.style.height)}
  const grip=section.querySelector('.resize-handle');let drag=null;
  const resize=(w,h)=>{
@@ -5146,39 +5226,93 @@ const NUMERATION_HTML="<!DOCTYPE html>\n\n<html lang=\"fr\"><head><meta content=
 function monterNumeration(zone,b,pa){monterCadre(zone,b,pa,'Cartes de numération',NUMERATION_HTML,'numeration')}
 function monterPose(zone,b,pa){monterCadre(zone,b,pa,'Calcul posé',POSE_HTML,'pose')}
 function monterFractions(zone,b,pa){monterCadre(zone,b,pa,'Fractions',FRACTIONS_HTML,'fractions')}
-const OUTILS=[{id:'fractions',nom:'Fractions',monter:monterFractions,haut:560},{id:'pose',nom:'Calcul posé',monter:monterPose,haut:520},{id:'rebours',nom:'Compte à rebours',monter:monterRebours},{id:'horloge',nom:'Horloge',monter:monterHorloge},{id:'euros',nom:'Banque des euros',monter:monterEuros,haut:480},{id:'blocs',nom:'Blocs de numération',monter:monterBlocs,haut:480},{id:'bulles',nom:'Suites',monter:monterBulles,haut:420},{id:'des',nom:'Dés',monter:monterDes,haut:400},{id:'calculs',nom:'Doubles, moitiés, triples, tiers',monter:monterCalculs,haut:420},{id:'cartes',nom:'Cartes nombres',monter:monterCartes,haut:420},{id:'numeration',nom:'Cartes de numération',monter:monterNumeration,haut:560},{id:'boulier',nom:'Boulier',monter:monterBoulier,haut:530},{id:'cent',nom:'Compléments à 100',monter:monterCent,haut:440},{id:'collections',nom:'Collections',monter:monterCollections,haut:480},{id:'denombrer',nom:'Dénombrer une collection',monter:monterDenombrer,haut:500},{id:'cible',nom:'Cible',monter:monterCible,haut:520},{id:'dizaines',nom:'Ajouter et soustraire des dizaines',monter:monterDizaines,haut:440},{id:'compteur',nom:'Compteur',monter:monterCompteur,haut:440},{id:'tableau',nom:'Tableau des nombres',monter:monterTableau,haut:450},{id:'lire',nom:'Lire les nombres',monter:monterLire,haut:520},{id:'comparer',nom:'Comparer des nombres',monter:monterComparer,haut:520},{id:'ranger',nom:'Ranger des nombres',monter:monterRanger,haut:520},{id:'encadrer',nom:'Encadrer des nombres',monter:monterEncadrer,haut:560},{id:'doubles',nom:'Doubles difficiles',monter:monterDoubles,haut:380},{id:'pyramides',nom:'Pyramides',monter:monterPyramide,haut:380}];
+/* ---------- Structures langagières (version allégée de l'application) ---------- */
+const STRUCTURES=[["Fais pas","Ne fais pas",[["Fais pas des bêtises !","Ne fais pas de bêtises !"],["Fais pas ça !","Ne fais pas ça !"],["Fais pas trop le malin !","Ne fais pas trop le malin !"],["Fais pas mal aux autres !","Ne fais pas mal aux autres !"],["Fais pas ta tête de vilain !","Ne fais pas ta tête de vilain !"],["Fais pas trop de bruit.","Ne fais pas trop de bruit."]]],["yallé","allé",[["Je suis déjà yallé en Espagne.","Je suis déjà allé en Espagne."],["Je vais yallé aux toilettes.","Je vais aller aux toilettes."],["Elle va yallé au Maroc.","Elle va aller au Maroc."],["Le directeur est  yallé à une réunion.","Le directeur est allé à une réunion."],["Je peux yallé jouer avec mes copains?","Je peux aller jouer avec mes copains?"],["On va yallé en Angleterre.","On va aller en Angleterre."],["Tu es déjà yallé à Aqualand?","Tu es déjà allé à Aqualand?"]]],["c’est qui","qui est",[["Je sais c’est qui ton frère.","Je sais qui est ton frère."],["Je sais c’est qui le gagnant.","Je sais qui est le gagnant."],["Je sais c’est qui le remplaçant.","Je sais qui est le remplaçant."],["Je sais c’est qui le nouvel élève.","Je sais qui est le nouvel élève."],["Je sais c’est qui qui va venir nous voir.","Je sais qui c'est qui va venir nous voir."],["Tu sais c'est qui ce garçon?","Tu sais qui est ce garçon?"]]],["c’est quand","quand est",[["Tu sais c’est quand la récré ?","Tu sais quand c'est la récré ?"],["Tu sais c’est quand mon anniversaire ?","Tu sais quand c'est mon anniversaire ?"],["c’est quand qu’on mange ?","Quand est-ce qu’on mange ?"],["Je veux savoir c’est quand qu’on arrive ?","Je veux savoir quand est-ce qu’on arrive ?"],["Je sais c’est quand les vacances","Je sais quand c'est les vacances"]]],["C’est qui qui","Qui est-ce qui",[["C’est qui qui a dit ça?","Qui est-ce qui a dit ça?"],["C’est qui qui aime les frites?","Qui est-ce qui aime les frites?"],["C’est qui qui arrive?","Qui est-ce qui arrive?"],["C’est qui qui va à la piscine ?","Qui est-ce qui va à la piscine ?"],["C’est qui qui a perdu son crayon?","Qui est-ce qui a perdu son crayon?"],["C’est qui qui veut des pâtes?","Qui est-ce qui veut des pâtes?"],["C’est qui qui vient avec moi?","Qui est-ce qui vient avec moi?"],["C’est qui qui arrive ce soir?","Qui est-ce qui arrive ce soir ?"]]],["où qu’il est","où est-il",[["C’est où qu’il est parti?","Où est-il parti?"],["C’est où qu’il est allé?","Où est-il allé?"],["C’est où qu’il est blessé?","Où est-il blessé?"],["C’est où qu’il est tombé?","Où est-il tombé?"],["C’est où qu’elle est abimée?","Où est-elle abimée?"],["C’est où qu’on va?","Où est-ce qu’on va ?"],["C’est où qu’on mange?","Où est-ce qu’on mange ?"]]],["à le","au",[["Je vais à le rugby.","Je vais au rugby."],["Je vais à le magasin.","Je vais au magasin."],["Je vais à le sport.","Je vais au sport."],["Je vais à le collège.","Je vais au collège."],["Je vais à le ski.","Je vais au ski."],["Je vais à le rugby.","Je vais au rugby."],["Je vais à le stade.","Je vais au stade."]]],["elle qui","celle qui",[["C’est elle qui a un chapeau.","C’est celle qui a un chapeau."],["C’est elle qui avait perdu","C’est celle qui avait perdu"],["C’est elle qui était en retard.","C’est celle qui était en retard."],["C’est elle qui avait des chaussures noires.","C’est celle qui avait des chaussures noires."],["C’est elle qui était en cm1.","C’est celle qui était en cm1."]]],["qu’est ce","ce",[["C’est qu’est ce qu’on a dit !","C’est ce qu’on a dit !"],["C’est qu’est ce qu’on a fait !","C’est ce qu’on a fait !"],["C’est qu’est ce qu’on a entendu !","C’est ce qu’on a entendu !"],["Je vous promet que c’est qu’est ce qu’on a vu !","Je vous promets que c’est ce qu’on a vu !"],["Le maitre croit que c’est qu’est ce qu’on pense !","Le maitre croit que c’est ce qu’on pense !"]]],["que je m’ai","qui me suis",[["C’est moi que je m’ai trompé.","C’est moi qui me suis trompé."],["C’est moi que je m’ai perdu.","C’est moi qui me suis perdu."],["C’est moi que je m’ai souvenu.","C’est moi qui me suis souvenu."],["C’est moi que je m’ai dépéché.","C’est moi qui me suis dépêché."],["C’est moi que je m’ai endormi.","C’est moi qui me suis endormi."],["C’est moi que je m’ai vengé.","C’est moi qui me suis vengé."],["C’est moi que je m’ai arrêté.","C’est moi qui me suis  arrêté."]]],["qui va","qui vais",[["C’est moi qui va chanter.","C’est moi qui vais chanter."],["C’est moi qui va aller.","C’est moi qui vais aller."],["C’est moi qui va dormir.","C’est moi qui vais dormir."],["C’est moi qui va sortir.","C’est moi qui vais sortir."],["C’est moi qui va y arriver.","C’est moi qui vais y arriver."],["C’est moi qui va à la piscine.","C’est moi qui vais à la piscine."],["C’est moi qui va faire les courses.","C’est moi qui vais faire les courses."],["C’est moi qui va préparer le repas.","C’est moi qui vais préparer le repas."]]],["que je vais","qui vais",[["C’est moi que je vais tout manger","C’est moi qui vais tout manger"],["C’est moi que je vais arriver le premier","C’est moi qui vais arriver le premier"],["C’est moi que je vais tout raconter","C’est moi qui vais tout raconter"],["C’est moi que je vais arriver premier à la course.","C’est moi qui vais arriver premier à la course."],["C’est moi que je vais te dire une blague.","C’est moi qui vais te dire une blague."]]],["qui a","qui ai",[["C’est moi qui a ton stylo.","C’est moi qui ai ton stylo."],["C’est moi qui a tes chaussures.","C’est moi qui ai tes chaussures."],["C’est moi qui a gagné.","C’est moi qui ai gagné."],["C’est moi qui a trouvé.","C’est moi qui ai trouvé."],["C’est moi qui a menti.","C’est moi qui ai menti."]]],["que j’ai","qui ai",[["C’est moi que j’ai ton stylo.","C’est moi qui ai ton stylo."],["C’est moi que j’ai perdu.","C’est moi qui ai perdu."],["C’est moi que j’ai réussi.","C’est moi qui ai réussi."],["C’est moi que j’ai un chien.","C’est moi qui ai un chien."],["C’est moi que j’ai déjà joué.","C’est moi qui ai déjà joué."],["C’est moi que j’ai un vélo rouge.","C’est moi qui ai un vélo rouge."],["C’est moi que j’ai froid.","C’est moi qui ai froid."],["C’est moi que j’ai des bonbons.","C’est moi qui ai des bonbons."],["C’est moi que j’ai deux soeurs.","C’est moi qui ai deux soeurs."]]],["qu’on a","qui avons",[["C’est nous qu’on a gagné.","C’est nous qui avons gagné."],["C’est nous qu’on a des bonbons","C’est nous qui avons des bonbons"],["C’est nous qu’on a le ballon.","C’est nous qui avons le ballon."],["Il croit que c’est nous qu’on a pris son gouter.","Il croit que c’est nous qui avons pris son gouter."],["Elle a dit que c’est nous qu’on a cassé son jouet.","Elle a dit que c’est nous qui avons cassé son jouet."]]],["C’est quand qu’","Quand est-ce qu’",[["C’est quand qu’on chante?","Quand est-ce qu’on chante?"],["C’est quand qu’on part?","Quand est-ce qu’on part?"],["C’est quand qu’elle arrête?","Quand est-ce qu’elle arrête?"],["C’est quand que tu  viens?","Quand est-ce que tu  viens?"],["C’est quand qu’on va faire sport?","Quand est-ce qu’on va faire sport?"],["C’est quand qu’on mange?","Quand est-ce qu’on mange?"],["C’est quand qu’on va en récré?","Quand est-ce qu’on va en récré?"]]],["jusqu’a qu’on","jusqu’à ce qu’on",[["On essaye jusqu’a qu’on arrive.","On essaye jusqu’à ce qu’on arrive."],["On court jusqu’a qu’on soit fatigués.","On court jusqu’à ce qu’on soit fatigués."],["On essaye jusqu’a qu’on arrive.","On essaye jusqu’à ce qu’on arrive."],["On compte jusqu’a qu’on arrive à 1000.","On compte jusqu’à ce qu’on arrive à 1000."],["On joue jusqu’a qu’on s’endorme..","On joue jusqu’à ce qu’on s’endorme.."]]],["C’est quoi qui y’a","Qu’est-ce qu’il y a",[["C’est quoi qui y’a derrière ?","Qu’est-ce qu’il y a derrière ?"],["C’est quoi qui y’a dessus ?","Qu’est-ce qu’il y a dessus ?"],["C’est quoi qui y’a maintenant ?","Qu’est-ce qu’il y a maintenant ?"],["C’est quoi qui est caché dans cette boite ?","Qu’est-ce qui est caché dans cette boite ?"],["C’est quoi qui y’a sous mon chapeau ?","Qu’est-ce qu’il y a sous mon chapeau ?"]]],["c’est","que",[["On dirait c’est l ‘été.","On dirait que c'est l ‘été."],["On dirait c’est mon père.","On dirait que c'est mon père."],["On dirait c’est ça va être dur !","On dirait que ça va être dur !"],["On dirait c’est le directeur .","On dirait que c'est le directeur ."],["On dirait c’est encore le matin.","On dirait que c'est encore le matin."]]],["Y’a","Il y a",[["Y’a mon frère devant la porte.","Il y a mon frère devant la porte."],["Y’a des bonbons dans ma poche.","Il y a des bonbons dans ma poche."],["Y’a mon voisin qui dort.","Il y a mon voisin qui dort."],["Y’a le maître qui dit n’importe quoi!","Il y a le maître qui dit n’importe quoi!"],["Y’a une guêpe dans la classe.","Il y a une guêpe dans la classe."]]],["à l’","en",[["Je vais à l’Australie.","Je vais en Australie."],["Je vais à l’Autriche.","Je vais en Autriche."],["Il voyage à l’Algérie.","Il voyage en Algérie."],["L’explorateur est parti à l’Antartctique.","L’explorateur est parti en Antarctique."],["Elle est partie à l’Amérique.","Elle est partie en Amérique."]]],["à moi","mon, ma, mes",[["C’est le sac à moi .","C’est mon sac ."],["C’est la règle à moi .","C’est ma règle ."],["C’est les affaires à moi .","C’est mes affaires."],["C’est le chat à moi .","C’est mon chat."],["Il a pris la gomme à moi.","Il a pris ma gomme."]]],["à nous","notre, nos",[["C’est le chien à nous.","C’est notre chien."],["C’est la trousse à nous.","C’est notre trousse ."],["C’est la maitresse à nous.","C’est notre maitresse."],["Je cherche les chaussettes à nous.","Je cherche nos chaussettes."],["Elle regarde les photos à nous.","Elle regarde nos photos."],["Il parle aux cousins à nous.","Il parle à nos cousins."]]],["que je fais","que je fasse",[["C’est obligé que je fais la lecture?","C’est obligé que je fasse la lecture?"],["C’est obligé que je fais mes devoirs?","C’est obligé que je fasse mes devoirs?"],["Il faut que je fais mon travail.","Il faut que je fasse mon travail."],["Il faut que je fais la sieste.","Il faut que je fasse la sieste."],["Il faut que je fais doucement.","Il faut que je fasse doucement."]]],["eux qui zont","eux qui ont",[["C’est eux qui zont un chat.","C’est eux qui ont un chat."],["C’est eux qui zont embêté Lana.","C’est eux qui ont embêté Lana."],["C’est eux qui zont mangé la pomme.","C’est eux qui ont mangé la pomme."],["C’est eux qui zont fini les premiers.","C’est eux qui ont fini les premiers ."],["C’est eux qui zont pris mon goûter!","C’est eux qui ont pris mon goûter!"]]],["que je vais","que j’aille",[["Il faut que je vais aux toilettes.","Il faut que j’aille aux toilettes."],["Il faut que je vais chez mamie.","Il faut que j’aille chez mamie."],["Il faut que je vais faire les courses.","Il faut que j’aille faire les courses."],["Je crois qu’il faut que je vais me doucher.","Je crois qu’il faut que j’aille me doucher."],["Maman me dit qu’il faut que je vais me coucher.","Maman me dit qu’il faut que j’aille me coucher."]]],["c’est où","où",[["Je sais c’est où qu’on mange !","Je sais où on mange !"],["Tu sais c’est où qu’on va ?","Tu sais où on va ?"],["Il sait c’est où qu’on doit chercher.","Il sait où on doit chercher ?"],["Le pirate sait c’est où que le trésor est caché.","Le pirate sait où le trésor est caché."],["Ma soeur sait c’est où que mon frère s’est caché.","Ma soeur sait où mon frère s’est caché."]]],["y va","va",[["On y va à la plage ?","On va à la plage ?"],["On y va se coucher ?","On va se coucher ?"],["On y va à la douche ?","On va à la douche ?"],["On y va en récréation ?","On va en récréation ?"],["On y va à la maison ?","On va à la maison ?"]]],["je serai","j’étais",[["Si je serai arrivé plus tôt…","Si j’étais arrivé plus tôt…"],["Si je serai plus vieux…","Si j’étais plus vieux…"],["Si je serai une princesse…","Si j’étais une princesse…"],["Si je serai grand, je ferai ce que je voudrais !","Si j’étais grand, je ferais ce que je voudrais !"],["Si je serai un oiseau, je volerai jusque’à la mer.","Si j’étais un oiseau, je volerais jusqu'à la mer."]]],["à eux","leur, leurs",[["C’est la chambre à eux.","C’est leur chambre."],["C’est la maitresse à eux.","C’est leur maitresse."],["C’est le ballon à eux.","C’est leur ballon ."],["C’est le frère à eux qui a dit une bêtise.","C’est leur frère qui a dit une bêtise."],["C’est la voisine à eux qui est tombée.","C’est leur voisine qui est tombée."]]],["c’est quoi","ce que c'est",[["Je sais c’est quoi dans ton sac !","Je sais ce qu’il y a dans ton sac !"],["Je sais c’est quoi ce truc !","Je sais ce que c'est ce truc !"],["Je sais c’est quoi ton problème !","Je sais ce que c'est ton problème !"],["Je sais c’est quoi qui fait ce bruit !","Je sais ce que c'est qui fait ce bruit !"],["Je sais c’est quoi qui t’embète !","Je sais ce qui t’embête !"],["Je sais c’est quoi dans le sachet !","Je sais ce que c'est dans le sachet !"]]],["j’aurais","j’avais",[["Si j’aurais dormi, je serais moins fatigué","Si j’avais dormi, je serais moins fatigué"],["Si j’aurais des bonbons, je t’en donnerais .","Si j’avais des bonbons, je t’en donnerais ."],["Si j’aurais un frère, ce serait bien !","Si j’avais un frère, ce serait bien !"],["Si j’aurais su, je ne serais pas venu.","Si j’avais su, je ne serais pas venu."],["Si j’aurais un vélo, j’arriverais plus vite !","Si j’avais un vélo, j’arriverais plus vite !"]]],["des fois","parfois",[["Je vais des fois à la cantine.","Je vais parfois à la cantine."],["Je vais des fois à la piscine.","Je vais parfois à la piscine."],["Nous allons des fois au ski.","Nous allons parfois au ski."],["Tu vas des fois voir ta grand-mère.","Tu vas parfois voir ta grand-mère."],["Elle va des fois faire un footing.","Elle va parfois faire un footing."]]]];
+function monterStructures(zone,b,pa){
+  const el=document.createElement('div');el.className='structures';
+  el.innerHTML='<select class="st-choix" aria-label="Structure à travailler"></select><button type="button" class="st-scene"><span class="st-faux"></span><span class="st-juste"></span></button><span class="st-compteur"></span>';
+  const q=c=>el.querySelector(c),liste=q('.st-choix');
+  STRUCTURES.forEach(([faux,juste],i)=>liste.add(new Option((i+1)+'. '+faux+' → '+juste,i)));
+  pa.structure=STRUCTURES[pa.structure]?pa.structure:0;pa.phrase=pa.phrase||0;
+  const phrases=()=>STRUCTURES[pa.structure][2];
+  const afficher=()=>{
+    const [faux,juste]=phrases()[pa.phrase];
+    liste.value=pa.structure;
+    q('.st-faux').textContent=faux;q('.st-juste').textContent=pa.corrige?'✓ '+juste:'';
+    el.classList.toggle('corrige',!!pa.corrige);
+    q('.st-compteur').textContent=(pa.phrase+1)+' / '+phrases().length};
+  const avancer=()=>{if(!pa.corrige)pa.corrige=true;else{pa.phrase=(pa.phrase+1)%phrases().length;pa.corrige=false}afficher()};
+  liste.onchange=()=>{pa.structure=+liste.value;pa.phrase=0;pa.corrige=false;afficher()};
+  q('.st-scene').onclick=avancer;
+  zone.append(el);afficher();
+}
+/* ---------- Virelangues (version allégée de l'application) ---------- */
+const VIRELANGUES=[["Rythme crescendo",["Des poches plates, des plates poches.","Fratrie paternelle , patrie fraternelle","Panier piano, panier piano","Belle prune, pelle brune. Belle pelle, brune prune","Des blancs pains, des bancs peints"]],["Tournures traditionnelles",["« Tatie, ton thé t'a-t-il ôté ta toux tenace? » dit la tortue de Tahiti au tatou de Tombouctou.","Ta Cathy t'a quitté. C'est ta Cathy qui t'a quitté. T'as qu'à tout quitter.","Je veux et j'exige d'exquises excuses.","Un chasseur sachant chasser sait chasser sans son chien de chasse.","Je cherche Serge. Suis-je chez ce cher Serge ?","Lulu lit la lettre lue à Lili et Lola alla à Lille où Lala lie le lilas.","Didon dina dit-on du dos dodu de dix dodus dindons.","Juste juge jugez Gilles jeune et jaloux.","Si six scies scient six cigares, six cents six scies scient six cents six cigares","La cavale au Valaque avala l'eau du lac et l'eau du lac lava la cavale au Valaque.","Ciel! Si ceci se sait, ces soins sont sans succès.","Je cherche ces chiots chez Sancho. Je cherche ces chats chez Sacha. Je cherche ces seize cent seize chaises chez Sanchez.","Papa peint dans les bois, papa boit dans les pins, papa peint et boit dans les pins, papa boit et peint dans les bois.","Pour qui sont ces serpents qui sifflent sur vos têtes ?","Étant sorti sans parapluie, il m'eût plus plu qu'il plût plus tôt."]],["Une seule respiration",["Gros gras grand grain d'orge quand te dégros gras grand grain d'orgeras-tu ? Je me dégros gras grand grain d'orgerai, quand tous les gros gras grands grains d'orge se seront dégros gras grands grains d'orgés.","Petit pot de beurre, quand te dépetit pot de beurreriseras-tu ? Je me dépetit pot de beurreriserai quand tous les petits pots de beurre se dépetit pot de beurreriseront. Or comme tous les petits pots de beurre ne se dépetit pot de beurreriseront jamais, petit pot de beurre ne se dépetit pot de beurrerisera jamais.","C'est l'évadé du Nevada qui dévalait dans la vallée, dans la vallée du Nevada, qu'il dévalait pour s'évader, sur un vilain vélo volé, qu'il a volé dans une villa, et le valet qui fut volé vit l'évadé du Nevada qui dévalait dans la vallée, dans la vallée du Nevada, qu'il dévalait pour s'évader sur un vilain vélo volé."]],["Petites fantaisies",["Délimitera-t-il la démilitarisation en deux mille dix à dix mille milles ?","Tâche de tracer la tranchée et traverse sans te trancher la trachée.","Ma poule est décroupionnée, me la recroupionneriez-vous bien ?","Ah qu'il est beau, le débit de lait. Ah qu'il est laid, le débit de l'eau. Débit de lait si beau, débit de l'eau si laid. S'il est un débit beau, c'est bien le beau débit de lait.","Cache le machin truc muche de chose machin chouette et celui de truc machin chose.","Ces cent six sachets - sachez cela - si chers qu'Alix à Nice exprès tout en le sachant, chez Chasachax choisit, sont si chers chaque, si cher ! qu'ils charment peu !","Donnez-lui à minuit huit fruits cuits et si ces huit fruits cuits lui nuisent, donnez-lui huit fruits crus.","Je suis extraordinairement exaspérée, vous cherchez à vous excuser, malgré vos explications exposées, vous êtes sans excuses.","Trois petites truites cuites, trois petites truites crues.","Lise et José, lisons ensemble et sans hésiter les usages des honnêtes indigènes de Zanzibar.","Mille millions de merveilleux musiciens murmurent des mélodies multiples et mirifiques.","Ces Basques se passent ce casque et ce masque jusqu'à ce que ce masque et ce casque se cassent.","Un trombinoscope des stridents trompettistes stressés sur le Stromboli, ou un stroboscope des trente-trois trombonistes stratégistes de Stravinski sur le Styx.","Un comte comptant ses comptes, content de son comté, raconte le conte d'un comte mécontent de ses comptes en mangeant son comté."]]];
+function monterVirelangues(zone,b,pa){
+  const el=document.createElement('div');el.className='structures virelangues';
+  el.innerHTML='<select class="st-choix" aria-label="Catégorie de virelangues"></select><button type="button" class="st-scene"><span class="vl-texte"></span></button><span class="st-compteur"></span>';
+  const q=c=>el.querySelector(c),liste=q('.st-choix'),scene=q('.st-scene'),texte=q('.vl-texte');
+  VIRELANGUES.forEach(([titre],i)=>liste.add(new Option(titre,i)));
+  pa.categorie=VIRELANGUES[pa.categorie]?pa.categorie:0;pa.phrase=pa.phrase||0;
+  const phrases=()=>VIRELANGUES[pa.categorie][1];
+  /* le plus grand caractère qui tient dans la carte */
+  const ajuster=()=>{if(!scene.clientHeight)return;
+    let n=Math.max(16,Math.min(80,scene.clientWidth*.09));texte.style.fontSize=n+'px';
+    while(n>14&&scene.scrollHeight>scene.clientHeight+1){n*=.93;texte.style.fontSize=n+'px'}};
+  const afficher=()=>{
+    liste.value=pa.categorie;texte.textContent=pa.visible?phrases()[pa.phrase]:'?';
+    if(!pa.visible&&VIRELANGUES[pa.categorie][0]==='Rythme crescendo')texte.textContent='À répéter plusieurs fois sur un rythme crescendo\n?';
+    texte.style.whiteSpace='pre-line';
+    scene.setAttribute('aria-label',pa.visible?phrases()[pa.phrase]:'Découvrir le virelangue');
+    q('.st-compteur').textContent=(pa.phrase+1)+' / '+phrases().length;ajuster()};
+  liste.onchange=()=>{pa.categorie=+liste.value;pa.phrase=0;pa.visible=false;afficher()};
+  scene.onclick=()=>{if(!pa.visible)pa.visible=true;else{pa.phrase=(pa.phrase+1)%phrases().length;pa.visible=false}afficher()};
+  zone.append(el);afficher();new ResizeObserver(ajuster).observe(scene);
+}
+const OUTILS=[{id:'fractions',nom:'Numération - fractions',monter:monterFractions,haut:560},{id:'pose',nom:'Calcul posé - opérations',monter:monterPose,haut:520},{id:'horloge',nom:'Grandeurs et mesures - horloge',monter:monterHorloge},{id:'euros',nom:'Grandeurs et mesures - banque des euros',monter:monterEuros,haut:480},{id:'blocs',nom:'Numération - blocs de numération',monter:monterBlocs,haut:480},{id:'bulles',nom:'Numération - suites',monter:monterBulles,haut:420},{id:'des',nom:'Calcul mental - dés',monter:monterDes,haut:400},{id:'calculs',nom:'Calcul mental - doubles, moitiés, triples, tiers',monter:monterCalculs,haut:420},{id:'cartes',nom:'Numération - cartes nombres',monter:monterCartes,haut:420},{id:'numeration',nom:'Numération - cartes',monter:monterNumeration,haut:560},{id:'boulier',nom:'Numération - boulier',monter:monterBoulier,haut:530},{id:'cent',nom:'Calcul mental - compléments à 100',monter:monterCent,haut:440},{id:'collections',nom:'Numération - collections',monter:monterCollections,haut:480},{id:'denombrer',nom:'Numération - dénombrer une collection',monter:monterDenombrer,haut:500},{id:'cible',nom:'Calcul mental - cible',monter:monterCible,haut:520},{id:'dizaines',nom:'Calcul mental - ajouter et soustraire des dizaines',monter:monterDizaines,haut:440},{id:'compteur',nom:'Numération - compteur',monter:monterCompteur,haut:440},{id:'tableau',nom:'Numération - tableau des nombres',monter:monterTableau,haut:450},{id:'lire',nom:'Numération - lire les nombres',monter:monterLire,haut:520},{id:'comparer',nom:'Numération - comparer des nombres',monter:monterComparer,haut:520},{id:'ranger',nom:'Numération - ranger des nombres',monter:monterRanger,haut:520},{id:'encadrer',nom:'Numération - encadrer des nombres',monter:monterEncadrer,haut:560},{id:'doubles',nom:'Calcul mental - doubles difficiles',monter:monterDoubles,haut:380},{id:'pyramides',nom:'Calcul mental - pyramides',monter:monterPyramide,haut:380},{id:'structures',nom:'Vocabulaire - structures langagières',monter:monterStructures,haut:420},{id:'virelangues',nom:'Vocabulaire - virelangues',monter:monterVirelangues,haut:420}];
 const vuesOutils=new WeakMap(); /* garde un outil en marche quand le bloc est redessiné */
 function monterRebours(zone,b,pa){
   const R=44,TOUR=2*Math.PI*R,el=document.createElement('div');el.className='rebours';
   el.innerHTML=`<div class="rb-cadran"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rb-fond" cx="50" cy="50" r="${R}"/><circle class="rb-arc" cx="50" cy="50" r="${R}" transform="rotate(-90 50 50)" stroke-dasharray="${TOUR}"/><text class="rb-fusee" x="50" y="44">🚀</text><text class="rb-temps" x="50" y="70"></text></svg></div>
   <div class="rb-message" role="status"></div>
   <div class="rb-durees">${[1,2,3,5,10].map(m=>`<button type="button" data-s="${m*60}">${m} min</button>`).join('')}</div>
+  <div class="rb-ajout"><button type="button" class="rb-x-moins" aria-label="Moins de secondes à ajouter">◀</button><button type="button" class="rb-x"></button><button type="button" class="rb-x-plus" aria-label="Plus de secondes à ajouter">▶</button></div>
   <div class="rb-commandes"><button type="button" class="rb-moins" aria-label="Moins de temps">−</button><button type="button" class="rb-go"></button><button type="button" class="rb-plus" aria-label="Plus de temps">+</button><button type="button" class="rb-zero" aria-label="Recommencer" title="Recommencer">↺</button><button type="button" class="rb-son" aria-label="Son"></button></div>`;
   const q=c=>el.querySelector(c),arc=q('.rb-arc');
   pa.duree=pa.duree||180;
-  let reste=pa.duree*1000,fin=0,horloge=0,audio=null;
+  let reste=pa.duree*1000,total=reste,entame=false,fin=0,horloge=0,audio=null;
   const afficher=()=>{
-    const sec=Math.ceil(reste/1000),part=reste/(pa.duree*1000),fini=reste<=0;
+    const sec=Math.ceil(reste/1000),part=reste/total,fini=reste<=0;
     q('.rb-temps').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
     arc.style.strokeDashoffset=TOUR*(1-part);arc.style.stroke=part>.5?'#22a55a':part>.2?'#f08c1a':'#e03131';
     q('.rb-go').textContent=horloge?'⏸ Pause':fini?'↺ Encore':'▶ Partez';
     q('.rb-son').textContent=pa.muet?'🔕':'🔔';
-    q('.rb-message').textContent=fini?'🎉 C’est fini ! 🎉':!horloge?(reste<pa.duree*1000?'En pause':'Prêts ?'):sec<=10?'Décollage imminent…':part<=.2?'Vite, on termine !':part<=.5?'Plus que la moitié !':'C’est parti !';
+    q('.rb-message').textContent=fini?'🎉 C’est fini ! 🎉':!horloge?(entame||reste<total?'En pause':'Prêts ?'):sec<=10?'Décollage imminent…':part<=.2?'Vite, on termine !':part<=.5?'Plus que la moitié !':'C’est parti !';
     el.classList.toggle('marche',!!horloge);el.classList.toggle('urgent',!!horloge&&sec<=10);el.classList.toggle('fini',fini);
     el.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',+x.dataset.s===pa.duree));
   };
   const arreter=()=>{clearInterval(horloge);horloge=0};
   const sonner=()=>{if(pa.muet||!audio)return;[523,659,784,1047,784,1047].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.18;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.36)})};
   const battre=()=>{if(!el.isConnected){reste=Math.max(0,fin-Date.now());arreter();return}reste=Math.max(0,fin-Date.now());if(!reste){arreter();sonner()}afficher()};
-  const regler=d=>{arreter();pa.duree=Math.max(10,Math.min(3600,d));reste=pa.duree*1000;afficher()};
+  const regler=d=>{arreter();pa.duree=Math.max(10,Math.min(3600,d));reste=total=pa.duree*1000;entame=false;afficher()};
   q('.rb-go').onclick=()=>{
     if(horloge){reste=Math.max(0,fin-Date.now());arreter()}
-    else{if(reste<=0)reste=pa.duree*1000;
+    else{if(reste<=0)reste=total=pa.duree*1000;
       /* le son doit être débloqué par un toucher (iPad, iPhone) */
       try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
-      fin=Date.now()+reste;horloge=setInterval(battre,100)}
+      entame=true;fin=Date.now()+reste;horloge=setInterval(battre,100)}
     afficher()};
   el.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>regler(+x.dataset.s));
+  /* ajoute du temps au décompte en cours, sans changer la durée choisie */
+  /* x se choisit de 5 en 5 secondes ; le bouton du milieu l'ajoute */
+  const choisir=d=>{pa.ajout=Math.max(5,Math.min(600,(pa.ajout||30)+d));q('.rb-x').textContent='Ajouter + '+pa.ajout+' s'};
+  choisir(0);q('.rb-x-moins').onclick=()=>choisir(-5);q('.rb-x-plus').onclick=()=>choisir(5);
+  q('.rb-x').onclick=()=>{
+    const ms=pa.ajout*1000;
+    if(horloge){fin+=ms;reste=fin-Date.now()}
+    else if(reste<=0){reste=total=ms;entame=true}
+    else reste+=ms;
+    total=Math.max(total,reste);afficher()};
   q('.rb-moins').onclick=()=>regler(pa.duree-(pa.duree>60?60:10));
   q('.rb-plus').onclick=()=>regler(pa.duree+(pa.duree>=60?60:10));
   q('.rb-zero').onclick=()=>regler(pa.duree);
@@ -5291,7 +5425,7 @@ function monterBulles(zone,b,pa){
 }
 /* ---------- Lien vers l'application complète de chaque outil ----------
    LIENS : adresses fixées dans le fichier. */
-const LIENS={numeration:'https://cartesnumerationsuperposables.zj76yds8zw.workers.dev',fractions:'https://fractions.zj76yds8zw.workers.dev',pose:'https://poseroperation.zj76yds8zw.workers.dev',encadrer:'https://encadrerdesnombres.zj76yds8zw.workers.dev',ranger:'https://rangerdesnombres.zj76yds8zw.workers.dev',comparer:'https://comparerdesnombres.zj76yds8zw.workers.dev',lire:'https://nombresenchiffres.zj76yds8zw.workers.dev',tableau:'https://tableaudesnombres.zj76yds8zw.workers.dev',compteur:'https://educajou.forge.apps.education.fr/compteur/?nombre=000',dizaines:'https://ajoutersoustrairedizaines.zj76yds8zw.workers.dev',cible:'https://lacible.zj76yds8zw.workers.dev',denombrer:'https://denombrercollection.zj76yds8zw.workers.dev',collections:'https://collections.zj76yds8zw.workers.dev',boulier:'https://bouliercomplements.zj76yds8zw.workers.dev',cent:'https://bouliercomplements.zj76yds8zw.workers.dev',cartes:'https://cartesnombres.zj76yds8zw.workers.dev',calculs:'https://doublestriplesetplus.zj76yds8zw.workers.dev',doubles:'https://doublesdifficiles.zj76yds8zw.workers.dev',pyramides:'https://pyramidescalcul.zj76yds8zw.workers.dev',des:'https://jeterdesdes.zj76yds8zw.workers.dev',rebours:'',horloge:'https://horloge.zj76yds8zw.workers.dev',euros:'https://monnaie.zj76yds8zw.workers.dev',blocs:'https://cdupaquets.zj76yds8zw.workers.dev',bulles:'https://bubullesnumeration.zj76yds8zw.workers.dev'};
+const LIENS={virelangues:'https://virelangues.zj76yds8zw.workers.dev',structures:'https://structureslangagieres.zj76yds8zw.workers.dev',numeration:'https://cartesnumerationsuperposables.zj76yds8zw.workers.dev',fractions:'https://fractions.zj76yds8zw.workers.dev',pose:'https://poseroperation.zj76yds8zw.workers.dev',encadrer:'https://encadrerdesnombres.zj76yds8zw.workers.dev',ranger:'https://rangerdesnombres.zj76yds8zw.workers.dev',comparer:'https://comparerdesnombres.zj76yds8zw.workers.dev',lire:'https://nombresenchiffres.zj76yds8zw.workers.dev',tableau:'https://tableaudesnombres.zj76yds8zw.workers.dev',compteur:'https://educajou.forge.apps.education.fr/compteur/?nombre=000',dizaines:'https://ajoutersoustrairedizaines.zj76yds8zw.workers.dev',cible:'https://lacible.zj76yds8zw.workers.dev',denombrer:'https://denombrercollection.zj76yds8zw.workers.dev',collections:'https://collections.zj76yds8zw.workers.dev',boulier:'https://bouliercomplements.zj76yds8zw.workers.dev',cent:'https://bouliercomplements.zj76yds8zw.workers.dev',cartes:'https://cartesnombres.zj76yds8zw.workers.dev',calculs:'https://doublestriplesetplus.zj76yds8zw.workers.dev',doubles:'https://doublesdifficiles.zj76yds8zw.workers.dev',pyramides:'https://pyramidescalcul.zj76yds8zw.workers.dev',des:'https://jeterdesdes.zj76yds8zw.workers.dev',rebours:'',horloge:'https://horloge.zj76yds8zw.workers.dev',euros:'https://monnaie.zj76yds8zw.workers.dev',blocs:'https://cdupaquets.zj76yds8zw.workers.dev',bulles:'https://bubullesnumeration.zj76yds8zw.workers.dev'};
 function barreLien(zone,pa){
   const barre=document.createElement('div');barre.className='partie-lien';
   barre._maj=()=>{const url=LIENS[pa.outil];barre.replaceChildren();zone.classList.toggle('a-lien',!!url);if(!url)return;
@@ -6091,6 +6225,7 @@ function attachOutils(b){
     const monter=()=>{contenu.replaceChildren();zone.classList.toggle('choisi',!!pa.outil);barre._maj();const vue=vuesOutils.get(pa);
       if(vue&&vue.outil===pa.outil){contenu.append(...vue.noeuds);return}
       OUTILS.find(o=>o.id===pa.outil)?.monter(contenu,b,pa);vuesOutils.set(pa,{outil:pa.outil,noeuds:[...contenu.children]})};
+    if(pa.outil&&!OUTILS.some(o=>o.id===pa.outil))pa.outil='';
     liste.value=pa.outil;liste.onchange=()=>{pa.outil=liste.value;
       /* les outils à manipuler ont besoin de place : le bloc s'agrandit au besoin */
       const haut=OUTILS.find(o=>o.id===pa.outil)?.haut;
