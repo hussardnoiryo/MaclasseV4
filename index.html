@@ -3849,6 +3849,7 @@ dialog.eni-dlg .eni-pied button.ok{background:#4a90c3;color:#fff;border-color:#4
 #plein-ecran,.commandes{display:none!important}
 #eni-menu button:active{background:#eaf5fb!important}
 .marque img{cursor:pointer}
+.eni-absent button{pointer-events:auto}
 </style></head><body><div id="application"><header class="entete">
 <nav aria-label="Outils" class="menu">
 <button aria-label="Nouveau bloc lignage" id="tool-lines" title="Bloc lignage (écrire au stylet)" class="selected" style="font-size:11px;font-weight:800;line-height:1.15;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px">✏️<span style="font-size:9px;font-weight:700">Lignes</span></button>
@@ -6479,7 +6480,7 @@ async function ouvrirJour(k,garde){
   const vus=new Set();for(const b of pretes){if(!b.id||vus.has(b.id))b.id=++max;vus.add(b.id)}
   E.setNext(max+1);
   for(const b of pretes){E.add(b);
-  if(b.fiche&&!b.pdf)ressources(b);else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
+  if(b.fiche&&!b.pdf&&!b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';const x=document.createElement('button');x.type='button';x.textContent='🗂️ Choisir un PDF dans les ressources';x.style.cssText='padding:12px 16px;font:inherit;font-weight:700;border:2px solid #77b5d9;border-radius:12px;background:#fff;color:#24577b;cursor:pointer';x.onclick=()=>ressources(b);m.append(x);s.append(m)}}else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
   if(pretes.length)E.pick(act&&pretes.some(b=>b.id===act)?act:pretes[0].id);
   workspace.scrollTop=top;
   vu=photo(k);dernier='';sale=false;pret=true;
