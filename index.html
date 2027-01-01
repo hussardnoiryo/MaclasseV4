@@ -3811,7 +3811,7 @@ dialog.eni-dlg .eni-pied button.ok{background:#4a90c3;color:#fff;border-color:#4
 .bloc,.bloc.is-image,.bloc.is-pdf{width:100%!important;max-width:100%!important;align-self:stretch!important;box-sizing:border-box}
 .bloc.is-image .surface,.bloc .surface{width:100%!important;max-width:100%!important}
 
-.eni-menu-fiches{position:absolute;inset:0;z-index:9;background:#fff;overflow:auto;padding:10px;box-sizing:border-box;color:#263238}
+.eni-menu-fiches{position:fixed;left:50%;top:max(8px,2.5dvh);transform:translateX(-50%);width:min(920px,97vw);max-height:95dvh;z-index:6500;background:#fff;overflow:auto;padding:10px;box-sizing:border-box;color:#263238;border:2px solid #77b5d9;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .eni-menu-fiches .emf-tete{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#24577b}.eni-menu-fiches .emf-tete b{flex:1;font-size:17px}
 .eni-menu-fiches .emf-tete button{padding:6px 10px;border:1px solid #77b5d9;border-radius:8px;background:#fff;color:#24577b;font:inherit;font-weight:700;cursor:pointer}
 .eni-menu-fiches input[type=search]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #77b5d9;border-radius:8px;margin-bottom:8px}
@@ -6479,7 +6479,7 @@ async function ouvrirJour(k,garde){
   const vus=new Set();for(const b of pretes){if(!b.id||vus.has(b.id))b.id=++max;vus.add(b.id)}
   E.setNext(max+1);
   for(const b of pretes){E.add(b);
-  if(b.fiche&&!b.pdf)menuFiches(b);else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
+  if(b.fiche&&!b.pdf)ressources(b);else if(b._absent){const s=$('surface-'+b.id);if(s){const m=document.createElement('div');m.className='eni-absent';m.textContent='📁 '+b._absent;s.append(m)}}}
   if(pretes.length)E.pick(act&&pretes.some(b=>b.id===act)?act:pretes[0].id);
   workspace.scrollTop=top;
   vu=photo(k);dernier='';sale=false;pret=true;
@@ -6592,13 +6592,14 @@ window.eniPdfSource=b=>{if(window.__pdfUrl)b.pdfUrl=window.__pdfUrl;else delete 
 window.eniChoixPdf=()=>{window.__pdfUrl='';$('pdf-input').click()};
 /* Bloc « Ficheothèque » : la liste de la Ficheothèque d'origine s'ouvre dans le bloc ; 📄 affiche le PDF dans le bloc, 🌐 ouvre le site, ✏️ modifie les liens */
 let fichesCss=null;
-function menuFiches(b){
-  const s=$('surface-'+b.id);if(!s)return;s.querySelector('.eni-menu-fiches')?.remove();
+function ressources(b){
+  document.querySelectorAll('.eni-menu-fiches').forEach(x=>{clearInterval(x._iv);x.remove()});
   if(fichesCss===null){try{fichesCss=JR().fichesCss()}catch(_){fichesCss=''}const st=document.createElement('style');st.textContent=fichesCss;document.head.append(st)}
   const m=document.createElement('div');m.className='eni-menu-fiches';
-  const h=document.createElement('div');h.className='emf-tete';const t=document.createElement('b');t.textContent='🗂️ Ficheothèque';h.append(t);
-  if(b.pdf){const x=document.createElement('button');x.type='button';x.textContent='✖ Fermer';x.onclick=()=>{clearInterval(m._iv);m.remove()};h.append(x)}
-  const aide=document.createElement('p');aide.className='muted emf-aide';aide.innerHTML='Touche 📄 pour afficher le PDF dans ce bloc, 🌐 pour ouvrir le site, ✏️ pour modifier ou ajouter des liens (repris dans Progressions).';
+  const h=document.createElement('div');h.className='emf-tete';const t=document.createElement('b');t.textContent='🗂️ Ressources';h.append(t);
+  const fermer=()=>{clearInterval(m._iv);m.remove();document.removeEventListener('keydown',escR,true)};const escR=e=>{if(e.key==='Escape'&&!$('eni-zoom')&&!document.querySelector('dialog[open]'))fermer()};
+  {const x=document.createElement('button');x.type='button';x.textContent='✖ Fermer';x.onclick=fermer;h.append(x)}
+  const aide=document.createElement('p');aide.className='muted emf-aide';aide.innerHTML=b?'Touche 📄 pour remplacer le PDF de ce bloc, 🌐 pour ouvrir le site, ✏️ pour modifier ou ajouter des liens.':'Touche 📄 pour ouvrir le PDF dans un nouveau bloc, 🌐 pour ouvrir le site (sans créer de bloc), ✏️ pour modifier ou ajouter des liens (repris dans Progressions).';
   const q=document.createElement('input');q.type='search';q.placeholder='🔎 Chercher une compétence ou un lien…';q.setAttribute('aria-label','Chercher');
   const tous=document.createElement('button');tous.type='button';tous.className='emf-tous';
   const corps=document.createElement('div');corps.className='emf-corps';const st=document.createElement('p');st.className='emf-st';
@@ -6617,22 +6618,20 @@ function menuFiches(b){
     st.textContent='Chargement du PDF…';
     try{
       const data=await pdfDepuisUrl(url);
-      b.pdf=data;b.pdfUrl=url;b.pdfMarks={};b._hist=[];b._redo=[];b.zoom=1;b.fiche=true;b.fichetitre=titre;delete b._absent;
-      s.querySelector('.eni-absent')?.remove();clearInterval(m._iv);m.remove();E.attachPdf(b);planifier();
+      let cible=b;
+      if(!cible){cible=E.addBlock('pdf');cible.fiche=true;cible.autoHeight=false;cible.height=640;const sf=$('surface-'+cible.id);if(sf)sf.style.height='640px'}
+      cible.pdf=data;cible.pdfUrl=url;cible.pdfMarks={};cible._hist=[];cible._redo=[];cible.zoom=1;cible.fiche=true;cible.fichetitre=titre;delete cible._absent;
+      $('surface-'+cible.id)?.querySelector('.eni-absent')?.remove();fermer();E.attachPdf(cible);E.scrollToBlock(cible);planifier();
     }catch(e){st.textContent='Ce lien ne s\'ouvre pas ici (le site hébergeur l\'interdit). Essaie un autre PDF ou utilise le bloc PDF avec un fichier de l\'appareil.'}
   }
   /* la liste se met à jour quand on a modifié des liens (fenêtre ✏️) */
   m._iv=setInterval(()=>{if(!m.isConnected){clearInterval(m._iv);return}if(html()!==sig)dessiner()},900);
-  m.append(h,aide,q,tous,corps,st);s.append(m);dessiner();
+  m.append(h,aide,q,tous,corps,st);document.body.append(m);document.addEventListener('keydown',escR,true);dessiner();
 }
-function ajouterFiches(){
-  const b=E.addBlock('pdf');b.fiche=true;b.autoHeight=false;b.height=640;
-  const s=$('surface-'+b.id);if(s)s.style.height='640px';
-  E.scrollToBlock(b);menuFiches(b);planifier();
-}
+function ajouterFiches(){ressources(null)}
 /* bouton « Changer de fiche » dans les outils des blocs ficheothèque */
 const boutonFiche=(sec,b)=>{if(!b.fiche)return;sec.classList.add('is-fiche');if(sec.querySelector('.change-fiche'))return;const o=sec.querySelector('.block-options');if(!o)return;
-  const x=document.createElement('button');x.type='button';x.className='change-fiche';x.textContent='🗂️ Changer de fiche';x.onclick=()=>menuFiches(b);
+  const x=document.createElement('button');x.type='button';x.className='change-fiche';x.textContent='🗂️ Changer de fiche';x.onclick=()=>ressources(b);
   ['pointerdown'].forEach(ev=>x.addEventListener(ev,e=>e.stopPropagation()));o.prepend(x)};
 /* ---------- Modèle ---------- */
 async function definirModele(){
@@ -6651,7 +6650,7 @@ const STYLE='font-size:11px;font-weight:800;line-height:1.15;padding:4px 6px;dis
 const mk=(id,ico,lib,titre,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.title=titre;b.setAttribute('aria-label',titre);b.style.cssText=STYLE;b.append(document.createTextNode(ico));const s=document.createElement('span');s.style.cssText='font-size:9px;font-weight:700';s.textContent=lib;b.append(s);b.onclick=fn;return b};
 const nav=document.querySelector('.menu');
 nav.prepend(mk('tool-cahier','📓','Cahier','Cahier journal (ouvre une fenêtre, renvoie vers les blocs)',ouvrirCahier));
-$('tool-pdf').after(mk('tool-fiches','🗂️','Fiches','Bloc ficheothèque : choisir un PDF de la ficheothèque',ajouterFiches));
+$('tool-pdf').after(mk('tool-fiches','🗂️','Ressources','Ressources : ouvrir un site ou un PDF de la ficheothèque',ajouterFiches));
 const img=$('tool-image');img.after(mk('tool-agenda','📅','Agenda','Insérer l\'agenda du mois dans un bloc',ajouterAgenda));
 $('vider').after(mk('tool-modele','📌','Modèle','Définir comme modèle',definirModele));
 const nommer=sec=>{if(sec.querySelector('.nom-bloc'))return;const o=sec.querySelector('.block-options');if(!o)return;
