@@ -814,8 +814,10 @@ const evalsAll = () => { const m = new Map(); (S.evalsArch || []).concat(S.evals
 const compEvals = c => evalsAll().filter(e => e.compId === c.id && Object.values(e.grades || {}).some(v => typeof v === "number"));
 const periodsOf = c => [...new Set((String(c.per || "").match(/P\s*[1-9]/gi) || []).map(x => "P" + x.replace(/\D/g, "")))].sort();
 const fixUrl = u => { u = String(u || "").trim(); return !u || /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : "https://" + u.replace(/^\/+/, ""); };   // « www.site.fr » sans https:// devenait un lien relatif (cassé, notamment dans le PDF)
-const linkKind = l => l.kind === "pdf" || l.kind === "web" ? l.kind : /\.pdf($|[?#])/i.test(l.url || "") ? "pdf" : "web";
-const linkIcon = l => linkKind(l) === "pdf" ? "📄" : "🌐";
+const LKINDS = [["web", "🌐", "Site"], ["pdf", "📄", "PDF"], ["ppt", "📊", "Diaporama"], ["music", "🎵", "Musique"], ["video", "🎬", "Vidéo"]];
+const guessKind = u => { u = u || ""; return /\.pdf($|[?#])/i.test(u) ? "pdf" : /\.(pptx?|pps|ppsx|odp|key)($|[?#])/i.test(u) ? "ppt" : /\.(mp3|wav|ogg|oga|m4a|aac|flac)($|[?#])/i.test(u) || /(spotify\.com|deezer\.com|soundcloud\.com|music\.youtube\.com)/i.test(u) ? "music" : /\.(mp4|m4v|mov|webm|avi|mkv)($|[?#])/i.test(u) || /(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|lumni\.fr|education\.francetv\.fr)/i.test(u) ? "video" : "web"; };
+const linkKind = l => LKINDS.some(k => k[0] === l.kind) ? l.kind : guessKind(l.url);
+const linkIcon = l => (LKINDS.find(k => k[0] === linkKind(l)) || LKINDS[0])[1];
 const compLinks = c => { const L = (c.links || []).filter(l => l && l.url).map(l => ({ id: l.id, title: l.title || "", url: l.url, kind: l.kind })); if (c.url && !L.some(l => fixUrl(l.url) === fixUrl(c.url))) L.unshift({ id: "u", title: "", url: c.url }); return L; };   // liens d'une compétence (l'ancien lien unique « url » compte comme le premier)
 const linkLabel = l => l.title || (() => { try { return new URL(fixUrl(l.url)).hostname.replace(/^www\./, ""); } catch { return l.url; } })();
 const lk = c => compLinks(c).map(l => ` <a class="plk" href="${esc(fixUrl(l.url))}" target="_blank" rel="noopener" title="${esc(linkLabel(l))}">${linkIcon(l)}</a>`).join("");
@@ -1329,14 +1331,14 @@ function plNorm(c) { if (!c.links || c.url) { c.links = compLinks(c).map(l => ({
 function plModal(c) {
   const L = compLinks(c).concat((c.links || []).filter(l => !l.url));
   modal(`<h3 style="margin:0 0 6px">🔗 Liens — ${esc(c.name)}</h3><p class="muted" style="margin:0 0 8px">Ils apparaissent automatiquement dans la 🗂️ Ficheothèque, avec la période de la compétence.</p>
-    ${L.map(l => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><select data-pln="${c.id}|${l.id}|kind" title="Type de lien" style="font-size:1.1rem"><option value="web" ${linkKind(l) === "web" ? "selected" : ""}>🌐 Site</option><option value="pdf" ${linkKind(l) === "pdf" ? "selected" : ""}>📄 PDF</option></select><input type="text" data-pln="${c.id}|${l.id}|title" value="${esc(l.title)}" placeholder="Nom (info-bulle, facultatif)" style="width:28%"><input class="sp" type="url" inputmode="url" data-pln="${c.id}|${l.id}|url" value="${esc(l.url)}" placeholder="https://…"><button class="btn sm dan" data-pl="del|${c.id}|${l.id}" title="Retirer ce lien">✕</button></div>`).join("") || `<p class="muted">Aucun lien pour l'instant.</p>`}
+    ${L.map(l => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><select data-pln="${c.id}|${l.id}|kind" title="Type de lien" style="font-size:1.1rem">${LKINDS.map(([k, ic, nm]) => `<option value="${k}" ${linkKind(l) === k ? "selected" : ""}>${ic} ${nm}</option>`).join("")}</select><input type="text" data-pln="${c.id}|${l.id}|title" value="${esc(l.title)}" placeholder="Nom (info-bulle, facultatif)" style="width:28%"><input class="sp" type="url" inputmode="url" data-pln="${c.id}|${l.id}|url" value="${esc(l.url)}" placeholder="https://…"><button class="btn sm dan" data-pl="del|${c.id}|${l.id}" title="Retirer ce lien">✕</button></div>`).join("") || `<p class="muted">Aucun lien pour l'instant.</p>`}
     <div class="row" style="margin-top:12px"><button class="btn" data-pl="add|${c.id}">＋ Ajouter un lien</button><span class="sp"></span><button class="btn pri" data-pl="done|${c.id}">Terminé</button></div>`);
 }
 function plChange(t) {
   const [cid, lid, f] = t.dataset.pln.split("|"), c = findComp(cid); if (!c) return; plNorm(c); const l = c.links.find(x => x.id === lid); if (!l) return;
   let v = t.value.trim();
   if (f === "url" && v) { if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v; if (!/^https?:\/\/[^\s.]+\.[^\s]+/i.test(v)) { toast("Adresse invalide (http…)"); return; } t.value = v; }
-  l[f] = v; if (f === "url" && v && !l.kind && /\.pdf($|[?#])/i.test(v)) { const sel = document.querySelector(`[data-pln="${cid}|${lid}|kind"]`); if (sel) sel.value = "pdf"; }
+  l[f] = v; if (f === "url" && v && !l.kind && guessKind(v) !== "web") { const sel = document.querySelector(`[data-pln="${cid}|${lid}|kind"]`); if (sel) sel.value = guessKind(v); }
   save();
 }
 /* ---------- « Travaillé sur la période » : texte à copier-coller ---------- */
@@ -6735,7 +6737,7 @@ function ressources(b){
   const h=document.createElement('div');h.className='emf-tete';const t=document.createElement('b');t.textContent='🗂️ Ressources';h.append(t);
   const fermer=()=>{clearInterval(m._iv);m.remove();document.removeEventListener('keydown',escR,true)};const escR=e=>{if(e.key==='Escape'&&!$('eni-zoom')&&!document.querySelector('dialog[open]'))fermer()};
   {const x=document.createElement('button');x.type='button';x.textContent='✖ Fermer';x.onclick=fermer;h.append(x)}
-  const aide=document.createElement('p');aide.className='muted emf-aide';aide.innerHTML=b?'Touche 📄 pour remplacer le PDF de ce bloc, 🌐 pour ouvrir le site, ✏️ pour modifier ou ajouter des liens.':'Touche 📄 pour ouvrir le PDF dans un nouveau bloc, 🌐 pour ouvrir le site (sans créer de bloc), ✏️ pour modifier ou ajouter des liens (repris dans Progressions).';
+  const aide=document.createElement('p');aide.className='muted emf-aide';aide.innerHTML=b?'Touche 📄 pour remplacer le PDF de ce bloc, 🌐 📊 🎵 🎬 pour ouvrir le lien, ✏️ pour modifier ou ajouter des liens.':'Touche 📄 pour ouvrir le PDF dans un nouveau bloc, 🌐 📊 🎵 🎬 pour ouvrir le lien dans un nouvel onglet (sans créer de bloc), ✏️ pour modifier ou ajouter des liens (repris dans Progressions).';
   const q=document.createElement('input');q.type='search';q.placeholder='🔎 Chercher une compétence ou un lien…';q.setAttribute('aria-label','Chercher');
   const tous=document.createElement('button');tous.type='button';tous.className='emf-tous';
   const corps=document.createElement('div');corps.className='emf-corps';const st=document.createElement('p');st.className='emf-st';
